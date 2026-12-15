@@ -26,6 +26,6 @@ Plain static HTML; `.nojekyll` turns off Jekyll so a future `/.well-known/` fold
 
 ## Commit heat map
 
-`assets/heatmap.svg` shows commits per week for every project on the page, one row per project, all on the same weeks. `tools/heatmap.py` draws it from the project list in `projects.js` and each project's public repository, using only Python and git. The GitHub Action in `.github/workflows/heatmap.yml` redraws it every Monday morning, whenever `projects.js` changes, and on demand from the Actions tab, and commits it if it changed. To redraw it by hand:
+`assets/heatmap.svg` is a commit heat map: commits per week for every project on the page, one row per project, all on the same weeks. `tools/heatmap.py` draws it from the project list in `projects.js` and each project's public repository, using only Python and git. It is not shown on the page for now. The GitHub Action in `.github/workflows/heatmap.yml` redraws and commits it when run by hand from the Actions tab; its comments say how to put it back on a weekly schedule. To show it, add an `<img src="assets/heatmap.svg">` to the page. To redraw it by hand:
 
     python3 tools/heatmap.py --source projects.js --style spacetime --out assets/heatmap.svg

@@ -1,14 +1,11 @@
 name: Commit heat map
 
 # Redraws assets/heatmap.svg from the commit history of every project on the
-# page, and commits it if it changed. Runs every Monday morning (Canberra time),
-# whenever the project list changes, and by hand from the Actions tab.
+# page, and commits it if it changed. Not shown on the page for now, so it runs
+# only by hand from the Actions tab. To run it every Monday again, add back:
+#   schedule:
+#     - cron: "0 19 * * 0"
 on:
-  schedule:
-    - cron: "0 19 * * 0"
-  push:
-    branches: [main]
-    paths: [projects.js, tools/heatmap.py]
   workflow_dispatch:
 
 permissions:
