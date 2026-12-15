@@ -98,6 +98,8 @@
   <main id="projects">
     <h2>Built with coding agents</h2>
     <div class="list" id="agents"></div>
+    <h2>Smaller projects</h2>
+    <div class="list" id="smaller"></div>
     <h2>Earlier</h2>
     <div class="list" id="earlier"></div>
   </main>
@@ -167,7 +169,7 @@
     }
 
     function list() {
-      for (const g of ["agents", "earlier"]) {
+      for (const g of ["agents", "smaller", "earlier"]) {
         document.getElementById(g).innerHTML = "";
         for (const p of PROJECTS.filter(p => p.group === g)) {
           const repo = "https://github.com/TonyXTYan/" + p.repo;
