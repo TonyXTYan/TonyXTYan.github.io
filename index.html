@@ -111,7 +111,7 @@
           d.appendChild(el("p", null, p.about));
           const m = el("p", "meta");
           if (p.site) m.appendChild(link(p.site, p.siteText || "Open"));
-          m.appendChild(link(repo, "Code"));
+          if (!p.privateRepo) m.appendChild(link(repo, "Code"));
           const from = monthYear(p.start), to = monthYear(p.last);
           m.appendChild(el("span", "dates", from === to ? from : from + " to " + to));
           if (ago(p.last) <= 14) m.appendChild(el("span", "recent", "this fortnight"));

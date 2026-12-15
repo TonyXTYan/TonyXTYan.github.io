@@ -10,6 +10,7 @@
 //   last     latest activity, YYYY-MM-DD; the page refreshes this from GitHub when it can
 //   figure   optional: a picture of the project, under /assets/figures/, with figureSize [width, height]
 //            and a one-line caption
+//   privateRepo optional: true when the code is private, so the row has no Code link
 //   group    "agents" for work built with coding agents, "smaller" for the list under "Smaller projects",
 //            "earlier" for the list under "Earlier"
 //
@@ -44,6 +45,20 @@ const PROJECTS = [
     group: "agents"
   },
   {
+    name: "PencilMaps",
+    repo: "PencilMaps",
+    privateRepo: true,
+    figure: "/assets/figures/pencilmaps.jpg",
+    figureSize: [300, 300],
+    caption: "The app icon.",
+    site: "/PencilMaps/",
+    siteText: "See the app",
+    about: "An app for iPad, iPhone, Mac and Vision Pro for drawing on Apple Maps with Apple Pencil or a finger. The ink stays pinned to the places it was drawn as you pan, zoom and spin the globe. In beta on TestFlight.",
+    start: "2026-11-03",
+    last: "2026-12-03",
+    group: "agents"
+  },
+  {
     name: "HeLab",
     repo: "HeLab",
     figure: "/assets/figures/helab.jpg",
@@ -66,6 +81,17 @@ const PROJECTS = [
     start: "2025-05-17",
     last: "2026-08-17",
     group: "agents"
+  },
+  {
+    name: "SR Kit first person",
+    repo: "demo_SRKit_first_person",
+    privateRepo: true,
+    site: "/demo_SRKit_first_person/",
+    siteText: "Try it",
+    about: "A slow-light sandbox built on SR Kit: move in first person through a world where light is slow enough that special relativity is plain to see.",
+    start: "2026-12-14",
+    last: "2026-12-15",
+    group: "smaller"
   },
   {
     name: "AIP Congress 2026 timetable",
