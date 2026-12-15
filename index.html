@@ -71,9 +71,9 @@
         <h2 id="physics-h">Physics research</h2>
         <div id="physics"></div>
       </section>
-      <section aria-labelledby="relativity-h">
-        <h2 id="relativity-h">Relativity and teaching</h2>
-        <div id="relativity"></div>
+      <section aria-labelledby="simulations-h">
+        <h2 id="simulations-h">Simulations</h2>
+        <div id="simulations"></div>
       </section>
       <section aria-labelledby="tools-h">
         <h2 id="tools-h">Tools</h2>
@@ -82,6 +82,10 @@
       <section aria-labelledby="apps-h">
         <h2 id="apps-h">Apps</h2>
         <div id="apps"></div>
+      </section>
+      <section aria-labelledby="sites-h">
+        <h2 id="sites-h">Small sites</h2>
+        <div id="sites"></div>
       </section>
     </main>
     <noscript><p>The project list needs JavaScript. All of it is on <a href="https://github.com/TonyXTYan">GitHub</a>.</p></noscript>
@@ -104,7 +108,7 @@
     const link = (href, text) => { const a = el("a", null, text); a.href = href; return a; };
 
     function render() {
-      for (const g of ["physics", "relativity", "tools", "apps"]) {
+      for (const g of ["physics", "simulations", "tools", "apps", "sites"]) {
         const box = document.getElementById(g);
         box.textContent = "";
         for (const p of PROJECTS.filter(p => p.group === g)) {
