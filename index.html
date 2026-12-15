@@ -5,240 +5,202 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tony XT Yan</title>
   <meta name="description" content="Projects by Tony XT Yan: physics tools, teaching and lab software, mostly built with coding agents.">
-  <link rel="preload" href="/assets/fonts/cmu-serif-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
   <style>
-    @font-face { font-family: "CMU Serif"; src: url("/assets/fonts/cmu-serif-latin-500-normal.woff2") format("woff2"); font-weight: 400 500; font-style: normal; font-display: swap; }
-    @font-face { font-family: "CMU Serif"; src: url("/assets/fonts/cmu-serif-latin-500-italic.woff2") format("woff2"); font-weight: 400 500; font-style: italic; font-display: swap; }
-    @font-face { font-family: "CMU Serif"; src: url("/assets/fonts/cmu-serif-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+    @font-face { font-family: "Archivo"; src: url("/assets/fonts/archivo.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-style: normal; font-display: swap; }
 
     :root {
-      color-scheme: light dark;
-      --paper: light-dark(#FFFFFF, #0F1626);
-      --rule: light-dark(#DDE3EC, #253149);
-      --ink: light-dark(#1A2236, #E7ECF4);
-      --ink-2: light-dark(#586378, #9BA7BD);
-      --link: light-dark(#2448A0, #93B4FF);
-      --beam: light-dark(#D11F33, #FF5263);
-      --chart: 40%;
+      color-scheme: dark;
+      --ground: #0F1530;
+      --ink: #EDEFF7;
+      --ink-2: #A3ACCB;
+      --grid: #232C52;
+      --accent: #B6A4FF;
     }
-    :root[data-theme=light] { color-scheme: light; }
-    :root[data-theme=dark] { color-scheme: dark; }
-
-    * { box-sizing: border-box; }
-    html { -webkit-text-size-adjust: 100%; }
+    * { box-sizing: border-box; min-width: 0; }
     body {
-      margin: 0;
-      background: var(--paper);
-      color: var(--ink);
-      font: 500 1.125rem/1.55 "CMU Serif", "Latin Modern Roman", "Computer Modern", Georgia, serif;
-      font-kerning: normal;
+      margin: 0; background: var(--ground); color: var(--ink);
+      font: 400 1.0625rem/1.6 "Archivo", "Helvetica Neue", Arial, sans-serif;
+      font-stretch: 100%; overflow-x: clip;
     }
-    a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
-    a:hover { text-decoration-thickness: 2px; }
-    a:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; border-radius: 2px; }
+    a { color: var(--ink); text-decoration-color: var(--accent); text-decoration-thickness: 1.5px; text-underline-offset: 0.2em; }
+    a:hover { color: var(--accent); }
+    a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
 
-    .page { max-width: 72rem; margin: 0 auto; padding: 4.5rem 1.5rem 3rem; }
-
-    header { max-width: 40rem; margin-bottom: 4rem; }
+    .first {
+      display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 3rem;
+      max-width: 82rem; margin: 0 auto; padding: 4rem 1.5rem 2rem; min-height: 92vh; align-items: stretch;
+    }
+    header { align-self: center; }
     h1 {
-      margin: 0 0 1.25rem;
-      font-weight: 500;
-      font-size: clamp(2.75rem, 7vw, 4.5rem);
-      line-height: 1;
-      letter-spacing: -0.01em;
+      margin: 0 0 1.5rem; font-size: clamp(3rem, 6.5vw, 5.75rem); line-height: 0.92;
+      font-weight: 800; font-stretch: 125%; letter-spacing: -0.02em;
     }
-    header p { margin: 0 0 0.75rem; }
-    .elsewhere { color: var(--ink-2); }
+    header p { margin: 0 0 1rem; max-width: 30rem; color: var(--ink-2); font-size: 1.125rem; }
+    header .links a { margin-right: 1.25rem; }
+    .caption { font-size: 0.875rem; color: var(--ink-2); margin: 2rem 0 0; max-width: 26rem; }
 
-    section { margin-bottom: 3.5rem; }
-    h2 { margin: 0 0 0.4rem; font-size: 1.5rem; font-weight: 700; line-height: 1.25; }
-    .legend { margin: 0 0 1.5rem; max-width: 40rem; color: var(--ink-2); font-size: 1rem; }
-    .legend .now-key { color: var(--beam); }
+    .diagram { position: relative; min-height: 34rem; }
+    svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    svg text { font-family: "Archivo", sans-serif; fill: var(--ink-2); font-size: 12px; font-stretch: 80%; }
+    svg .slice { stroke: var(--grid); stroke-width: 1; }
+    svg .slice.now { stroke: var(--accent); stroke-dasharray: 3 4; }
+    svg .tick-label.now { fill: var(--accent); }
+    svg .world line { stroke: var(--ink); stroke-width: 2; }
+    svg .world.earlier line { stroke: var(--ink-2); }
+    svg .world circle { fill: var(--ink); }
+    svg .world circle.end { fill: var(--ground); stroke: var(--ink); stroke-width: 2; }
+    svg .world circle.end.recent { fill: var(--accent); stroke: var(--accent); }
+    svg .world text { fill: var(--ink); font-size: 13px; font-weight: 500; }
+    svg .world.earlier text { fill: var(--ink-2); }
+    svg a:hover line, svg a:focus line { stroke: var(--accent); }
+    svg a:hover text, svg a:focus text { fill: var(--accent); }
+    svg a:focus { outline: none; }
 
-    /* Each row is text on the left and its stretch of the time axis on the right.
-       Rows sit flush so the tick lines in the chart column read as one chart. */
-    .row, .axis { display: grid; grid-template-columns: minmax(0, 1fr) var(--chart); column-gap: 2.5rem; }
-    .row > .text { padding: 1.1rem 0; border-top: 1px solid var(--rule); }
-    .row:last-child > .text { border-bottom: 1px solid var(--rule); }
-    h3 { margin: 0 0 0.25rem; font-size: 1.3125rem; font-weight: 700; line-height: 1.3; }
-    h3 a { color: inherit; text-decoration: none; }
-    h3 a:hover { text-decoration: underline; }
-    .about { margin: 0 0 0.4rem; max-width: 36rem; }
-    .meta { margin: 0; font-size: 1rem; color: var(--ink-2); }
-    .meta a { margin-right: 1.1rem; }
-    .dates { font-style: italic; white-space: nowrap; }
-
-    .lane { position: relative; }
-    .tick { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--rule); }
-    .tick.now { background: var(--beam); opacity: 0.55; }
-    .span {
-      position: absolute; top: 50%; height: 2px; margin-top: -1px;
-      background: var(--ink-2); transform-origin: left center;
-    }
-    .dot { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--ink); }
-    .dot.end { background: var(--paper); border: 2px solid var(--ink); }
-    .dot.end.recent { background: var(--beam); border-color: var(--beam); }
-
-    .axis { font-size: 0.9375rem; color: var(--ink-2); font-style: italic; }
-    .axis .lane { height: 1.6rem; }
-    .axis .label { position: absolute; bottom: 0.35rem; transform: translateX(-50%); white-space: nowrap; }
-    .axis .label.now { transform: translateX(-100%); color: var(--beam); }
-
-    footer { color: var(--ink-2); font-size: 1rem; padding-top: 1rem; }
+    main { max-width: 82rem; margin: 0 auto; padding: 3rem 1.5rem 2rem; }
+    h2 { font-size: 1.75rem; font-weight: 700; font-stretch: 115%; margin: 0 0 1.5rem; }
+    .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); column-gap: 3rem; margin-bottom: 4rem; }
+    article { border-top: 1px solid var(--grid); padding: 1.25rem 0 1.75rem; scroll-margin-top: 1rem; }
+    article:target { border-top-color: var(--accent); }
+    h3 { margin: 0 0 0.35rem; font-size: 1.375rem; font-weight: 650; font-stretch: 110%; line-height: 1.2; }
+    h3 a { text-decoration: none; }
+    .about { margin: 0 0 0.6rem; color: var(--ink-2); max-width: 34rem; }
+    .meta { margin: 0; font-size: 0.9375rem; }
+    .meta a { margin-right: 1rem; }
+    .dates { color: var(--ink-2); font-stretch: 85%; white-space: nowrap; }
+    footer { max-width: 82rem; margin: 0 auto; padding: 1rem 1.5rem 3rem; color: var(--ink-2); font-size: 0.9375rem; }
 
     @media (prefers-reduced-motion: no-preference) {
-      .span.grow { animation: grow 700ms cubic-bezier(.2,.7,.2,1) both; }
-      .dot.end.grow { animation: appear 250ms ease-out both; }
-      @keyframes grow { from { transform: scaleX(0); } }
-      @keyframes appear { from { opacity: 0; } }
+      svg .world line.grow { animation: draw 900ms cubic-bezier(.2,.7,.2,1) both; }
+      @keyframes draw { from { stroke-dashoffset: var(--len); } }
     }
-
-    @media (max-width: 44rem) {
-      .page { padding-top: 3rem; }
-      header { margin-bottom: 3rem; }
-      .row, .axis { grid-template-columns: 1fr; }
-      .row > .text { padding-bottom: 0.6rem; }
-      .row .lane { height: 1.75rem; margin-bottom: 0.5rem; }
-      .axis .lane { margin-bottom: 0.25rem; }
-      .axis .spacer { display: none; }
-      .row:last-child > .text { border-bottom: 0; }
+    @media (max-width: 52rem) {
+      .first { grid-template-columns: 1fr; min-height: 0; padding-top: 3rem; gap: 2rem; }
+      .diagram { min-height: 30rem; }
     }
   </style>
 </head>
 <body>
-  <div class="page">
+  <div class="first">
     <header>
       <h1>Tony XT Yan</h1>
       <p>PhD student in experimental quantum optics at the ANU. These are the things I've built, most of them this year with Claude Code and other coding agents.</p>
-      <p class="elsewhere"><a href="https://github.com/TonyXTYan">GitHub</a></p>
+      <p class="links"><a href="https://github.com/TonyXTYan">GitHub</a><a href="#projects">All projects</a></p>
+      <p class="caption">Time runs up the page. Each vertical line is one project, from its first commit to its latest, on a log scale of time before now.</p>
     </header>
-
-    <main>
-      <section aria-labelledby="agents-h">
-        <h2 id="agents-h">Built with coding agents</h2>
-        <p class="legend">Each line runs from a project's first commit to its latest one, on a log scale of time before today, so the marks read a year, a month and a week ago. A <span class="now-key">red end</span> means it changed in the last two weeks.</p>
-        <div id="agents"></div>
-      </section>
-
-      <section aria-labelledby="earlier-h">
-        <h2 id="earlier-h">Earlier</h2>
-        <div id="earlier"></div>
-      </section>
-    </main>
-
-    <noscript><p>The project list needs JavaScript. All of it is on <a href="https://github.com/TonyXTYan">GitHub</a>.</p></noscript>
-
-    <footer>
-      <p>This page is plain HTML on GitHub Pages. Its source and the list of projects are in <a href="https://github.com/TonyXTYan/TonyXTYan.github.io">TonyXTYan.github.io</a>.</p>
-    </footer>
+    <div class="diagram" id="diagram" aria-hidden="true"><svg id="svg"></svg></div>
   </div>
+
+  <main id="projects">
+    <h2>Built with coding agents</h2>
+    <div class="list" id="agents"></div>
+    <h2>Earlier</h2>
+    <div class="list" id="earlier"></div>
+  </main>
+  <noscript><p style="padding:0 1.5rem">The project list needs JavaScript. All of it is on <a href="https://github.com/TonyXTYan">GitHub</a>.</p></noscript>
+  <footer>This page is plain HTML on GitHub Pages. Its source and the list of projects are in <a href="https://github.com/TonyXTYan/TonyXTYan.github.io">TonyXTYan.github.io</a>.</footer>
 
   <script src="/projects.js"></script>
   <script>
-  (function () {
-    var DAY = 864e5;
-    var today = new Date(); today.setHours(0, 0, 0, 0);
-    var oldest = Math.min.apply(null, PROJECTS.map(function (p) { return parse(p.start); }));
-    var span = Math.max(1100, (today - oldest) / DAY + 30); // the chart's left edge, in days before today
-    var ticks = [
-      { d: 365, text: "a year" },
-      { d: 30, text: "a month" },
-      { d: 7, text: "a week" },
-      { d: 0, text: "today", cls: "now" }
-    ].filter(function (t) { return t.d <= span; });
-    var animate = true;
+  {
+    const DAY = 864e5, NS = "http://www.w3.org/2000/svg";
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const parse = s => { const p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); };
+    const ago = s => Math.max(0, Math.round((today - parse(s)) / DAY));
+    const monthYear = s => parse(s).toLocaleDateString("en-AU", { month: "short", year: "numeric" });
+    const slug = p => p.repo.toLowerCase();
+    const oldest = Math.max(...PROJECTS.map(p => ago(p.start)));
+    const span = Math.max(1100, oldest + 30);
+    const frac = d => Math.log(1 + d) / Math.log(1 + span);  // 0 at now, 1 at the oldest edge
+    const ticks = [[0, "now"], [7, "a week ago"], [30, "a month ago"], [365, "a year ago"], [1095, "three years ago"]].filter(t => t[0] <= span);
+    let animate = true, ready = !document.fonts;
 
-    function parse(s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
-    function daysAgo(s) { return Math.max(0, Math.round((today - parse(s)) / DAY)); }
-    // Percent from the left: the log of (1 + days before today), so today is the right edge.
-    function x(d) { return 100 * (1 - Math.log(1 + d) / Math.log(1 + span)); }
-    function monthYear(s) { return parse(s).toLocaleDateString("en-AU", { month: "short", year: "numeric" }); }
-    function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
-    function link(href, text) { var a = el("a", null, text); a.href = href; return a; }
+    const svg = document.getElementById("svg");
+    function node(tag, attrs, text) {
+      const e = document.createElementNS(NS, tag);
+      for (const k in attrs) e.setAttribute(k, attrs[k]);
+      if (text) e.textContent = text;
+      return e;
+    }
 
-    function lane(withTicks) {
-      var l = el("div", "lane");
-      if (withTicks) ticks.forEach(function (t) {
-        var k = el("div", "tick" + (t.cls ? " " + t.cls : ""));
-        k.style.left = x(t.d) + "%";
-        l.appendChild(k);
+    function draw() {
+      const W = svg.clientWidth, H = svg.clientHeight;
+      if (!W || !H || !ready) return;
+      const top = 14, bottom = H - 6, left = 92, right = W - 8;
+      const y = d => top + frac(d) * (bottom - top);
+      svg.textContent = "";
+
+      for (const [d, text] of ticks) {
+        const cls = d === 0 ? " now" : "";
+        svg.appendChild(node("line", { class: "slice" + cls, x1: 0, x2: right, y1: y(d), y2: y(d) }));
+        svg.appendChild(node("text", { class: "tick-label" + cls, x: 0, y: y(d) - 5 }, text));
+      }
+
+      const n = PROJECTS.length, step = (right - left) / n;
+      PROJECTS.forEach((p, i) => {
+        const x = left + step * (i + 0.5);
+        const a = ago(p.start), b = ago(p.last);
+        const y0 = y(a), y1 = y(b);
+        const g = node("g", { class: "world" + (p.group === "earlier" ? " earlier" : "") });
+        const len = Math.max(1, y0 - y1);
+        const line = node("line", { x1: x, x2: x, y1: y0, y2: y1, class: animate ? "grow" : "" });
+        line.style.strokeDasharray = len; line.style.setProperty("--len", len);
+        line.style.animationDelay = (i * 60) + "ms";
+        g.appendChild(line);
+        g.appendChild(node("circle", { cx: x, cy: y0, r: 4 }));
+        if (b !== a) g.appendChild(node("circle", { class: "end" + (b <= 14 ? " recent" : ""), cx: x, cy: y1, r: 4 }));
+        // The name reads up the page beside its line; it starts low enough to fit under "now".
+        const label = node("text", {}, p.name);
+        g.appendChild(label);
+        const link = node("a", { href: "#" + slug(p) });
+        link.appendChild(g);
+        svg.appendChild(link);
+        const w = label.getComputedTextLength();
+        const ly = Math.min(bottom, Math.max(y0 + 2, top + w + 22));
+        label.setAttribute("transform", `translate(${x + 9},${ly}) rotate(-90)`);
       });
-      return l;
+      animate = false;
     }
 
-    function axis() {
-      var a = el("div", "axis");
-      a.setAttribute("aria-hidden", "true");
-      a.appendChild(el("div", "spacer"));
-      var l = lane(false);
-      ticks.forEach(function (t, i) {
-        var s = el("span", "label" + (t.cls ? " " + t.cls : ""), t.text);
-        s.style.left = x(t.d) + "%";
-        l.appendChild(s);
-      });
-      a.appendChild(l);
-      return a;
+    function list() {
+      for (const g of ["agents", "earlier"]) {
+        document.getElementById(g).innerHTML = "";
+        for (const p of PROJECTS.filter(p => p.group === g)) {
+          const repo = "https://github.com/TonyXTYan/" + p.repo;
+          const from = monthYear(p.start), to = monthYear(p.last);
+          const art = document.createElement("article");
+          art.id = slug(p);
+          const h = document.createElement("h3"), ha = document.createElement("a");
+          ha.href = p.site || repo; ha.textContent = p.name; h.appendChild(ha); art.appendChild(h);
+          const ab = document.createElement("p"); ab.className = "about"; ab.textContent = p.about; art.appendChild(ab);
+          const m = document.createElement("p"); m.className = "meta";
+          if (p.site) { const s = document.createElement("a"); s.href = p.site; s.textContent = p.siteText || "Open"; m.appendChild(s); }
+          const c = document.createElement("a"); c.href = repo; c.textContent = "Code"; m.appendChild(c);
+          const d = document.createElement("span"); d.className = "dates"; d.textContent = from === to ? from : from + " to " + to; m.appendChild(d);
+          art.appendChild(m);
+          document.getElementById(g).appendChild(art);
+        }
+      }
     }
 
-    function row(p, i) {
-      var r = el("article", "row");
-      var t = el("div", "text");
-      var repo = "https://github.com/TonyXTYan/" + p.repo;
-      var h = el("h3"); h.appendChild(link(p.site || repo, p.name)); t.appendChild(h);
-      t.appendChild(el("p", "about", p.about));
-      var m = el("p", "meta");
-      if (p.site) m.appendChild(link(p.site, p.siteText || "Open"));
-      m.appendChild(link(repo, "Code"));
-      var from = monthYear(p.start), to = monthYear(p.last);
-      m.appendChild(el("span", "dates", from === to ? from : from + " to " + to));
-      t.appendChild(m);
-      r.appendChild(t);
+    list();
+    const ro = new ResizeObserver(draw);
+    ro.observe(svg);
+    if (document.fonts) document.fonts.ready.then(() => { ready = true; draw(); });
 
-      var l = lane(true);
-      var a = daysAgo(p.start), b = daysAgo(p.last);
-      l.setAttribute("role", "img");
-      l.setAttribute("aria-label", "Worked on from " + from + " to " + to);
-      var s = el("div", "span" + (animate ? " grow" : ""));
-      s.style.left = x(a) + "%";
-      s.style.width = Math.max(0.4, x(b) - x(a)) + "%";
-      s.style.animationDelay = (i * 45) + "ms";
-      var d0 = el("div", "dot"); d0.style.left = x(a) + "%";
-      var d1 = el("div", "dot end" + (b <= 14 ? " recent" : "") + (animate ? " grow" : ""));
-      d1.style.left = x(b) + "%";
-      d1.style.animationDelay = (i * 45 + 600) + "ms";
-      l.appendChild(s); l.appendChild(d0); if (b !== a) l.appendChild(d1);
-      r.appendChild(l);
-      return r;
-    }
-
-    function render() {
-      ["agents", "earlier"].forEach(function (g) {
-        var box = document.getElementById(g);
-        box.textContent = "";
-        box.appendChild(axis());
-        PROJECTS.filter(function (p) { return p.group === g; }).forEach(function (p, i) { box.appendChild(row(p, i)); });
-      });
-    }
-
-    render();
-    animate = false;
-
-    // Bring the latest-activity dates up to date from GitHub, quietly; the list works without it.
     fetch("https://api.github.com/users/TonyXTYan/repos?per_page=100")
-      .then(function (r) { return r.ok ? r.json() : []; })
-      .then(function (repos) {
-        var changed = false;
-        repos.forEach(function (gh) {
-          PROJECTS.forEach(function (p) {
-            if (p.repo.toLowerCase() !== gh.name.toLowerCase() || !gh.pushed_at) return;
-            var pushed = gh.pushed_at.slice(0, 10);
-            if (pushed > p.last) { p.last = pushed; changed = true; }
-          });
-        });
-        if (changed) render();
+      .then(r => r.ok ? r.json() : [])
+      .then(repos => {
+        let changed = false;
+        for (const gh of repos) for (const p of PROJECTS) {
+          if (p.repo.toLowerCase() !== gh.name.toLowerCase() || !gh.pushed_at) continue;
+          const pushed = gh.pushed_at.slice(0, 10);
+          if (pushed > p.last) { p.last = pushed; changed = true; }
+        }
+        if (changed) { list(); draw(); }
       })
-      .catch(function () {});
-  })();
+      .catch(() => {});
+  }
   </script>
 </body>
 </html>
