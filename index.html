@@ -209,7 +209,7 @@
       t.appendChild(el("p", "about", p.about));
       var m = el("p", "meta");
       if (p.site) m.appendChild(link(p.site, p.siteText || "Open"));
-      m.appendChild(link(repo, "Code"));
+      if (!p.privateRepo) m.appendChild(link(repo, "Code"));
       var from = monthYear(p.start), to = monthYear(p.last);
       m.appendChild(el("span", "dates", from === to ? from : from + " to " + to));
       t.appendChild(m);
