@@ -119,20 +119,25 @@
     </header>
 
     <main>
-      <section aria-labelledby="agents-h">
-        <h2 id="agents-h">Built with coding agents</h2>
+      <section aria-labelledby="physics-h">
+        <h2 id="physics-h">Physics research</h2>
         <p class="legend">Each line runs from a project's first commit to its latest one, on a log scale of time before today, so the marks read a year, a month and a week ago. A <span class="now-key">red end</span> means it changed in the last two weeks.</p>
-        <div id="agents"></div>
+        <div id="physics"></div>
       </section>
 
-      <section aria-labelledby="smaller-h">
-        <h2 id="smaller-h">Smaller projects</h2>
-        <div id="smaller"></div>
+      <section aria-labelledby="relativity-h">
+        <h2 id="relativity-h">Relativity and teaching</h2>
+        <div id="relativity"></div>
       </section>
 
-      <section aria-labelledby="earlier-h">
-        <h2 id="earlier-h">Earlier</h2>
-        <div id="earlier"></div>
+      <section aria-labelledby="tools-h">
+        <h2 id="tools-h">Tools</h2>
+        <div id="tools"></div>
+      </section>
+
+      <section aria-labelledby="apps-h">
+        <h2 id="apps-h">Apps</h2>
+        <div id="apps"></div>
       </section>
     </main>
 
@@ -235,7 +240,7 @@
     }
 
     function render() {
-      ["agents", "smaller", "earlier"].forEach(function (g) {
+      ["physics", "relativity", "tools", "apps"].forEach(function (g) {
         var box = document.getElementById(g);
         box.textContent = "";
         box.appendChild(axis());
