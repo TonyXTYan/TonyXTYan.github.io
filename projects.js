@@ -46,8 +46,8 @@ const PROJECTS = [
     name: "AIP Congress 2026 timetable",
     repo: "Better-Timetable-for-AIP-2026",
     figure: "/assets/figures/aip.jpg",
-    figureSize: [1200, 792],
-    caption: "The timetable's first screen.",
+    figureSize: [1200, 685],
+    caption: "The whole congress week at a glance, in the timetable's calendar view.",
     site: "/Better-Timetable-for-AIP-2026/",
     siteText: "Open the timetable",
     about: "An unofficial, phone-friendly view of the AIP Congress 2026 program in Sydney, built from the official timetable.",
@@ -59,8 +59,8 @@ const PROJECTS = [
     name: "Apple Silicon work per joule",
     repo: "Apple-Silicon-Pareto-Frontier",
     figure: "/assets/figures/apple.png",
-    figureSize: [1200, 726],
-    caption: "Work per joule against speed for each Apple Silicon Mac, M1 to M6.",
+    figureSize: [1017, 756],
+    caption: "Speed against energy per unit of work for every Mac from M1 to M6, beside Intel, AMD, Qualcomm and NVIDIA machines.",
     site: "/Apple-Silicon-Pareto-Frontier/",
     siteText: "Open the comparison",
     about: "How much computing each Apple Silicon Mac gets out of a joule from the wall, across eight workloads from Cinebench to local LLMs.",
@@ -93,14 +93,6 @@ const PROJECTS = [
     group: "agents"
   },
   {
-    name: "ECDL v3 software",
-    repo: "ECDL-v3-Software",
-    about: "Arduino firmware for an external-cavity diode laser controller, and a stand-alone voltage interlock for a laser temperature controller.",
-    start: "2025-07-08",
-    last: "2026-08-25",
-    group: "agents"
-  },
-  {
     name: "CHSH Game",
     repo: "CHSH-Game",
     figure: "/assets/figures/chsh.svg",
@@ -109,14 +101,6 @@ const PROJECTS = [
     about: "The CHSH Bell inequality as a real-time multiplayer game: teams of two answer random questions while a host dashboard tracks the scores and the CHSH statistics.",
     start: "2025-05-17",
     last: "2026-08-17",
-    group: "agents"
-  },
-  {
-    name: "Screeps agent",
-    repo: "screeps-agent",
-    about: "A colony for Screeps, the programming strategy game, written with a coding agent.",
-    start: "2026-05-08",
-    last: "2026-06-21",
     group: "agents"
   },
   {
