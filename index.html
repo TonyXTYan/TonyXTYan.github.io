@@ -214,6 +214,7 @@
       m.appendChild(el("span", "dates", from === to ? from : from + " to " + to));
       t.appendChild(m);
       if (p.figure) t.appendChild(figure(p));
+      else if (p.soon) { var sf = el("figure", "fig"); sf.appendChild(el("figcaption", null, p.soon)); t.appendChild(sf); }
       r.appendChild(t);
 
       var l = lane(true);

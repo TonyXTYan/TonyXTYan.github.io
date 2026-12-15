@@ -10,6 +10,7 @@
 //   last     latest activity, YYYY-MM-DD; the page refreshes this from GitHub when it can
 //   figure   optional: a picture of the project, under /assets/figures/, with figureSize [width, height]
 //            and a one-line caption
+//   soon     optional: a line shown where the picture will go, while it is still to come
 //   privateRepo optional: true when the code is private, so the row has no Code link
 //   group    "agents" for work built with coding agents, "smaller" for the list under "Smaller projects",
 //            "earlier" for the list under "Earlier"
@@ -50,7 +51,7 @@ const PROJECTS = [
     privateRepo: true,
     figure: "/assets/figures/pencilmaps.jpg",
     figureSize: [300, 300],
-    caption: "The app icon.",
+    caption: "The app icon. Screenshots of drawing on the globe are coming soon.",
     site: "/PencilMaps/",
     siteText: "See the app",
     about: "An app for iPad, iPhone, Mac and Vision Pro for drawing on Apple Maps with Apple Pencil or a finger. The ink stays pinned to the places it was drawn as you pan, zoom and spin the globe. In beta on TestFlight.",
@@ -88,6 +89,7 @@ const PROJECTS = [
     privateRepo: true,
     site: "/demo_SRKit_first_person/",
     siteText: "Try it",
+    soon: "Screenshots of the lesson scenes and the battle scene are coming soon.",
     about: "A slow-light sandbox built on SR Kit: move in first person through a world where light is slow enough that special relativity is plain to see.",
     start: "2026-12-14",
     last: "2026-12-15",
