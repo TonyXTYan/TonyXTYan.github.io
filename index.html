@@ -194,6 +194,7 @@
             if (p.caption) { const c = document.createElement("figcaption"); c.textContent = p.caption; f.appendChild(c); }
             art.appendChild(f);
           }
+          else if (p.soon) { const f = document.createElement("figure"); f.className = "fig"; const c = document.createElement("figcaption"); c.textContent = p.soon; f.appendChild(c); art.appendChild(f); }
           document.getElementById(g).appendChild(art);
         }
       }
