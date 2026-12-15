@@ -126,6 +126,7 @@
             if (p.caption) f.appendChild(el("figcaption", null, p.caption));
             d.appendChild(f);
           }
+          else if (p.soon) { const f = el("figure", "fig"); f.appendChild(el("figcaption", null, p.soon)); d.appendChild(f); }
           row.appendChild(d);
           box.appendChild(row);
         }
