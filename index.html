@@ -125,6 +125,11 @@
         <div id="agents"></div>
       </section>
 
+      <section aria-labelledby="smaller-h">
+        <h2 id="smaller-h">Smaller projects</h2>
+        <div id="smaller"></div>
+      </section>
+
       <section aria-labelledby="earlier-h">
         <h2 id="earlier-h">Earlier</h2>
         <div id="earlier"></div>
@@ -229,7 +234,7 @@
     }
 
     function render() {
-      ["agents", "earlier"].forEach(function (g) {
+      ["agents", "smaller", "earlier"].forEach(function (g) {
         var box = document.getElementById(g);
         box.textContent = "";
         box.appendChild(axis());
