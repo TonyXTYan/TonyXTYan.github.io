@@ -1,244 +1,89 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en-AU">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Tony XT Yan</title>
-  <meta name="description" content="Projects by Tony XT Yan: physics tools, teaching and lab software, mostly built with coding agents.">
-  <link rel="preload" href="/assets/fonts/cmu-serif-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <style>
-    @font-face { font-family: "CMU Serif"; src: url("/assets/fonts/cmu-serif-latin-500-normal.woff2") format("woff2"); font-weight: 400 500; font-style: normal; font-display: swap; }
-    @font-face { font-family: "CMU Serif"; src: url("/assets/fonts/cmu-serif-latin-500-italic.woff2") format("woff2"); font-weight: 400 500; font-style: italic; font-display: swap; }
-    @font-face { font-family: "CMU Serif"; src: url("/assets/fonts/cmu-serif-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
-
-    :root {
-      color-scheme: light dark;
-      --paper: light-dark(#FFFFFF, #0F1626);
-      --rule: light-dark(#DDE3EC, #253149);
-      --ink: light-dark(#1A2236, #E7ECF4);
-      --ink-2: light-dark(#586378, #9BA7BD);
-      --link: light-dark(#2448A0, #93B4FF);
-      --beam: light-dark(#D11F33, #FF5263);
-      --chart: 40%;
-    }
-    :root[data-theme=light] { color-scheme: light; }
-    :root[data-theme=dark] { color-scheme: dark; }
-
-    * { box-sizing: border-box; }
-    html { -webkit-text-size-adjust: 100%; }
-    body {
-      margin: 0;
-      background: var(--paper);
-      color: var(--ink);
-      font: 500 1.125rem/1.55 "CMU Serif", "Latin Modern Roman", "Computer Modern", Georgia, serif;
-      font-kerning: normal;
-    }
-    a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
-    a:hover { text-decoration-thickness: 2px; }
-    a:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; border-radius: 2px; }
-
-    .page { max-width: 72rem; margin: 0 auto; padding: 4.5rem 1.5rem 3rem; }
-
-    header { max-width: 40rem; margin-bottom: 4rem; }
-    h1 {
-      margin: 0 0 1.25rem;
-      font-weight: 500;
-      font-size: clamp(2.75rem, 7vw, 4.5rem);
-      line-height: 1;
-      letter-spacing: -0.01em;
-    }
-    header p { margin: 0 0 0.75rem; }
-    .elsewhere { color: var(--ink-2); }
-
-    section { margin-bottom: 3.5rem; }
-    h2 { margin: 0 0 0.4rem; font-size: 1.5rem; font-weight: 700; line-height: 1.25; }
-    .legend { margin: 0 0 1.5rem; max-width: 40rem; color: var(--ink-2); font-size: 1rem; }
-    .legend .now-key { color: var(--beam); }
-
-    /* Each row is text on the left and its stretch of the time axis on the right.
-       Rows sit flush so the tick lines in the chart column read as one chart. */
-    .row, .axis { display: grid; grid-template-columns: minmax(0, 1fr) var(--chart); column-gap: 2.5rem; }
-    .row > .text { padding: 1.1rem 0; border-top: 1px solid var(--rule); }
-    .row:last-child > .text { border-bottom: 1px solid var(--rule); }
-    h3 { margin: 0 0 0.25rem; font-size: 1.3125rem; font-weight: 700; line-height: 1.3; }
-    h3 a { color: inherit; text-decoration: none; }
-    h3 a:hover { text-decoration: underline; }
-    .about { margin: 0 0 0.4rem; max-width: 36rem; }
-    .meta { margin: 0; font-size: 1rem; color: var(--ink-2); }
-    .meta a { margin-right: 1.1rem; }
-    .dates { font-style: italic; white-space: nowrap; }
-
-    .lane { position: relative; }
-    .tick { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--rule); }
-    .tick.now { background: var(--beam); opacity: 0.55; }
-    .span {
-      position: absolute; top: 50%; height: 2px; margin-top: -1px;
-      background: var(--ink-2); transform-origin: left center;
-    }
-    .dot { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--ink); }
-    .dot.end { background: var(--paper); border: 2px solid var(--ink); }
-    .dot.end.recent { background: var(--beam); border-color: var(--beam); }
-
-    .axis { font-size: 0.9375rem; color: var(--ink-2); font-style: italic; }
-    .axis .lane { height: 1.6rem; }
-    .axis .label { position: absolute; bottom: 0.35rem; transform: translateX(-50%); white-space: nowrap; }
-    .axis .label.now { transform: translateX(-100%); color: var(--beam); }
-
-    footer { color: var(--ink-2); font-size: 1rem; padding-top: 1rem; }
-
-    @media (prefers-reduced-motion: no-preference) {
-      .span.grow { animation: grow 700ms cubic-bezier(.2,.7,.2,1) both; }
-      .dot.end.grow { animation: appear 250ms ease-out both; }
-      @keyframes grow { from { transform: scaleX(0); } }
-      @keyframes appear { from { opacity: 0; } }
-    }
-
-    @media (max-width: 44rem) {
-      .page { padding-top: 3rem; }
-      header { margin-bottom: 3rem; }
-      .row, .axis { grid-template-columns: 1fr; }
-      .row > .text { padding-bottom: 0.6rem; }
-      .row .lane { height: 1.75rem; margin-bottom: 0.5rem; }
-      .axis .lane { margin-bottom: 0.25rem; }
-      .axis .spacer { display: none; }
-      .row:last-child > .text { border-bottom: 0; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tony XT Yan</title>
+<meta name="description" content="Projects by Tony XT Yan: physics tools, teaching and lab software, mostly built with coding agents.">
 </head>
-<body>
-  <div class="page">
-    <header>
-      <h1>Tony XT Yan</h1>
-      <p>PhD student in experimental quantum optics at the ANU. These are the things I've built, most of them this year with Claude Code and other coding agents.</p>
-      <p class="elsewhere"><a href="https://github.com/TonyXTYan">GitHub</a></p>
-    </header>
+<body bgcolor="#ffffff" text="#000000" link="#0000ee" vlink="#551a8b" alink="#ff0000">
 
-    <main>
-      <section aria-labelledby="agents-h">
-        <h2 id="agents-h">Built with coding agents</h2>
-        <p class="legend">Each line runs from a project's first commit to its latest one, on a log scale of time before today, so the marks read a year, a month and a week ago. A <span class="now-key">red end</span> means it changed in the last two weeks.</p>
-        <div id="agents"></div>
-      </section>
+<h1>Tony XT Yan</h1>
 
-      <section aria-labelledby="earlier-h">
-        <h2 id="earlier-h">Earlier</h2>
-        <div id="earlier"></div>
-      </section>
-    </main>
+<p>PhD student in experimental quantum optics at the ANU. These are the things I've built,
+most of them this year with Claude Code and other coding agents.</p>
 
-    <noscript><p>The project list needs JavaScript. All of it is on <a href="https://github.com/TonyXTYan">GitHub</a>.</p></noscript>
+<p><a href="https://github.com/TonyXTYan">GitHub</a></p>
 
-    <footer>
-      <p>This page is plain HTML on GitHub Pages. Its source and the list of projects are in <a href="https://github.com/TonyXTYan/TonyXTYan.github.io">TonyXTYan.github.io</a>.</p>
-    </footer>
-  </div>
+<hr>
 
-  <script src="/projects.js"></script>
-  <script>
-  (function () {
-    var DAY = 864e5;
-    var today = new Date(); today.setHours(0, 0, 0, 0);
-    var oldest = Math.min.apply(null, PROJECTS.map(function (p) { return parse(p.start); }));
-    var span = Math.max(1100, (today - oldest) / DAY + 30); // the chart's left edge, in days before today
-    var ticks = [
-      { d: 365, text: "a year" },
-      { d: 30, text: "a month" },
-      { d: 7, text: "a week" },
-      { d: 0, text: "today", cls: "now" }
-    ].filter(function (t) { return t.d <= span; });
-    var animate = true;
+<h2>Built with coding agents</h2>
 
-    function parse(s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
-    function daysAgo(s) { return Math.max(0, Math.round((today - parse(s)) / DAY)); }
-    // Percent from the left: the log of (1 + days before today), so today is the right edge.
-    function x(d) { return 100 * (1 - Math.log(1 + d) / Math.log(1 + span)); }
-    function monthYear(s) { return parse(s).toLocaleDateString("en-AU", { month: "short", year: "numeric" }); }
-    function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
-    function link(href, text) { var a = el("a", null, text); a.href = href; return a; }
+<dl>
+<dt><a href="/SRKit/"><b>SR Kit</b></a> <i>(Nov 2026 to Dec 2026)</i></dt>
+<dd>Special relativity from closed forms: worldlines, exact proper time, light-cone queries and
+flat &Lambda;CDM, in Rust with WebAssembly and Python bindings. The Relativistic Navigator plans
+constant-acceleration trips to the stars in the browser.<br>
+[<a href="/SRKit/">Relativistic Navigator</a>] [<a href="https://github.com/TonyXTYan/SRKit">code</a>]<br><br></dd>
 
-    function lane(withTicks) {
-      var l = el("div", "lane");
-      if (withTicks) ticks.forEach(function (t) {
-        var k = el("div", "tick" + (t.cls ? " " + t.cls : ""));
-        k.style.left = x(t.d) + "%";
-        l.appendChild(k);
-      });
-      return l;
-    }
+<dt><a href="/TeXCast/"><b>TeXCast</b></a> <i>(Dec 2026)</i></dt>
+<dd>A LaTeX package that builds slides, handouts, print figures and animated HTML from one source,
+on top of Beamer or the article class.<br>
+[<a href="/TeXCast/">examples</a>] [<a href="https://github.com/TonyXTYan/TeXCast">code</a>]<br><br></dd>
 
-    function axis() {
-      var a = el("div", "axis");
-      a.setAttribute("aria-hidden", "true");
-      a.appendChild(el("div", "spacer"));
-      var l = lane(false);
-      ticks.forEach(function (t, i) {
-        var s = el("span", "label" + (t.cls ? " " + t.cls : ""), t.text);
-        s.style.left = x(t.d) + "%";
-        l.appendChild(s);
-      });
-      a.appendChild(l);
-      return a;
-    }
+<dt><a href="/Better-Timetable-for-AIP-2026/"><b>AIP Congress 2026 timetable</b></a> <i>(Nov 2026 to Dec 2026)</i></dt>
+<dd>An unofficial, phone-friendly view of the AIP Congress 2026 program in Sydney, built from the
+official timetable.<br>
+[<a href="/Better-Timetable-for-AIP-2026/">timetable</a>] [<a href="https://github.com/TonyXTYan/Better-Timetable-for-AIP-2026">code</a>]<br><br></dd>
 
-    function row(p, i) {
-      var r = el("article", "row");
-      var t = el("div", "text");
-      var repo = "https://github.com/TonyXTYan/" + p.repo;
-      var h = el("h3"); h.appendChild(link(p.site || repo, p.name)); t.appendChild(h);
-      t.appendChild(el("p", "about", p.about));
-      var m = el("p", "meta");
-      if (p.site) m.appendChild(link(p.site, p.siteText || "Open"));
-      m.appendChild(link(repo, "Code"));
-      var from = monthYear(p.start), to = monthYear(p.last);
-      m.appendChild(el("span", "dates", from === to ? from : from + " to " + to));
-      t.appendChild(m);
-      r.appendChild(t);
+<dt><a href="/Apple-Silicon-Pareto-Frontier/"><b>Apple Silicon work per joule</b></a> <i>(Nov 2026)</i></dt>
+<dd>How much computing each Apple Silicon Mac gets out of a joule from the wall, across eight
+workloads from Cinebench to local LLMs.<br>
+[<a href="/Apple-Silicon-Pareto-Frontier/">comparison</a>] [<a href="https://github.com/TonyXTYan/Apple-Silicon-Pareto-Frontier">code</a>]<br><br></dd>
 
-      var l = lane(true);
-      var a = daysAgo(p.start), b = daysAgo(p.last);
-      l.setAttribute("role", "img");
-      l.setAttribute("aria-label", "Worked on from " + from + " to " + to);
-      var s = el("div", "span" + (animate ? " grow" : ""));
-      s.style.left = x(a) + "%";
-      s.style.width = Math.max(0.4, x(b) - x(a)) + "%";
-      s.style.animationDelay = (i * 45) + "ms";
-      var d0 = el("div", "dot"); d0.style.left = x(a) + "%";
-      var d1 = el("div", "dot end" + (b <= 14 ? " recent" : "") + (animate ? " grow" : ""));
-      d1.style.left = x(b) + "%";
-      d1.style.animationDelay = (i * 45 + 600) + "ms";
-      l.appendChild(s); l.appendChild(d0); if (b !== a) l.appendChild(d1);
-      r.appendChild(l);
-      return r;
-    }
+<dt><a href="https://github.com/TonyXTYan/AfterWord"><b>AfterWord</b></a> <i>(Nov 2026)</i></dt>
+<dd>Spoken replies for Claude Code and Codex, with local text-to-speech on Apple Silicon. Speech
+is off by default and only reads what the agent tags to be said.<br>
+[<a href="https://github.com/TonyXTYan/AfterWord">code</a>]<br><br></dd>
 
-    function render() {
-      ["agents", "earlier"].forEach(function (g) {
-        var box = document.getElementById(g);
-        box.textContent = "";
-        box.appendChild(axis());
-        PROJECTS.filter(function (p) { return p.group === g; }).forEach(function (p, i) { box.appendChild(row(p, i)); });
-      });
-    }
+<dt><a href="/HeLab/"><b>HeLab</b></a> <i>(Oct 2024 to Nov 2026)</i></dt>
+<dd>The helium experiment's lab analysis board: a Python app for looking at and analysing the
+lab's data.<br>
+[<a href="/HeLab/">manual</a>] [<a href="https://github.com/TonyXTYan/HeLab">code</a>]<br><br></dd>
 
-    render();
-    animate = false;
+<dt><a href="https://github.com/TonyXTYan/ECDL-v3-Software"><b>ECDL v3 software</b></a> <i>(Jul 2025 to Aug 2026)</i></dt>
+<dd>Arduino firmware for an external-cavity diode laser controller, and a stand-alone voltage
+interlock for a laser temperature controller.<br>
+[<a href="https://github.com/TonyXTYan/ECDL-v3-Software">code</a>]<br><br></dd>
 
-    // Bring the latest-activity dates up to date from GitHub, quietly; the list works without it.
-    fetch("https://api.github.com/users/TonyXTYan/repos?per_page=100")
-      .then(function (r) { return r.ok ? r.json() : []; })
-      .then(function (repos) {
-        var changed = false;
-        repos.forEach(function (gh) {
-          PROJECTS.forEach(function (p) {
-            if (p.repo.toLowerCase() !== gh.name.toLowerCase() || !gh.pushed_at) return;
-            var pushed = gh.pushed_at.slice(0, 10);
-            if (pushed > p.last) { p.last = pushed; changed = true; }
-          });
-        });
-        if (changed) render();
-      })
-      .catch(function () {});
-  })();
-  </script>
+<dt><a href="https://github.com/TonyXTYan/CHSH-Game"><b>CHSH Game</b></a> <i>(May 2025 to Aug 2026)</i></dt>
+<dd>The CHSH Bell inequality as a real-time multiplayer game: teams of two answer random questions
+while a host dashboard tracks the scores and the CHSH statistics.<br>
+[<a href="https://github.com/TonyXTYan/CHSH-Game">code</a>]<br><br></dd>
+
+<dt><a href="https://github.com/TonyXTYan/screeps-agent"><b>Screeps agent</b></a> <i>(May 2026 to Jun 2026)</i></dt>
+<dd>A colony for Screeps, the programming strategy game, written with a coding agent.<br>
+[<a href="https://github.com/TonyXTYan/screeps-agent">code</a>]</dd>
+</dl>
+
+<hr>
+
+<h2>Earlier</h2>
+
+<ul>
+<li><a href="https://github.com/TonyXTYan/PHYS2020-Arduino-Quick-Start"><b>PHYS2020 Arduino quick start</b></a>
+<i>(Mar 2024 to Aug 2025)</i>: a quick start guide to the Arduino sensors in the ANU PHYS2020
+thermodynamics lab.</li>
+<li><a href="https://github.com/TonyXTYan/halo_simulations"><b>Halo simulations</b></a>
+<i>(Feb 2023 to Oct 2024)</i>: a Bragg pulse simulator for helium-3 and helium-4.</li>
+</ul>
+
+<hr>
+
+<address>
+Written by hand, in plain HTML. Last modified 15 December 2026.<br>
+<a href="https://github.com/TonyXTYan/TonyXTYan.github.io">Source</a>
+</address>
+
 </body>
 </html>

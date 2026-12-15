@@ -4,7 +4,7 @@ GitHub Pages user site, served at https://tonyxtyan.github.io/.
 
 | Path | Purpose |
 | --- | --- |
-| `/` | Home: a list of projects, rendered from `projects.js` |
+| `/` | Home: a list of projects, written by hand in `index.html` |
 | `/PencilMaps/` | PencilMaps app page, published from the PencilMaps repo's `site/` (GitHub Pages, Actions) |
 | `/PencilMaps/support/` | App Store support URL |
 | `/PencilMaps/privacy/` | App Store privacy policy URL |
@@ -16,10 +16,7 @@ GitHub Pages user site, served at https://tonyxtyan.github.io/.
 `404.html` sends any other casing of a project site's path (e.g. `/pencilmaps/privacy/`) to the right one, so the
 paths work case-insensitively. Add a project to its `sites` list when it gets a site.
 
-To add or change a project on the home page, edit `projects.js` (the fields are explained at its top). The page
-refreshes each project's latest-activity date from the GitHub API when it can, and works without it.
-
-The typeface is CMU Serif (Computer Modern), self-hosted and cut to Latin characters, under the SIL Open Font
-Licence (`assets/fonts/OFL.txt`).
+The home page is deliberately old-school: hand-written HTML with no CSS, scripts or fonts. To add a project,
+copy one `<dt>`/`<dd>` pair in `index.html`, and update the "Last modified" line.
 
 Plain static HTML; `.nojekyll` turns off Jekyll so a future `/.well-known/` folder (universal links) is served as-is.
