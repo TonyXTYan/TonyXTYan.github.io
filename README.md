@@ -19,7 +19,7 @@ paths work case-insensitively. Add a project to its `sites` list when it gets a 
 To add or change a project on the home page, edit `projects.js` (the fields are explained at its top). The page
 refreshes each project's latest-activity date from the GitHub API when it can, and works without it.
 
-The typeface is CMU Serif (Computer Modern), self-hosted and cut to Latin characters, under the SIL Open Font
+The typeface is Big Shoulders (a variable font with weight and optical-size axes), self-hosted and cut to Latin characters, under the SIL Open Font
 Licence (`assets/fonts/OFL.txt`).
 
 Plain static HTML; `.nojekyll` turns off Jekyll so a future `/.well-known/` folder (universal links) is served as-is.
