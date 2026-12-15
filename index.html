@@ -181,7 +181,7 @@
           const ab = document.createElement("p"); ab.className = "about"; ab.textContent = p.about; art.appendChild(ab);
           const m = document.createElement("p"); m.className = "meta";
           if (p.site) { const s = document.createElement("a"); s.href = p.site; s.textContent = p.siteText || "Open"; m.appendChild(s); }
-          const c = document.createElement("a"); c.href = repo; c.textContent = "Code"; m.appendChild(c);
+          if (!p.privateRepo) { const c = document.createElement("a"); c.href = repo; c.textContent = "Code"; m.appendChild(c); }
           const d = document.createElement("span"); d.className = "dates"; d.textContent = from === to ? from : from + " to " + to; m.appendChild(d);
           art.appendChild(m);
           if (p.figure) {
