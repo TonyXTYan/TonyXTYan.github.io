@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="270" viewBox="0 0 480 270" role="img" aria-label="The CHSH game's rule: answer the same unless the questions are B and Y, then answer differently">
+<title>The CHSH game's rule</title>
+<rect width="480" height="270" fill="#ffffff"/>
+<g font-family="Georgia, 'Times New Roman', serif" fill="#111111" text-anchor="middle">
+<text x="240" y="34" font-size="18">Team wins if the two answers are</text>
+<text x="300" y="80" font-size="16" fill="#555555">Player 2 asked</text>
+<text x="70" y="168" font-size="16" fill="#555555" transform="rotate(-90 70 168)">Player 1 asked</text>
+<text x="240" y="112" font-size="20" font-weight="bold">X</text>
+<text x="370" y="112" font-size="20" font-weight="bold">Y</text>
+<text x="140" y="170" font-size="20" font-weight="bold">A</text>
+<text x="140" y="232" font-size="20" font-weight="bold">B</text>
+<g fill="none" stroke="#111111" stroke-width="1.5">
+<rect x="175" y="126" width="260" height="124"/>
+<line x1="305" y1="126" x2="305" y2="250"/>
+<line x1="175" y1="188" x2="435" y2="188"/>
+</g>
+<text x="240" y="164" font-size="18">the same</text>
+<text x="370" y="164" font-size="18">the same</text>
+<text x="240" y="226" font-size="18">the same</text>
+<rect x="306" y="189" width="128" height="60" fill="#ffe08a"/>
+<text x="370" y="226" font-size="18" font-weight="bold">different</text>
+</g>
+</svg>

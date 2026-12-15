@@ -67,6 +67,9 @@
     .meta { margin: 0; font-size: 1rem; color: var(--ink-2); }
     .meta a { margin-right: 1.1rem; }
     .dates { font-style: italic; white-space: nowrap; }
+    .fig { margin: 0.9rem 0 0.2rem; max-width: 30rem; }
+    .fig img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); background: #fff; }
+    .fig figcaption { margin-top: 0.35rem; font-size: 0.9375rem; font-style: italic; color: var(--ink-2); }
 
     .lane { position: relative; }
     .tick { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--rule); }
@@ -156,6 +159,17 @@
     function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
     function link(href, text) { var a = el("a", null, text); a.href = href; return a; }
 
+    function figure(p) {
+      var f = el("figure", "fig");
+      var a = link(p.site || "https://github.com/TonyXTYan/" + p.repo, "");
+      var img = el("img");
+      img.src = p.figure; img.alt = p.caption || ""; img.loading = "lazy";
+      if (p.figureSize) { img.width = p.figureSize[0]; img.height = p.figureSize[1]; }
+      a.appendChild(img); f.appendChild(a);
+      if (p.caption) f.appendChild(el("figcaption", null, p.caption));
+      return f;
+    }
+
     function lane(withTicks) {
       var l = el("div", "lane");
       if (withTicks) ticks.forEach(function (t) {
@@ -192,6 +206,7 @@
       var from = monthYear(p.start), to = monthYear(p.last);
       m.appendChild(el("span", "dates", from === to ? from : from + " to " + to));
       t.appendChild(m);
+      if (p.figure) t.appendChild(figure(p));
       r.appendChild(t);
 
       var l = lane(true);
