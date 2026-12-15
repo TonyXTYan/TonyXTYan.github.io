@@ -68,6 +68,10 @@
     .meta { margin: 0; font-size: 0.9375rem; }
     .meta a { margin-right: 1rem; }
     .dates { color: var(--ink-2); font-stretch: 85%; white-space: nowrap; }
+    .fig { margin: 1rem 0 0; }
+    .fig img { display: block; width: 100%; height: auto; background: #fff; border: 1px solid var(--grid); }
+    .fig a:hover img { border-color: var(--accent); }
+    .fig figcaption { margin-top: 0.45rem; font-size: 0.875rem; color: var(--ink-2); font-stretch: 90%; }
     footer { max-width: 82rem; margin: 0 auto; padding: 1rem 1.5rem 3rem; color: var(--ink-2); font-size: 0.9375rem; }
 
     @media (prefers-reduced-motion: no-preference) {
@@ -178,6 +182,16 @@
           const c = document.createElement("a"); c.href = repo; c.textContent = "Code"; m.appendChild(c);
           const d = document.createElement("span"); d.className = "dates"; d.textContent = from === to ? from : from + " to " + to; m.appendChild(d);
           art.appendChild(m);
+          if (p.figure) {
+            const f = document.createElement("figure"); f.className = "fig";
+            const fa = document.createElement("a"); fa.href = p.site || repo;
+            const img = document.createElement("img");
+            img.src = p.figure; img.alt = p.caption || ""; img.loading = "lazy";
+            if (p.figureSize) { img.width = p.figureSize[0]; img.height = p.figureSize[1]; }
+            fa.appendChild(img); f.appendChild(fa);
+            if (p.caption) { const c = document.createElement("figcaption"); c.textContent = p.caption; f.appendChild(c); }
+            art.appendChild(f);
+          }
           document.getElementById(g).appendChild(art);
         }
       }
