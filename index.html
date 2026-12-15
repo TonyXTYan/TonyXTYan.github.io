@@ -71,6 +71,10 @@
         <h2 id="agents-h">Built with coding agents</h2>
         <div id="agents"></div>
       </section>
+      <section class="earlier" aria-labelledby="smaller-h">
+        <h2 id="smaller-h">Smaller projects</h2>
+        <div id="smaller"></div>
+      </section>
       <section class="earlier" aria-labelledby="earlier-h">
         <h2 id="earlier-h">Earlier</h2>
         <div id="earlier"></div>
@@ -96,7 +100,7 @@
     const link = (href, text) => { const a = el("a", null, text); a.href = href; return a; };
 
     function render() {
-      for (const g of ["agents", "earlier"]) {
+      for (const g of ["agents", "smaller", "earlier"]) {
         const box = document.getElementById(g);
         box.textContent = "";
         for (const p of PROJECTS.filter(p => p.group === g)) {

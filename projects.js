@@ -10,7 +10,8 @@
 //   last     latest activity, YYYY-MM-DD; the page refreshes this from GitHub when it can
 //   figure   optional: a picture of the project, under /assets/figures/, with figureSize [width, height]
 //            and a one-line caption
-//   group    "agents" for work built with coding agents, "earlier" for the list under "Earlier"
+//   group    "agents" for work built with coding agents, "smaller" for the list under "Smaller projects",
+//            "earlier" for the list under "Earlier"
 //
 // The bar beside each row runs from start to last on a log scale of time before today,
 // so this week, this month and three years ago all fit on one line.
@@ -43,43 +44,6 @@ const PROJECTS = [
     group: "agents"
   },
   {
-    name: "AIP Congress 2026 timetable",
-    repo: "Better-Timetable-for-AIP-2026",
-    figure: "/assets/figures/aip.jpg",
-    figureSize: [1200, 685],
-    caption: "The whole congress week at a glance, in the timetable's calendar view.",
-    site: "/Better-Timetable-for-AIP-2026/",
-    siteText: "Open the timetable",
-    about: "An unofficial, phone-friendly view of the AIP Congress 2026 program in Sydney, built from the official timetable.",
-    start: "2026-11-19",
-    last: "2026-12-08",
-    group: "agents"
-  },
-  {
-    name: "Apple Silicon work per joule",
-    repo: "Apple-Silicon-Pareto-Frontier",
-    figure: "/assets/figures/apple.png",
-    figureSize: [1017, 756],
-    caption: "Speed against energy per unit of work for every Mac from M1 to M6, beside Intel, AMD, Qualcomm and NVIDIA machines.",
-    site: "/Apple-Silicon-Pareto-Frontier/",
-    siteText: "Open the comparison",
-    about: "How much computing each Apple Silicon Mac gets out of a joule from the wall, across eight workloads from Cinebench to local LLMs.",
-    start: "2026-11-21",
-    last: "2026-11-22",
-    group: "agents"
-  },
-  {
-    name: "AfterWord",
-    repo: "AfterWord",
-    figure: "/assets/figures/afterword.jpg",
-    figureSize: [1200, 675],
-    caption: "The transcript window: each voice reads out one agent session's replies.",
-    about: "Spoken replies for Claude Code and Codex, with local text-to-speech on Apple Silicon. Speech is off by default and only reads what the agent tags to be said.",
-    start: "2026-11-24",
-    last: "2026-11-26",
-    group: "agents"
-  },
-  {
     name: "HeLab",
     repo: "HeLab",
     figure: "/assets/figures/helab.jpg",
@@ -102,6 +66,43 @@ const PROJECTS = [
     start: "2025-05-17",
     last: "2026-08-17",
     group: "agents"
+  },
+  {
+    name: "AIP Congress 2026 timetable",
+    repo: "Better-Timetable-for-AIP-2026",
+    figure: "/assets/figures/aip.jpg",
+    figureSize: [1200, 685],
+    caption: "The whole congress week at a glance, in the timetable's calendar view.",
+    site: "/Better-Timetable-for-AIP-2026/",
+    siteText: "Open the timetable",
+    about: "An unofficial, phone-friendly view of the AIP Congress 2026 program in Sydney, built from the official timetable.",
+    start: "2026-11-19",
+    last: "2026-12-08",
+    group: "smaller"
+  },
+  {
+    name: "Apple Silicon work per joule",
+    repo: "Apple-Silicon-Pareto-Frontier",
+    figure: "/assets/figures/apple.png",
+    figureSize: [1017, 756],
+    caption: "Speed against energy per unit of work for every Mac from M1 to M6, beside Intel, AMD, Qualcomm and NVIDIA machines.",
+    site: "/Apple-Silicon-Pareto-Frontier/",
+    siteText: "Open the comparison",
+    about: "How much computing each Apple Silicon Mac gets out of a joule from the wall, across eight workloads from Cinebench to local LLMs.",
+    start: "2026-11-21",
+    last: "2026-11-22",
+    group: "smaller"
+  },
+  {
+    name: "AfterWord",
+    repo: "AfterWord",
+    figure: "/assets/figures/afterword.jpg",
+    figureSize: [1200, 675],
+    caption: "The transcript window: each voice reads out one agent session's replies.",
+    about: "Spoken replies for Claude Code and Codex, with local text-to-speech on Apple Silicon. Speech is off by default and only reads what the agent tags to be said.",
+    start: "2026-11-24",
+    last: "2026-11-26",
+    group: "smaller"
   },
   {
     name: "PHYS2020 Arduino quick start",
