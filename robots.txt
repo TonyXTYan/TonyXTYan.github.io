@@ -1,0 +1,12 @@
+# Crawlers read robots.txt only at the domain root, so this file covers every project site under
+# tonyxtyan.github.io/<repo>/ too. Each project site's sitemap.xml may list only pages under its own folder;
+# the Sitemap lines below are how crawlers find them. Unlisted pages carry <meta name="robots" content="noindex">
+# instead of a Disallow here, because a crawler has to fetch a page to see its noindex.
+User-agent: *
+Allow: /
+
+Sitemap: https://tonyxtyan.github.io/sitemap.xml
+Sitemap: https://tonyxtyan.github.io/SRKit/sitemap.xml
+Sitemap: https://tonyxtyan.github.io/demo_SRKit_Navigator/sitemap.xml
+Sitemap: https://tonyxtyan.github.io/demo_SRKit_first_person/sitemap.xml
+Sitemap: https://tonyxtyan.github.io/demo_TeXCast_SRKit/sitemap.xml
