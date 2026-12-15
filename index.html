@@ -87,8 +87,6 @@
     .axis .label { position: absolute; bottom: 0.35rem; transform: translateX(-50%); white-space: nowrap; }
     .axis .label.now { transform: translateX(-100%); color: var(--beam); }
 
-    .heat img { display: block; width: 100%; height: auto; }
-    .heat p { margin: 0.5rem 0 0; font-size: 0.9375rem; font-style: italic; color: var(--ink-2); }
     footer { color: var(--ink-2); font-size: 1rem; padding-top: 1rem; }
 
     @media (prefers-reduced-motion: no-preference) {
@@ -121,11 +119,6 @@
     </header>
 
     <main>
-      <section class="heat" aria-labelledby="heat-h">
-        <h2 id="heat-h">Commits, week by week</h2>
-        <a href="assets/heatmap.svg"><img src="assets/heatmap.svg" width="1295" height="250" alt="Commits per week for each project on this page, one row per project, all on the same weeks."></a>
-        <p>One row per project, all on the same weeks from 2023 to now; darker means more commits that week. Redrawn every week from each project's repository.</p>
-      </section>
       <section aria-labelledby="agents-h">
         <h2 id="agents-h">Built with coding agents</h2>
         <p class="legend">Each line runs from a project's first commit to its latest one, on a log scale of time before today, so the marks read a year, a month and a week ago. A <span class="now-key">red end</span> means it changed in the last two weeks.</p>
