@@ -1,0 +1,35 @@
+name: Commit heat map
+
+# Redraws assets/heatmap.svg from the commit history of every project on the
+# page, and commits it if it changed. Runs every Monday morning (Canberra time),
+# whenever the project list changes, and by hand from the Actions tab.
+on:
+  schedule:
+    - cron: "0 19 * * 0"
+  push:
+    branches: [main]
+    paths: [projects.js, tools/heatmap.py]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: heatmap
+  cancel-in-progress: true
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Draw the heat map
+        run: python3 tools/heatmap.py --source projects.js --style paper --out assets/heatmap.svg
+      - name: Commit it if it changed
+        run: |
+          if git diff --quiet -- assets/heatmap.svg; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/heatmap.svg
+          git commit -m "Redraw the commit heat map"
+          git push
