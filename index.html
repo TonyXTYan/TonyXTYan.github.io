@@ -98,12 +98,14 @@
   <main id="projects">
     <h2>Physics research</h2>
     <div class="list" id="physics"></div>
-    <h2>Relativity and teaching</h2>
-    <div class="list" id="relativity"></div>
+    <h2>Simulations</h2>
+    <div class="list" id="simulations"></div>
     <h2>Tools</h2>
     <div class="list" id="tools"></div>
     <h2>Apps</h2>
     <div class="list" id="apps"></div>
+    <h2>Small sites</h2>
+    <div class="list" id="sites"></div>
   </main>
   <noscript><p style="padding:0 1.5rem">The project list needs JavaScript. All of it is on <a href="https://github.com/TonyXTYan">GitHub</a>.</p></noscript>
   <footer>This page is plain HTML on GitHub Pages. Its source and the list of projects are in <a href="https://github.com/TonyXTYan/TonyXTYan.github.io">TonyXTYan.github.io</a>.</footer>
@@ -171,7 +173,7 @@
     }
 
     function list() {
-      for (const g of ["physics", "relativity", "tools", "apps"]) {
+      for (const g of ["physics", "simulations", "tools", "apps", "sites"]) {
         document.getElementById(g).innerHTML = "";
         for (const p of PROJECTS.filter(p => p.group === g)) {
           const repo = "https://github.com/TonyXTYan/" + p.repo;
