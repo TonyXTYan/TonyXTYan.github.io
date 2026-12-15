@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 250" width="1280" height="250" role="img" aria-label="Commits per week for each project on this page, on one shared time axis">
+<style>.t{font-family:Archivo, Helvetica Neue, Arial, sans-serif;font-size:16px;fill:#EDEFF7;font-weight:400}.m{fill:#A3ACCB;font-size:14px}.c0{fill:#1A2247}.c1{fill:#3B3E7A}.c2{fill:#6560A8}.c3{fill:#8F82D4}.c4{fill:#B6A4FF}.a{stroke:#A3ACCB;stroke-width:1}</style>
+<defs><pattern id="e" patternUnits="userSpaceOnUse" x="260" y="8" width="5" height="20"><rect class="c0" width="4" height="19"/></pattern></defs>
+<rect width="100%" height="100%" fill="#0F1530"/>
+<text class="t" x="252" y="22.5" text-anchor="end">SR Kit</text>
+<rect fill="url(#e)" x="260" y="8" width="1009" height="19"/>
+<rect class="c3" x="1245" y="8" width="4" height="19"><title>SR Kit, week of 16 Nov 2026: 14 commits</title></rect>
+<rect class="c1" x="1250" y="8" width="4" height="19"><title>SR Kit, week of 23 Nov 2026: 1 commit</title></rect>
+<rect class="c3" x="1260" y="8" width="4" height="19"><title>SR Kit, week of 7 Dec 2026: 27 commits</title></rect>
+<rect class="c3" x="1265" y="8" width="4" height="19"><title>SR Kit, week of 14 Dec 2026: 16 commits</title></rect>
+<text class="t" x="252" y="42.5" text-anchor="end">TeXCast</text>
+<rect fill="url(#e)" x="260" y="28" width="1009" height="19"/>
+<rect class="c3" x="1260" y="28" width="4" height="19"><title>TeXCast, week of 7 Dec 2026: 27 commits</title></rect>
+<rect class="c3" x="1265" y="28" width="4" height="19"><title>TeXCast, week of 14 Dec 2026: 18 commits</title></rect>
+<text class="t" x="252" y="62.5" text-anchor="end">AIP Congress 2026 timetable</text>
+<rect fill="url(#e)" x="260" y="48" width="1009" height="19"/>
+<rect class="c4" x="1245" y="48" width="4" height="19"><title>AIP Congress 2026 timetable, week of 16 Nov 2026: 180 commits</title></rect>
+<rect class="c4" x="1250" y="48" width="4" height="19"><title>AIP Congress 2026 timetable, week of 23 Nov 2026: 141 commits</title></rect>
+<rect class="c4" x="1255" y="48" width="4" height="19"><title>AIP Congress 2026 timetable, week of 30 Nov 2026: 117 commits</title></rect>
+<rect class="c4" x="1260" y="48" width="4" height="19"><title>AIP Congress 2026 timetable, week of 7 Dec 2026: 38 commits</title></rect>
+<text class="t" x="252" y="82.5" text-anchor="end">Apple Silicon work per joule</text>
+<rect fill="url(#e)" x="260" y="68" width="1009" height="19"/>
+<rect class="c4" x="1245" y="68" width="4" height="19"><title>Apple Silicon work per joule, week of 16 Nov 2026: 64 commits</title></rect>
+<text class="t" x="252" y="102.5" text-anchor="end">AfterWord</text>
+<rect fill="url(#e)" x="260" y="88" width="1009" height="19"/>
+<rect class="c4" x="1250" y="88" width="4" height="19"><title>AfterWord, week of 23 Nov 2026: 68 commits</title></rect>
+<text class="t" x="252" y="122.5" text-anchor="end">HeLab</text>
+<rect fill="url(#e)" x="260" y="108" width="1009" height="19"/>
+<rect class="c1" x="700" y="108" width="4" height="19"><title>HeLab, week of 14 Oct 2024: 1 commit</title></rect>
+<rect class="c2" x="705" y="108" width="4" height="19"><title>HeLab, week of 21 Oct 2024: 8 commits</title></rect>
+<rect class="c4" x="710" y="108" width="4" height="19"><title>HeLab, week of 28 Oct 2024: 134 commits</title></rect>
+<rect class="c3" x="715" y="108" width="4" height="19"><title>HeLab, week of 4 Nov 2024: 16 commits</title></rect>
+<rect class="c3" x="720" y="108" width="4" height="19"><title>HeLab, week of 11 Nov 2024: 27 commits</title></rect>
+<rect class="c1" x="740" y="108" width="4" height="19"><title>HeLab, week of 9 Dec 2024: 3 commits</title></rect>
+<rect class="c2" x="745" y="108" width="4" height="19"><title>HeLab, week of 16 Dec 2024: 7 commits</title></rect>
+<rect class="c1" x="750" y="108" width="4" height="19"><title>HeLab, week of 23 Dec 2024: 1 commit</title></rect>
+<rect class="c2" x="755" y="108" width="4" height="19"><title>HeLab, week of 30 Dec 2024: 7 commits</title></rect>
+<rect class="c3" x="760" y="108" width="4" height="19"><title>HeLab, week of 6 Jan 2025: 19 commits</title></rect>
+<rect class="c3" x="765" y="108" width="4" height="19"><title>HeLab, week of 13 Jan 2025: 12 commits</title></rect>
+<rect class="c1" x="770" y="108" width="4" height="19"><title>HeLab, week of 20 Jan 2025: 1 commit</title></rect>
+<rect class="c1" x="810" y="108" width="4" height="19"><title>HeLab, week of 17 Mar 2025: 2 commits</title></rect>
+<rect class="c1" x="855" y="108" width="4" height="19"><title>HeLab, week of 19 May 2025: 1 commit</title></rect>
+<rect class="c1" x="970" y="108" width="4" height="19"><title>HeLab, week of 27 Oct 2025: 1 commit</title></rect>
+<rect class="c3" x="1180" y="108" width="4" height="19"><title>HeLab, week of 17 Aug 2026: 27 commits</title></rect>
+<rect class="c1" x="1185" y="108" width="4" height="19"><title>HeLab, week of 24 Aug 2026: 2 commits</title></rect>
+<rect class="c4" x="1215" y="108" width="4" height="19"><title>HeLab, week of 5 Oct 2026: 53 commits</title></rect>
+<rect class="c4" x="1220" y="108" width="4" height="19"><title>HeLab, week of 12 Oct 2026: 57 commits</title></rect>
+<rect class="c4" x="1225" y="108" width="4" height="19"><title>HeLab, week of 19 Oct 2026: 442 commits</title></rect>
+<rect class="c4" x="1230" y="108" width="4" height="19"><title>HeLab, week of 26 Oct 2026: 569 commits</title></rect>
+<rect class="c4" x="1235" y="108" width="4" height="19"><title>HeLab, week of 2 Nov 2026: 511 commits</title></rect>
+<rect class="c4" x="1240" y="108" width="4" height="19"><title>HeLab, week of 9 Nov 2026: 95 commits</title></rect>
+<rect class="c3" x="1245" y="108" width="4" height="19"><title>HeLab, week of 16 Nov 2026: 12 commits</title></rect>
+<text class="t" x="252" y="142.5" text-anchor="end">CHSH Game</text>
+<rect fill="url(#e)" x="260" y="128" width="1009" height="19"/>
+<rect class="c4" x="850" y="128" width="4" height="19"><title>CHSH Game, week of 12 May 2025: 50 commits</title></rect>
+<rect class="c4" x="855" y="128" width="4" height="19"><title>CHSH Game, week of 19 May 2025: 56 commits</title></rect>
+<rect class="c4" x="875" y="128" width="4" height="19"><title>CHSH Game, week of 16 Jun 2025: 51 commits</title></rect>
+<rect class="c4" x="880" y="128" width="4" height="19"><title>CHSH Game, week of 23 Jun 2025: 221 commits</title></rect>
+<rect class="c1" x="895" y="128" width="4" height="19"><title>CHSH Game, week of 14 Jul 2025: 2 commits</title></rect>
+<rect class="c3" x="915" y="128" width="4" height="19"><title>CHSH Game, week of 11 Aug 2025: 17 commits</title></rect>
+<rect class="c3" x="920" y="128" width="4" height="19"><title>CHSH Game, week of 18 Aug 2025: 23 commits</title></rect>
+<rect class="c3" x="925" y="128" width="4" height="19"><title>CHSH Game, week of 25 Aug 2025: 30 commits</title></rect>
+<rect class="c1" x="1060" y="128" width="4" height="19"><title>CHSH Game, week of 2 Mar 2026: 1 commit</title></rect>
+<rect class="c1" x="1100" y="128" width="4" height="19"><title>CHSH Game, week of 27 Apr 2026: 1 commit</title></rect>
+<rect class="c2" x="1105" y="128" width="4" height="19"><title>CHSH Game, week of 4 May 2026: 6 commits</title></rect>
+<rect class="c1" x="1115" y="128" width="4" height="19"><title>CHSH Game, week of 18 May 2026: 1 commit</title></rect>
+<rect class="c1" x="1180" y="128" width="4" height="19"><title>CHSH Game, week of 17 Aug 2026: 1 commit</title></rect>
+<text class="t" x="252" y="162.5" text-anchor="end">PHYS2020 Arduino quick start</text>
+<rect fill="url(#e)" x="260" y="148" width="1009" height="19"/>
+<rect class="c1" x="540" y="148" width="4" height="19"><title>PHYS2020 Arduino quick start, week of 4 Mar 2024: 3 commits</title></rect>
+<rect class="c2" x="545" y="148" width="4" height="19"><title>PHYS2020 Arduino quick start, week of 11 Mar 2024: 10 commits</title></rect>
+<rect class="c4" x="710" y="148" width="4" height="19"><title>PHYS2020 Arduino quick start, week of 28 Oct 2024: 39 commits</title></rect>
+<rect class="c3" x="825" y="148" width="4" height="19"><title>PHYS2020 Arduino quick start, week of 7 Apr 2025: 30 commits</title></rect>
+<rect class="c1" x="925" y="148" width="4" height="19"><title>PHYS2020 Arduino quick start, week of 25 Aug 2025: 1 commit</title></rect>
+<text class="t" x="252" y="182.5" text-anchor="end">Halo simulations</text>
+<rect fill="url(#e)" x="260" y="168" width="1009" height="19"/>
+<rect class="c2" x="260" y="168" width="4" height="19"><title>Halo simulations, week of 6 Feb 2023: 5 commits</title></rect>
+<rect class="c2" x="435" y="168" width="4" height="19"><title>Halo simulations, week of 9 Oct 2023: 6 commits</title></rect>
+<rect class="c1" x="440" y="168" width="4" height="19"><title>Halo simulations, week of 16 Oct 2023: 1 commit</title></rect>
+<rect class="c1" x="455" y="168" width="4" height="19"><title>Halo simulations, week of 6 Nov 2023: 1 commit</title></rect>
+<rect class="c1" x="535" y="168" width="4" height="19"><title>Halo simulations, week of 26 Feb 2024: 1 commit</title></rect>
+<rect class="c2" x="570" y="168" width="4" height="19"><title>Halo simulations, week of 15 Apr 2024: 4 commits</title></rect>
+<rect class="c2" x="575" y="168" width="4" height="19"><title>Halo simulations, week of 22 Apr 2024: 6 commits</title></rect>
+<rect class="c3" x="580" y="168" width="4" height="19"><title>Halo simulations, week of 29 Apr 2024: 18 commits</title></rect>
+<rect class="c3" x="585" y="168" width="4" height="19"><title>Halo simulations, week of 6 May 2024: 22 commits</title></rect>
+<rect class="c1" x="590" y="168" width="4" height="19"><title>Halo simulations, week of 13 May 2024: 3 commits</title></rect>
+<rect class="c2" x="595" y="168" width="4" height="19"><title>Halo simulations, week of 20 May 2024: 5 commits</title></rect>
+<rect class="c1" x="600" y="168" width="4" height="19"><title>Halo simulations, week of 27 May 2024: 2 commits</title></rect>
+<rect class="c3" x="625" y="168" width="4" height="19"><title>Halo simulations, week of 1 Jul 2024: 20 commits</title></rect>
+<rect class="c1" x="630" y="168" width="4" height="19"><title>Halo simulations, week of 8 Jul 2024: 2 commits</title></rect>
+<rect class="c1" x="635" y="168" width="4" height="19"><title>Halo simulations, week of 15 Jul 2024: 2 commits</title></rect>
+<rect class="c1" x="665" y="168" width="4" height="19"><title>Halo simulations, week of 26 Aug 2024: 1 commit</title></rect>
+<rect class="c1" x="670" y="168" width="4" height="19"><title>Halo simulations, week of 2 Sep 2024: 1 commit</title></rect>
+<rect class="c1" x="675" y="168" width="4" height="19"><title>Halo simulations, week of 9 Sep 2024: 1 commit</title></rect>
+<rect class="c1" x="680" y="168" width="4" height="19"><title>Halo simulations, week of 16 Sep 2024: 1 commit</title></rect>
+<rect class="c1" x="685" y="168" width="4" height="19"><title>Halo simulations, week of 23 Sep 2024: 1 commit</title></rect>
+<rect class="c1" x="700" y="168" width="4" height="19"><title>Halo simulations, week of 14 Oct 2024: 3 commits</title></rect>
+<rect class="c2" x="715" y="168" width="4" height="19"><title>Halo simulations, week of 4 Nov 2024: 4 commits</title></rect>
+<rect class="c1" x="735" y="168" width="4" height="19"><title>Halo simulations, week of 2 Dec 2024: 1 commit</title></rect>
+<rect class="c1" x="825" y="168" width="4" height="19"><title>Halo simulations, week of 7 Apr 2025: 2 commits</title></rect>
+<line class="a" x1="494.5" x2="494.5" y1="188" y2="196"/>
+<text class="t m" x="494.5" y="212" text-anchor="middle">2024</text>
+<line class="a" x1="754.5" x2="754.5" y1="188" y2="196"/>
+<text class="t m" x="754.5" y="212" text-anchor="middle">2025</text>
+<line class="a" x1="1014.5" x2="1014.5" y1="188" y2="196"/>
+<text class="t m" x="1014.5" y="212" text-anchor="middle">2026</text>
+<text class="t m" x="1269.0" y="212" text-anchor="end">this week</text>
+<text class="t m" x="260" y="242">Commits per week, all branches. Updated 15 December 2026.</text>
+<text class="t m" x="1094" y="242" text-anchor="end">none</text>
+<rect class="c0" x="1100" y="230" width="13" height="13"/>
+<rect class="c1" x="1116" y="230" width="13" height="13"/>
+<rect class="c2" x="1132" y="230" width="13" height="13"/>
+<rect class="c3" x="1148" y="230" width="13" height="13"/>
+<rect class="c4" x="1164" y="230" width="13" height="13"/>
+<text class="t m" x="1184" y="242">31 or more</text>
+</svg>

@@ -72,6 +72,9 @@
     .fig img { display: block; width: 100%; height: auto; background: #fff; border: 1px solid var(--grid); }
     .fig a:hover img { border-color: var(--accent); }
     .fig figcaption { margin-top: 0.45rem; font-size: 0.875rem; color: var(--ink-2); font-stretch: 90%; }
+    .heat { margin: 0 0 3rem; }
+    .heat img { display: block; width: 100%; height: auto; border: 1px solid var(--grid); }
+    .heat p { margin: 0.5rem 0 0; font-size: 0.875rem; color: var(--ink-2); font-stretch: 90%; }
     footer { max-width: 82rem; margin: 0 auto; padding: 1rem 1.5rem 3rem; color: var(--ink-2); font-size: 0.9375rem; }
 
     @media (prefers-reduced-motion: no-preference) {
@@ -96,6 +99,11 @@
   </div>
 
   <main id="projects">
+    <section class="heat" aria-labelledby="heat-h">
+      <h2 id="heat-h">Commits, week by week</h2>
+      <a href="assets/heatmap.svg"><img src="assets/heatmap.svg" width="1280" height="250" alt="Commits per week for each project on this page, one row per project, all on the same weeks."></a>
+      <p>One row per project, all on the same weeks from 2023 to now; darker means more commits that week. Redrawn every week from each project's repository.</p>
+    </section>
     <h2>Built with coding agents</h2>
     <div class="list" id="agents"></div>
     <h2>Earlier</h2>
