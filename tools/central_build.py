@@ -13,7 +13,9 @@ build scripts and the packages those install) ever runs in a job that holds a cr
 fetch: works out which sites to build (below), and for each one that changed copies what its build reads into
 plain bare git repositories: its deploy branch (claude/dev), its dev/* preview branches, and every submodule commit
 those pin, one commit deep each. The token goes on git's command line only, is never saved in any git config, and
-the copies keep no remote. Anything in CENTRAL_EXTRA_DIR (a site fetched by the workflow itself) goes along too.
+the copies keep no remote. A site in CENTRAL_EXTRA_DIR (fetched by the workflow itself, see EXTRA_SITES) goes
+along too when it changed; the workflow's build job builds it. When nothing at all changed, fetch says so (the
+step output build=false) and the workflow skips the build job.
 
 build: each site is built exactly as its own repository's deploy builds it: the run steps of the "build" job in
 its .github/workflows/pages.yml on claude/dev, so its tests, its branch previews (tools/build-previews.sh:
@@ -49,6 +51,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import urllib.request
 
 OWNER = "TonyXTYan"
@@ -56,6 +59,8 @@ DEPLOY_REF = "claude/dev"
 WORKFLOW = ".github/workflows/pages.yml"
 PUBLIC_SITES = ["demo_SRKit_first_person"]
 STATIC_SITES = ["AIP26_DIST"]
+# Sites the workflow fetches and builds itself (folder under CENTRAL_EXTRA_DIR: site name); cached the same way.
+EXTRA_SITES = {"pencilmaps": "PencilMaps"}
 NAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,100}$")
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 IF_OK_RE = re.compile(r"""^(?:\s|'[^']*'|==|!=|\|\||&&|\(|\)|True|False)*$""")
@@ -200,14 +205,23 @@ def sites(token):
     return out
 
 
+def own_hash():
+    """This script and the workflow that runs it: an edit to either rebuilds every site."""
+    h = hashlib.sha256()
+    here = os.path.dirname(os.path.abspath(__file__))
+    for p in (os.path.abspath(__file__), os.path.join(here, "..", ".github", "workflows", "pages.yml")):
+        if os.path.isfile(p):
+            with open(p, "rb") as f:
+                h.update(f.read())
+    return h
+
+
 def fingerprint(name, token, log):
-    """Every branch head of the repository, plus this script, or None if they can't be read."""
+    """Every branch head of the repository, plus own_hash(), or None if they can't be read."""
     out = git([*git_auth(token), "ls-remote", "--heads", f"https://github.com/{OWNER}/{name}"], log, check=False)
     if not out or not out.strip():
         return None
-    h = hashlib.sha256()
-    with open(os.path.abspath(__file__), "rb") as f:
-        h.update(f.read())
+    h = own_hash()
     h.update("\n".join(sorted(out.split("\n"))).encode())
     return h.hexdigest()
 
@@ -332,8 +346,22 @@ def cmd_fetch(seal_to):
     if failed:
         sys.exit(f"Central sites: {failed} of {len(todo)} could not be fetched.")
     extra = os.environ.get("CENTRAL_EXTRA_DIR", "")
-    if extra and os.path.isdir(extra):
-        shutil.copytree(extra, os.path.join(src, "extra"), symlinks=True, ignore=shutil.ignore_patterns(".git"))
+    for folder, name in EXTRA_SITES.items():
+        path = os.path.join(extra, folder) if extra else ""
+        if not os.path.isdir(path):
+            continue
+        head = subprocess.run(["git", "-C", path, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+        fp = None
+        if cache_key and SHA_RE.match(head):
+            h = own_hash()
+            h.update(f"extra:{folder}:{head}".encode())
+            fp = h.hexdigest()
+        reuse = bool(fp and stored.get(name) == fp)
+        if not reuse:
+            shutil.copytree(path, os.path.join(src, "extra", folder), symlinks=True,
+                            ignore=shutil.ignore_patterns(".git"))
+        plan.append({"name": name, "kind": "extra", "folder": folder, "default": "", "fp": fp, "reuse": reuse})
+        say(f"{name}: " + ("unchanged, its last build will be reused." if reuse else "fetched."))
     with open(os.path.join(src, "plan.json"), "w") as f:
         json.dump({"sites": plan}, f)
     # Nothing handed on may carry a credential.
@@ -346,7 +374,11 @@ def cmd_fetch(seal_to):
                         sys.exit("Central sites: stopped, a credential was found in the fetched copies.")
     seal_dir(src, os.path.join(seal_to, BUNDLE), transfer)
     shutil.rmtree(src, ignore_errors=True)
-    say(f"Central sites: {len(plan)} planned, {sum(not s['reuse'] for s in plan)} to build.")
+    to_build = sum(not s["reuse"] for s in plan)
+    say(f"Central sites: {len(plan)} planned, {to_build} to build.")
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+            f.write(f"build={'true' if to_build else 'false'}\n")
 
 
 # --- build (job with no token; the builds' environment holds no secret) ----------------------------------------
@@ -489,15 +521,16 @@ def cmd_build(src, out_dir):
         sys.exit("Central sites: stopped, the build step must not be given a secret.")
     with open(os.path.join(src, "plan.json")) as f:
         plan = json.load(f)["sites"]
-    mask(s["name"] for s in plan)
+    mask(s["name"] for s in plan if s["kind"] != "extra")
     repos = os.path.join(src, "repos")
     os.makedirs(os.path.join(out_dir, "sites"), exist_ok=True)
     logs = os.environ.get("CENTRAL_LOG_DIR") or tempfile.mkdtemp(prefix="central-logs-")
     failed = built = 0
     for k, s in enumerate(plan, 1):
-        if s["reuse"]:
+        if s["reuse"] or s["kind"] == "extra":
             continue
         work = tempfile.mkdtemp(prefix="central-")
+        t0 = time.monotonic()
         with open(os.path.join(logs, f"site-{k}.log"), "w", encoding="utf-8") as log:
             try:
                 if s["kind"] == "build":
@@ -505,7 +538,7 @@ def cmd_build(src, out_dir):
                 else:
                     n = copy_static(s["name"], s["default"], repos, work, out_dir, log)
                 built += 1
-                say(f"Central site {k} of {len(plan)}: built, {n} files.")
+                say(f"Central site {k} of {len(plan)}: built, {n} files, {time.monotonic() - t0:.0f} s.")
             except Fail as e:
                 failed += 1
                 log.write(f"\nFAILED: {e}\n")
@@ -515,7 +548,8 @@ def cmd_build(src, out_dir):
                 say(f"Central site {k} of {len(plan)}: failed (error).")
         shutil.rmtree(work, ignore_errors=True)
     shutil.copy(os.path.join(src, "plan.json"), os.path.join(out_dir, "plan.json"))
-    say(f"Central sites: {built} built, {failed} failed, {sum(s['reuse'] for s in plan)} to reuse.")
+    say(f"Central sites: {built} built, {failed} failed, {sum(s['reuse'] for s in plan)} to reuse"
+        f" (the workflow builds {sum(s['kind'] == 'extra' and not s['reuse'] for s in plan)} more itself).")
     if failed:
         sys.exit(1)
 
@@ -524,7 +558,7 @@ def cmd_unseal(seal_from, dest):
     if not unseal_dir(os.path.join(seal_from, BUNDLE), need_key("PREVIEWS_TRANSFER_KEY"), dest):
         sys.exit("Central sites: stopped, the handed-over files failed their check.")
     with open(os.path.join(dest, "plan.json")) as f:
-        mask(s["name"] for s in json.load(f)["sites"])
+        mask(s["name"] for s in json.load(f)["sites"] if s["kind"] != "extra")
 
 
 def cmd_seal(src, seal_to):
@@ -540,14 +574,17 @@ def cmd_assemble(seal_from, site_dir):
         sys.exit("Central sites: stopped, the built sites failed their check.")
     with open(os.path.join(new, "plan.json")) as f:
         plan = json.load(f)["sites"]
-    mask(s["name"] for s in plan)
+    mask(s["name"] for s in plan if s["kind"] != "extra")
     cache_key, cache_dir = os.environ.get("PREVIEWS_CACHE_KEY", ""), os.environ.get("CENTRAL_CACHE_DIR", "")
     stored = tempfile.mkdtemp(prefix="central-stored-")
     if any(s["reuse"] for s in plan):
         if not (cache_key and cache_dir and unseal_dir(os.path.join(cache_dir, CACHE_FILE), cache_key, stored)):
             sys.exit("Central sites: stopped, the stored builds the plan reuses can't be read.")
     for k, s in enumerate(plan, 1):
-        src = os.path.join(stored if s["reuse"] else new, "sites", s["name"])
+        if s["reuse"]:
+            src = os.path.join(stored, "sites", s["name"])
+        else:
+            src = os.path.join(new, "extra" if s["kind"] == "extra" else "sites", s["name"])
         dest = os.path.join(site_dir, s["name"])
         if not os.path.isfile(os.path.join(src, "index.html")):
             sys.exit(f"Central site {k} of {len(plan)}: missing.")
@@ -555,13 +592,6 @@ def cmd_assemble(seal_from, site_dir):
             sys.exit(f"Central site {k} of {len(plan)}: path taken.")
         shutil.copytree(src, dest, symlinks=False)
         say(f"Central site {k} of {len(plan)}: {'reused' if s['reuse'] else 'new'}, {count_files(dest)} files.")
-    extra = os.path.join(new, "extra")
-    for name in sorted(os.listdir(extra)) if os.path.isdir(extra) else []:
-        dest = os.path.join(site_dir, name)
-        if not NAME_RE.match(name) or os.path.exists(dest):
-            sys.exit("Central extra site: path taken.")
-        shutil.copytree(os.path.join(extra, name), dest, symlinks=False)
-        say(f"{name}: {count_files(dest)} files.")
     say(f"Central sites: {len(plan)} of {len(plan)} in place ({sum(s['reuse'] for s in plan)} reused).")
     keep = [s for s in plan if s.get("fp")]
     if cache_key and cache_dir:

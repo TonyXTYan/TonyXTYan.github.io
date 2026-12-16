@@ -33,6 +33,8 @@ jobs:
   fetch:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.fetch.outputs.build }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -61,6 +63,7 @@ jobs:
       # Copies what each private site's build reads, with no credential saved anywhere, and seals them.
       # Their names are secret, so this step prints only counts.
       - name: Fetch the private sites
+        id: fetch
         env:
           PREVIEWS_INDEX_TOKEN: ${{ secrets.PREVIEWS_INDEX_TOKEN }}
           PREVIEWS_EXCLUDE: ${{ secrets.PREVIEWS_EXCLUDE }}
@@ -79,8 +82,10 @@ jobs:
 
   # Runs the private sites' own build steps. This job has no token, and the steps that run their code have no
   # secret at all in their environment; git is pointed at the fetched copies, so it can reach no other repository.
+  # Skipped when no site changed since the last build (fetch's output says so; it carries no names).
   build:
     needs: fetch
+    if: needs.fetch.outputs.build == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -105,11 +110,16 @@ jobs:
       # Everything the builds print stays on the runner; this step prints only counts.
       - name: Build the private sites
         run: |
+          start=$SECONDS
           pip install --quiet pyyaml==6.0.2
+          echo "Install: $((SECONDS - start)) s."
           python3 -I tools/central_build.py build .central-src .central-out
       - name: Build the PencilMaps site
         run: |
+          if [ ! -d .central-src/extra/pencilmaps ]; then echo "PencilMaps: unchanged."; exit 0; fi
+          start=$SECONDS
           pip install --quiet mkdocs-material==9.6.23
+          echo "Install: $((SECONDS - start)) s."
           mkdocs build --quiet -f .central-src/extra/pencilmaps/manual/mkdocs.yml --strict
           test -f .central-src/extra/pencilmaps/site/index.html
           test -f .central-src/extra/pencilmaps/site/manual/index.html
@@ -128,8 +138,14 @@ jobs:
           include-hidden-files: true
 
   pages:
-    needs: build
+    needs: [fetch, build]
+    if: >-
+      always() && needs.fetch.result == 'success'
+      && (needs.build.result == 'success' || needs.build.result == 'skipped')
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -145,9 +161,10 @@ jobs:
           path: .central-cache
           key: central-sites-v2-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: central-sites-v2-
+      # The built sites, or (when nothing was built) just fetch's plan.
       - uses: actions/download-artifact@v4
         with:
-          name: central-builds
+          name: ${{ needs.build.result == 'success' && 'central-builds' || 'central-sources' }}
           path: .central-seal
       - name: Put the private sites in place
         env:
@@ -156,6 +173,13 @@ jobs:
           PREVIEWS_CACHE_KEY: ${{ secrets.PREVIEWS_CACHE_KEY }}
           CENTRAL_CACHE_DIR: .central-cache
         run: python3 -I tools/central_build.py assemble .central-seal _site
+      - name: Delete the handed-over files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
+            --jq '.artifacts[] | select(.name == "central-sources" or .name == "central-builds") | .id' |
+          while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"; done
       - name: Store the private builds
         if: hashFiles('.central-cache/sites.tar.enc.mac') != ''
         uses: actions/cache/save@v4
@@ -186,7 +210,7 @@ jobs:
           retention-days: 1
 
   deploy:
-    if: github.ref == 'refs/heads/main'
+    if: always() && github.ref == 'refs/heads/main' && needs.pages.result == 'success'
     needs: pages
     runs-on: ubuntu-latest
     permissions:
@@ -208,9 +232,9 @@ jobs:
             --jq '.artifacts[] | select(.name == "github-pages") | .id' |
           while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"; done
 
-  # The sealed sources and builds are only for this run: delete them however it ended.
+  # The pages job deletes the sealed sources and builds; this deletes them when a run fails before it does.
   cleanup:
-    if: always()
+    if: failure() || cancelled()
     needs: [fetch, build, pages, deploy]
     runs-on: ubuntu-latest
     permissions:
