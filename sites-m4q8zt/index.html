@@ -5,11 +5,11 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Index</title>
+<title>Previews</title>
 <!-- An unlisted index of the sites on tonyxtyan.github.io and their previews. Nothing links here; noindex keeps it
      out of search results, and every link is rel="nofollow". The list of sites is sites.json next to this file. Each
      site's pages come live from its own sitemap.xml, and its previews from its previews.json (written by its deploy);
-     where a site has no previews.json yet, the snapshot in sites.json stands in and says so. Every link is checked
+     a site with its own unlisted preview index (previewIndex in sites.json) is linked through that index only. Every link is checked
      with a HEAD request (a sitemap's pages once its list is opened), so a preview that has gone away shows as missing. -->
 <style>
   :root { color-scheme: light dark; --dim: #777; --ok: #2a8a3e; --bad: #c0392b; }
@@ -27,7 +27,7 @@
 </style>
 </head>
 <body>
-<h1>Index</h1>
+<h1>Previews and pages</h1>
 <div class="meta" id="meta">Loading…</div>
 <input id="filter" type="search" placeholder="Filter links" autocomplete="off">
 <div id="out"></div>
@@ -89,7 +89,7 @@ async function site(s, snapshotDate) {
   sec.append(top);
 
   if (s.manifest) {
-    const txt = await getText(base + 'previews.json');
+    const txt = await getText(ORIGIN + base + 'previews.json');
     let list = null, note = '';
     if (txt) {
       try {
@@ -99,21 +99,27 @@ async function site(s, snapshotDate) {
       } catch { list = null; }
     }
     if (!list) {
-      list = (s.snapshot || []).map(p => ({ path: p + '/', label: 'dev/' + p.replace(/^dev-/, ''), extra: '' }));
-      note = 'This site has no previews.json yet, so this list is the snapshot from ' + snapshotDate + '.';
+      sec.append(el('div', { className: 'note', textContent: 'No dev previews published yet (no previews.json).' }));
+      list = null;
     }
-    sec.append(el('div', { className: 'note', textContent: note }));
+    if (list) sec.append(el('div', { className: 'note', textContent: note }));
     const ul = el('ul');
+    if (!list) list = [];
     for (const p of list) {
       const u = safeUrl(p.path, base);
       if (u) ul.append(linkItem(u, p.label + '  (' + u.pathname + ')', p.extra));
     }
-    if (!list.length) ul.append(el('li', { className: 'note', textContent: 'no previews' }));
-    sec.append(ul);
+    if (list.length) sec.append(ul);
+  }
+
+  // A site with its own unlisted preview index is linked through it only, under a generic label.
+  if (s.previewIndex) {
+    const u = safeUrl(s.previewIndex, base);
+    if (u) top.append(linkItem(u, 'Dev previews (its own index)', ''));
   }
 
   if (s.sitemap) {
-    const xml = await getText(base + 'sitemap.xml');
+    const xml = await getText(ORIGIN + base + 'sitemap.xml');
     if (xml) {
       const locs = [...new DOMParser().parseFromString(xml, 'application/xml').getElementsByTagName('loc')]
         .map(n => safeUrl(n.textContent.trim(), base)).filter(Boolean)

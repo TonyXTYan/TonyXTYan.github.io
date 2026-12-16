@@ -22,7 +22,9 @@ after adding a page.
 
 `sites-m4q8zt/` is an unlisted page (noindex, nothing links to it) that lists every site on the domain with its
 pages, read live from each site's `sitemap.xml`, and its previews, from each site's `previews.json`, and marks each
-link live or missing. The sites are listed in `sites-m4q8zt/sites.json`.
+link live or missing. The sites are listed in `sites-m4q8zt/sites.json`. A site that keeps its own unlisted preview
+index (`previewIndex` in `sites.json`) is linked through that index only, under a generic label, so none of its
+previews is named in this public repository.
 
 `404.html` sends any other casing of a project site's path (e.g. `/pencilmaps/privacy/`) to the right one, so the
 paths work case-insensitively. Add a project to its `sites` list when it gets a site.

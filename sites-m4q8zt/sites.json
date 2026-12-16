@@ -1,15 +1,67 @@
 {
-  "about": "Sites listed by the unlisted overall index (sites-m4q8zt/index.html). Each site's pages come live from its own sitemap.xml and, where its deploy writes one, its previews from its previews.json. Add a site here when it gets one.",
+  "about": "Sites listed by the unlisted overall index (sites-m4q8zt/index.html). Each site's pages come live from its own sitemap.xml and, where its deploy writes one, its dev previews from its previews.json. A site that keeps its own unlisted preview index is linked through that index only (previewIndex), with a generic label, so no preview of it is named here. Add a site here when it gets one.",
   "sites": [
-    { "name": "Portfolio home", "base": "/", "deploys": "main", "sitemap": true },
-    { "name": "SRKit", "base": "/SRKit/", "deploys": "main", "sitemap": true, "note": "Landing page and documentation." },
-    { "name": "Relativistic Navigator", "base": "/demo_SRKit_Navigator/", "deploys": "main", "sitemap": true },
-    { "name": "SRKit first person", "base": "/demo_SRKit_first_person/", "deploys": "claude/dev", "sitemap": true, "manifest": true, "snapshot": [] },
-    { "name": "TeXCast + SRKit course", "base": "/demo_TeXCast_SRKit/", "deploys": "main", "sitemap": true },
-    { "name": "TeXCast", "base": "/TeXCast/", "sitemap": true },
-    { "name": "PencilMaps", "base": "/PencilMaps/", "sitemap": true },
-    { "name": "HeLab", "base": "/HeLab/", "sitemap": true },
-    { "name": "Apple Silicon Pareto frontier", "base": "/Apple-Silicon-Pareto-Frontier/", "sitemap": true },
-    { "name": "Better Timetable for AIP 2026", "base": "/Better-Timetable-for-AIP-2026/", "sitemap": true }
+    {
+      "name": "Portfolio home",
+      "base": "/",
+      "deploys": "main",
+      "sitemap": true
+    },
+    {
+      "name": "SRKit",
+      "base": "/SRKit/",
+      "deploys": "main",
+      "sitemap": true,
+      "note": "Landing page and documentation.",
+      "manifest": true
+    },
+    {
+      "name": "Relativistic Navigator",
+      "base": "/demo_SRKit_Navigator/",
+      "deploys": "main",
+      "sitemap": true,
+      "manifest": true
+    },
+    {
+      "name": "SRKit first person",
+      "base": "/demo_SRKit_first_person/",
+      "deploys": "claude/dev",
+      "previewIndex": "previews-hx7k2q/",
+      "note": "Its previews are listed on its own unlisted index."
+    },
+    {
+      "name": "TeXCast + SRKit course",
+      "base": "/demo_TeXCast_SRKit/",
+      "deploys": "main",
+      "sitemap": true,
+      "manifest": true
+    },
+    {
+      "name": "TeXCast",
+      "base": "/TeXCast/",
+      "sitemap": true,
+      "manifest": true
+    },
+    {
+      "name": "PencilMaps",
+      "base": "/PencilMaps/",
+      "sitemap": true,
+      "manifest": true
+    },
+    {
+      "name": "HeLab",
+      "base": "/HeLab/",
+      "sitemap": true
+    },
+    {
+      "name": "Apple Silicon Pareto frontier",
+      "base": "/Apple-Silicon-Pareto-Frontier/",
+      "sitemap": true
+    },
+    {
+      "name": "Better Timetable for AIP 2026",
+      "base": "/Better-Timetable-for-AIP-2026/",
+      "sitemap": true
+    }
   ]
 }
