@@ -7,13 +7,13 @@ name: Pages
 # public repository can be downloaded by anyone for as long as they are kept.
 on:
   push:
-    branches: [main, claude/previews-path-2026-12-16]  # TEMP: branch trigger for the test build, removed before merge
+    branches: [main]
   workflow_dispatch:
   # Bot commits (the heat map) don't start push runs, so redeploy when those finish.
   workflow_run:
     workflows: ["Commit heat map"]
     types: [completed]
-    branches: [main, claude/previews-path-2026-12-16]  # TEMP: branch trigger for the test build, removed before merge
+    branches: [main]
 
 permissions:
   contents: read
