@@ -63,13 +63,30 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # A site whose branches haven't moved since the last build is reused from it. The stored builds are
+      # encrypted and signed with the secret PREVIEWS_CACHE_KEY, so a run without that secret can't read or change
+      # them; the cache key below holds no names. A new entry is saved each run and old ones expire on their own.
+      - name: Restore the stored private builds
+        uses: actions/cache/restore@v4
+        with:
+          path: .central-cache
+          key: central-sites-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: central-sites-v1-
       - name: Build the private sites
         env:
           PREVIEWS_INDEX_TOKEN: ${{ secrets.PREVIEWS_INDEX_TOKEN }}
           PREVIEWS_EXCLUDE: ${{ secrets.PREVIEWS_EXCLUDE }}
+          PREVIEWS_CACHE_KEY: ${{ secrets.PREVIEWS_CACHE_KEY }}
+          CENTRAL_CACHE_DIR: .central-cache
         run: |
           pip install --quiet pyyaml==6.0.2
           python3 -I tools/central_build.py _site
+      - name: Store the private builds
+        if: hashFiles('.central-cache/sites.tar.mac') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: .central-cache
+          key: central-sites-v1-${{ github.run_id }}-${{ github.run_attempt }}
       # The public previews page (/previews/, linked from the footer), written at each deploy so it always matches
       # what is deployed. Lists only previews marked public, never a site on the exclude list; logs public names only.
       - name: Previews page

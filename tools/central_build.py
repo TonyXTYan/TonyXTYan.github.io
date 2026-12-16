@@ -14,14 +14,23 @@ A repository on STATIC_SITES without that workflow is a plain static site: its d
 (minus .git and .github), as "Deploy from a branch" served it. Names in the secret must never appear in a log of
 this public repository, so this script masks them and prints nothing but counts and site numbers. Everything a build prints goes to a file on the runner, never to the log. If any site fails, this
 script fails, so the deploy stops and the sites already live stay as they are.
+
+Cache: with CENTRAL_CACHE_DIR and the secret PREVIEWS_CACHE_KEY set, a site whose branches all point at the same
+commits as at the last build (and with this script unchanged) is copied from that build instead of built again.
+The stored builds are one tar file, encrypted with AES-256 (openssl, key stretched with PBKDF2) and then signed
+with an HMAC, both from PREVIEWS_CACHE_KEY, so a run without the secret (a pull request from a fork, say) can
+neither read the private sites nor slip in a changed copy. The cache's file names and its log lines hold no names.
 """
 import base64
+import hashlib
+import hmac
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import urllib.request
 
@@ -202,6 +211,99 @@ def build(name, token, work, site_dir, log):
     return sum(len(f) for _, _, f in os.walk(dest))
 
 
+# --- cache -----------------------------------------------------------------------------------------------------
+
+CACHE_FILE, MAC_FILE = "sites.tar.enc", "sites.tar.mac"
+
+
+def fingerprint(name, token):
+    """Every branch head of the repository, plus this script, or None if they can't be read. Run outside this
+    repository's checkout, whose own stored login would clash with the token."""
+    git_auth = []
+    if token:
+        b = base64.b64encode(f"x-access-token:{token}".encode()).decode()
+        git_auth = ["-c", f"http.https://github.com/.extraheader=AUTHORIZATION: basic {b}"]
+    try:
+        out = subprocess.run(["git", *git_auth, "ls-remote", "--heads", f"https://github.com/{OWNER}/{name}"],
+                             capture_output=True, text=True, timeout=60, cwd=tempfile.gettempdir())
+    except Exception:
+        return None
+    if out.returncode or not out.stdout.strip():
+        return None
+    h = hashlib.sha256()
+    with open(os.path.abspath(__file__), "rb") as f:
+        h.update(f.read())
+    h.update("\n".join(sorted(out.stdout.split("\n"))).encode())
+    return h.hexdigest()
+
+
+def _mac_key(key):
+    return hashlib.sha256(b"central-cache-mac:" + key.encode()).digest()
+
+
+def _file_mac(path, key):
+    m = hmac.new(_mac_key(key), digestmod=hashlib.sha256)
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            m.update(chunk)
+    return m.hexdigest()
+
+
+def _openssl(args, key):
+    env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "CENTRAL_CACHE_PASS": key}
+    return subprocess.run(["openssl", "enc", "-aes-256-cbc", "-pbkdf2", "-iter", "200000", *args,
+                           "-pass", "env:CENTRAL_CACHE_PASS"], env=env, capture_output=True).returncode == 0
+
+
+def load_cache(cache_dir, key, into):
+    """{name: fingerprint} of the stored builds, unpacked under `into`; {} if there are none or they don't check out."""
+    enc, mac = os.path.join(cache_dir, CACHE_FILE), os.path.join(cache_dir, MAC_FILE)
+    if not (os.path.isfile(enc) and os.path.isfile(mac)):
+        print("Central cache: none stored.")
+        return {}
+    with open(mac) as f:
+        if not hmac.compare_digest(f.read().strip(), _file_mac(enc, key)):
+            print("Central cache: failed its check, so every site is built.")
+            return {}
+    tar = os.path.join(into, "sites.tar")
+    if not _openssl(["-d", "-in", enc, "-out", tar], key):
+        print("Central cache: unreadable, so every site is built.")
+        return {}
+    try:
+        with tarfile.open(tar) as t:
+            t.extractall(into, filter="data")
+        os.remove(tar)
+        with open(os.path.join(into, "manifest.json")) as f:
+            manifest = json.load(f)
+    except Exception:
+        print("Central cache: unreadable, so every site is built.")
+        return {}
+    print(f"Central cache: {len(manifest)} stored sites.")
+    return {n: fp for n, fp in manifest.items() if NAME_RE.match(n) and os.path.isdir(os.path.join(into, "sites", n))}
+
+
+def save_cache(cache_dir, key, site_dir, done):
+    """Store this run's builds (done = {name: fingerprint}) for the next run."""
+    os.makedirs(cache_dir, exist_ok=True)
+    work = tempfile.mkdtemp(prefix="central-cache-")
+    tar = os.path.join(work, "sites.tar")
+    with open(os.path.join(work, "manifest.json"), "w") as f:
+        json.dump(done, f)
+    with tarfile.open(tar, "w") as t:
+        t.add(os.path.join(work, "manifest.json"), "manifest.json")
+        for name in done:
+            t.add(os.path.join(site_dir, name), f"sites/{name}")
+    enc = os.path.join(cache_dir, CACHE_FILE)
+    ok = _openssl(["-salt", "-in", tar, "-out", enc], key)
+    shutil.rmtree(work, ignore_errors=True)
+    if not ok:
+        print("Central cache: not saved.")
+        return
+    with open(os.path.join(cache_dir, MAC_FILE), "w") as f:
+        f.write(_file_mac(enc, key))
+    print(f"Central cache: saved, {len(done)} sites.")
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
@@ -217,13 +319,31 @@ def main():
         sys.exit("Central sites: not built (no PREVIEWS_INDEX_TOKEN).")
     todo = sites(token)
     logs = os.environ.get("CENTRAL_LOG_DIR") or tempfile.mkdtemp(prefix="central-logs-")
-    failed = 0
+    key = os.environ.get("PREVIEWS_CACHE_KEY", "")
+    cache_dir = os.path.realpath(os.environ["CENTRAL_CACHE_DIR"]) if os.environ.get("CENTRAL_CACHE_DIR") else ""
+    caching = bool(key and cache_dir)
+    stored_dir = tempfile.mkdtemp(prefix="central-stored-")
+    stored = load_cache(cache_dir, key, stored_dir) if caching else {}
+    if not caching:
+        print("Central cache: off.")
+    failed, reused, done = 0, 0, {}
     for k, (name, ref) in enumerate(todo, 1):
+        fp = fingerprint(name, token) if caching else None
+        if fp and stored.get(name) == fp and not os.path.exists(os.path.join(site_dir, name)):
+            dest = os.path.join(site_dir, name)
+            shutil.copytree(os.path.join(stored_dir, "sites", name), dest, symlinks=False)
+            n = sum(len(f) for _, _, f in os.walk(dest))
+            reused += 1
+            done[name] = fp
+            print(f"Central site {k} of {len(todo)}: unchanged, reused the last build, {n} files.")
+            continue
         work = tempfile.mkdtemp(prefix="central-")
         with open(os.path.join(logs, f"site-{k}.log"), "w", encoding="utf-8") as log:
             try:
                 n = build(name, token, work, site_dir, log) if ref else copy_static(name, token, work, site_dir, log)
                 print(f"Central site {k} of {len(todo)}: built, {n} files.")
+                if fp:
+                    done[name] = fp
             except Fail as e:
                 failed += 1
                 log.write(f"\nFAILED: {e}\n")
@@ -232,7 +352,17 @@ def main():
                 failed += 1
                 print(f"Central site {k} of {len(todo)}: failed (error).")
         shutil.rmtree(work, ignore_errors=True)
-    print(f"Central sites: {len(todo) - failed} of {len(todo)} built.")
+    shutil.rmtree(stored_dir, ignore_errors=True)
+    print(f"Central sites: {len(todo) - failed} of {len(todo)} ready ({reused} reused).")
+    if caching and not failed:
+        if reused == len(todo) and set(done) == set(stored):
+            # Nothing new: drop the restored copy so the workflow doesn't store the same builds again.
+            for f in (CACHE_FILE, MAC_FILE):
+                if os.path.exists(os.path.join(cache_dir, f)):
+                    os.remove(os.path.join(cache_dir, f))
+            print("Central cache: nothing changed, so nothing new stored.")
+        else:
+            save_cache(cache_dir, key, site_dir, done)
     if failed:
         sys.exit(1)
 
