@@ -14,7 +14,7 @@ name: Pages
 # tools/central_build.py.
 on:
   push:
-    branches: [main, claude/central-faster-2026-12-16]
+    branches: [main]
   workflow_dispatch:
   # Bot commits (the heat map) don't start push runs, so redeploy when those finish.
   workflow_run:
