@@ -48,8 +48,12 @@ At the root of the project's Pages site, written by its own deploy:
 ## What happens to each entry
 
 The page is written at each deploy of this site (`.github/workflows/pages.yml`): on every push to `main`, by
-hand ("Pages", then "Run workflow"), and after each "Commit heat map" run. Redeploy after a site publishes new
-previews.
+hand ("Pages", then "Run workflow"), and after each "Commit heat map" run. Between deploys, a small script on
+the page (and on the hidden page) re-reads each listed public site's `previews.json` when the page is opened and
+adds any public entry the page doesn't list yet, once its page loads, marked "new since this page was built". It
+reads same-site manifests only, checks paths the same way, and sets text without HTML. It can't apply the exclude
+list (that stays secret), so it only covers public repositories, whose manifests are public anyway. A redeploy
+lists them properly.
 
 `tools/previews_index.py --out _site/previews/index.html --site-dir _site` finds every repository of the account
 that has a Pages site, or whose site this deploy builds itself (`tools/central_build.py`; those are read from the
