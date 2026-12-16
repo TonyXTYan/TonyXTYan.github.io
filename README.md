@@ -26,7 +26,7 @@ the sites itself and reads each one's `previews.json`, so it is never stored in 
 never reach the page, this repository or the Action's log. (`sites-m4q8zt/` is its old address and now only redirects
 there.) The manifest format, for other repositories to follow, is [`docs/previews-manifest.md`](docs/previews-manifest.md).
 
-PencilMaps' public site and the private sites are built into this site too, by `pages.yml` (`tools/central_build.py` for the private ones, each with its own repository's build steps), so those repositories use no Actions of their own. Their Pages must be off (Settings > Pages > Deploy from a branch, branch None), or GitHub serves their own site at the same address.
+PencilMaps' public site and the private sites are built into this site too, by `pages.yml` (`tools/central_build.py` for the private ones, each with its own repository's build steps), so those repositories use no Actions of their own. Their build steps run in a job with no token: a separate job fetches their code first, and the hand-over between jobs is encrypted with the secret `PREVIEWS_TRANSFER_KEY`. Unchanged sites are reused from an encrypted cache (secret `PREVIEWS_CACHE_KEY`). Their Pages must be off (Settings > Pages > Deploy from a branch, branch None), or GitHub serves their own site at the same address.
 
 `404.html` sends any other casing of a project site's path (e.g. `/pencilmaps/privacy/`) to the right one, so the
 paths work case-insensitively. Add a project to its `sites` list when it gets a site.

@@ -1,10 +1,17 @@
 name: Pages
 
-# Publishes the site (this repository as it is, plus the hidden page of every preview) as a Pages artifact.
+# Publishes the site (this repository as it is, the private repositories' sites built from their own workflows,
+# and the hidden page of every preview) as a Pages artifact.
 # Needs Settings > Pages > Source set to "GitHub Actions". The hidden page is written to the path held in the
 # secret PREVIEWS_HIDDEN_PATH and exists only in the deployed site: never in this repository. Without that secret
 # the site is published without it. After the deploy, the uploaded artifact is deleted, because artifacts of a
 # public repository can be downloaded by anyone for as long as they are kept.
+#
+# The private sites are built in three jobs, so that their build scripts (and every package those install) never
+# run in a job that holds a credential: "fetch" has the read-only token and runs none of their code; "build" has no
+# token and builds from the copies fetch made; "pages" puts the site together. What passes between jobs is
+# encrypted and signed with the secret PREVIEWS_TRANSFER_KEY, and deleted at the end of the run. The details are in
+# tools/central_build.py.
 on:
   push:
     branches: [main]
@@ -23,16 +30,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  fetch:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Copy the site
-        run: |
-          mkdir ../_site
-          tar --exclude=./.git -cf - . | tar -xf - -C ../_site
-          mv ../_site _site
+        with:
+          persist-credentials: false
+      # A site whose branches haven't moved since the last build is reused from it, not fetched or built. The stored
+      # builds are encrypted and signed with the secret PREVIEWS_CACHE_KEY, which the build job never has; the cache
+      # key below holds no names. A new entry is saved when something changed, and old ones expire on their own.
+      - name: Restore the stored private builds
+        uses: actions/cache/restore@v4
+        with:
+          path: .central-cache
+          key: central-sites-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: central-sites-v2-
       # PencilMaps' public site (App Store support and privacy pages, and the manual) is built here, not in its own
       # repository, so that repository uses no Actions minutes. Only site/ and manual/ are read from it.
       - name: Fetch the PencilMaps site
@@ -40,53 +53,113 @@ jobs:
         with:
           repository: TonyXTYan/PencilMaps
           token: ${{ secrets.PREVIEWS_INDEX_TOKEN }}
-          path: .central/pencilmaps
+          path: .central-extra/pencilmaps
           persist-credentials: false
           sparse-checkout: |
             site
             manual
+      # Copies what each private site's build reads, with no credential saved anywhere, and seals them.
+      # Their names are secret, so this step prints only counts.
+      - name: Fetch the private sites
+        env:
+          PREVIEWS_INDEX_TOKEN: ${{ secrets.PREVIEWS_INDEX_TOKEN }}
+          PREVIEWS_EXCLUDE: ${{ secrets.PREVIEWS_EXCLUDE }}
+          PREVIEWS_TRANSFER_KEY: ${{ secrets.PREVIEWS_TRANSFER_KEY }}
+          PREVIEWS_CACHE_KEY: ${{ secrets.PREVIEWS_CACHE_KEY }}
+          CENTRAL_CACHE_DIR: .central-cache
+          CENTRAL_EXTRA_DIR: .central-extra
+        run: python3 -I tools/central_build.py fetch .central-seal
+      - uses: actions/upload-artifact@v4
+        with:
+          name: central-sources
+          path: .central-seal
+          retention-days: 1
+          if-no-files-found: error
+
+  # Runs the private sites' own build steps. This job has no token, and the steps that run their code have no
+  # secret at all in their environment; git is pointed at the fetched copies, so it can reach no other repository.
+  build:
+    needs: fetch
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: central-sources
+          path: .central-seal
+      - name: Open the fetched copies
+        env:
+          PREVIEWS_TRANSFER_KEY: ${{ secrets.PREVIEWS_TRANSFER_KEY }}
+        run: |
+          python3 -I tools/central_build.py unseal .central-seal .central-src
+          rm -rf .central-seal
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Build the PencilMaps site
-        run: |
-          pip install --quiet mkdocs-material==9.6.23
-          mkdocs build --quiet -f .central/pencilmaps/manual/mkdocs.yml --strict
-          test -f .central/pencilmaps/site/index.html
-          test -f .central/pencilmaps/site/manual/index.html
-          test ! -e _site/PencilMaps
-          cp -R .central/pencilmaps/site _site/PencilMaps
-          echo "PencilMaps: $(find _site/PencilMaps -type f | wc -l) files."
-      # The private sites are built here too, each by the build steps of its own repository's Pages workflow
-      # (tests, branch previews, previews.json, noindex). Which ones, and the rest, are in tools/central_build.py.
-      # Their names are secret, so this step prints only counts; everything the builds print stays on the runner.
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      # A site whose branches haven't moved since the last build is reused from it. The stored builds are
-      # encrypted and signed with the secret PREVIEWS_CACHE_KEY, so a run without that secret can't read or change
-      # them; the cache key below holds no names. A new entry is saved each run and old ones expire on their own.
+      # Everything the builds print stays on the runner; this step prints only counts.
+      - name: Build the private sites
+        run: |
+          pip install --quiet pyyaml==6.0.2
+          python3 -I tools/central_build.py build .central-src .central-out
+      - name: Build the PencilMaps site
+        run: |
+          pip install --quiet mkdocs-material==9.6.23
+          mkdocs build --quiet -f .central-src/extra/pencilmaps/manual/mkdocs.yml --strict
+          test -f .central-src/extra/pencilmaps/site/index.html
+          test -f .central-src/extra/pencilmaps/site/manual/index.html
+          mkdir -p .central-out/extra
+          cp -R .central-src/extra/pencilmaps/site .central-out/extra/PencilMaps
+      - name: Seal the built sites
+        env:
+          PREVIEWS_TRANSFER_KEY: ${{ secrets.PREVIEWS_TRANSFER_KEY }}
+        run: python3 -I tools/central_build.py seal .central-out .central-seal
+      - uses: actions/upload-artifact@v4
+        with:
+          name: central-builds
+          path: .central-seal
+          retention-days: 1
+          if-no-files-found: error
+
+  pages:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Copy the site
+        run: |
+          mkdir ../_site
+          tar --exclude=./.git -cf - . | tar -xf - -C ../_site
+          mv ../_site _site
       - name: Restore the stored private builds
         uses: actions/cache/restore@v4
         with:
           path: .central-cache
-          key: central-sites-v1-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: central-sites-v1-
-      - name: Build the private sites
+          key: central-sites-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: central-sites-v2-
+      - uses: actions/download-artifact@v4
+        with:
+          name: central-builds
+          path: .central-seal
+      - name: Put the private sites in place
         env:
-          PREVIEWS_INDEX_TOKEN: ${{ secrets.PREVIEWS_INDEX_TOKEN }}
           PREVIEWS_EXCLUDE: ${{ secrets.PREVIEWS_EXCLUDE }}
+          PREVIEWS_TRANSFER_KEY: ${{ secrets.PREVIEWS_TRANSFER_KEY }}
           PREVIEWS_CACHE_KEY: ${{ secrets.PREVIEWS_CACHE_KEY }}
           CENTRAL_CACHE_DIR: .central-cache
-        run: |
-          pip install --quiet pyyaml==6.0.2
-          python3 -I tools/central_build.py _site
+        run: python3 -I tools/central_build.py assemble .central-seal _site
       - name: Store the private builds
-        if: hashFiles('.central-cache/sites.tar.mac') != ''
+        if: hashFiles('.central-cache/sites.tar.enc.mac') != ''
         uses: actions/cache/save@v4
         with:
           path: .central-cache
-          key: central-sites-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          key: central-sites-v2-${{ github.run_id }}-${{ github.run_attempt }}
       # The public previews page (/previews/, linked from the footer), written at each deploy so it always matches
       # what is deployed. Lists only previews marked public, never a site on the exclude list; logs public names only.
       - name: Previews page
@@ -112,7 +185,7 @@ jobs:
 
   deploy:
     if: github.ref == 'refs/heads/main'
-    needs: build
+    needs: pages
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -131,4 +204,20 @@ jobs:
         run: |
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
             --jq '.artifacts[] | select(.name == "github-pages") | .id' |
+          while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"; done
+
+  # The sealed sources and builds are only for this run: delete them however it ended.
+  cleanup:
+    if: always()
+    needs: [fetch, build, pages, deploy]
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Delete the handed-over files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
+            --jq '.artifacts[] | select(.name == "central-sources" or .name == "central-builds") | .id' |
           while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"; done
