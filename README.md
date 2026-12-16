@@ -21,8 +21,9 @@ repo's own pages; redraw it with `python3 -I tools/sitemap.py . https://tonyxtya
 after adding a page.
 
 `sites-m4q8zt/` is an unlisted page (noindex, nothing links to it) listing every Pages site of the account and its
-public dev previews. The Action `.github/workflows/previews-index.yml` rebuilds it every hour with
-`tools/previews_index.py`, which finds the sites itself and reads each one's `previews.json`. Entries marked private
+public dev previews. The Action `.github/workflows/previews-index.yml` rebuilds it with
+`tools/previews_index.py`, which finds the sites itself and reads each one's `previews.json`. It runs only by hand from the Actions tab, and
+when the script or the workflow changes on `main`. Entries marked private
 never reach the page, this repository or the Action's log. The manifest format, for other repositories to follow, is
 [`docs/previews-manifest.md`](docs/previews-manifest.md).
 

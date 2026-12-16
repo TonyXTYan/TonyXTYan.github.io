@@ -43,7 +43,11 @@ At the root of the project's Pages site, written by its own deploy:
 
 ## What happens to each entry
 
-`tools/previews_index.py`, run by `.github/workflows/previews-index.yml` on a schedule, finds every public repository
+The build has no schedule: it runs when started by hand from the Actions tab ("Previews index", then "Run
+workflow") and when the script or the workflow changes on `main`. Run it after a site publishes new previews.
+
+
+`tools/previews_index.py`, run by `.github/workflows/previews-index.yml`, finds every public repository
 of the account that has a Pages site, reads each site's `previews.json`, and writes `sites-m4q8zt/index.html`.
 
 - **Public entries** are listed on that page with a link, and marked missing if the link doesn't load.
@@ -62,7 +66,7 @@ private index (if it has one) unlinked from anywhere public; this index never li
 crawler must fetch a page to see its `noindex`, and a `Disallow` line would print the address. This repository is
 public, so the address is unlisted, not secret.
 
-Repositories that are private are not found by the scheduled build, because the Action's own token sees only public
+Repositories that are private are not found by the build, because the Action's own token sees only public
 repositories. To include the public previews of a private repository's site, add a fine-grained token with read-only
 "Metadata" access to all repositories as the secret `PREVIEWS_INDEX_TOKEN`; the build uses it to list repositories
 only.
