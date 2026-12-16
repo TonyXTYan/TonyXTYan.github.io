@@ -8,10 +8,11 @@ Each site is built exactly as its own repository's deploy builds it: the run ste
 (tools/build-previews.sh: previews.json, noindex, each branch's tests, the pages lists) and its stamp all still run.
 The result goes to SITE_DIR/<repository name>/, the same address its own Pages used.
 
-Which repositories: those named in PUBLIC_SITES below, whose names are already public, plus every name in the
-secret PREVIEWS_EXCLUDE that is a repository PREVIEWS_INDEX_TOKEN can read with that workflow. Names on that list
-must never appear in a log of this public repository, so this script masks them and prints nothing but counts and
-site numbers. Everything a build prints goes to a file on the runner, never to the log. If any site fails, this
+Which repositories: those named in PUBLIC_SITES and STATIC_SITES below, whose names are already public, and
+every name in the secret PREVIEWS_EXCLUDE that is a repository PREVIEWS_INDEX_TOKEN can read with that workflow.
+A repository on STATIC_SITES without that workflow is a plain static site: its default branch is copied as it is
+(minus .git and .github), as "Deploy from a branch" served it. Names in the secret must never appear in a log of
+this public repository, so this script masks them and prints nothing but counts and site numbers. Everything a build prints goes to a file on the runner, never to the log. If any site fails, this
 script fails, so the deploy stops and the sites already live stay as they are.
 """
 import base64
@@ -28,6 +29,7 @@ OWNER = "TonyXTYan"
 DEPLOY_REF = "claude/dev"
 WORKFLOW = ".github/workflows/pages.yml"
 PUBLIC_SITES = ["demo_SRKit_first_person"]
+STATIC_SITES = ["AIP26_DIST"]
 NAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,100}$")
 IF_OK_RE = re.compile(r"""^(?:\s|'[^']*'|==|!=|\|\||&&|\(|\)|True|False)*$""")
 
@@ -47,10 +49,16 @@ def api(path, token):
         return None
 
 
+def secret_list(var):
+    return [t.strip() for t in re.split(r"[,\n]", os.environ.get(var, "")) if t.strip()]
+
+
 def sites(token):
-    terms = [t.strip() for t in re.split(r"[,\n]", os.environ.get("PREVIEWS_EXCLUDE", "")) if t.strip()]
+    """[(name, branch to build or None for a static copy of the default branch)]."""
+    wanted = ([(n, False) for n in PUBLIC_SITES] + [(t, False) for t in secret_list("PREVIEWS_EXCLUDE")]
+              + [(n, True) for n in STATIC_SITES])
     out = []
-    for want, secret in [(n, False) for n in PUBLIC_SITES] + [(t, True) for t in terms]:
+    for want, static_ok in wanted:
         if not NAME_RE.match(want):
             continue
         repo = api(f"repos/{OWNER}/{want}", token)
@@ -59,10 +67,29 @@ def sites(token):
         name = repo["name"]
         if name.lower() in (s[0].lower() for s in out):
             continue
-        if not api(f"repos/{OWNER}/{name}/contents/{WORKFLOW}?ref={DEPLOY_REF}", token):
-            continue
-        out.append((name, secret))
+        if api(f"repos/{OWNER}/{name}/contents/{WORKFLOW}?ref={DEPLOY_REF}", token):
+            out.append((name, DEPLOY_REF))
+        elif static_ok and NAME_RE.match(repo.get("default_branch", "")):
+            out.append((name, None))
     return out
+
+
+def copy_static(name, token, work, site_dir, log):
+    """The default branch as it is, for a site that "Deploy from a branch" served with no build."""
+    repo = os.path.join(work, "repo")
+    git_auth = []
+    if token:
+        b = base64.b64encode(f"x-access-token:{token}".encode()).decode()
+        git_auth = ["-c", f"http.https://github.com/.extraheader=AUTHORIZATION: basic {b}"]
+    if run(["git", *git_auth, "clone", "-q", "--depth", "1", f"https://github.com/{OWNER}/{name}", repo], work, None, log):
+        raise Fail("clone")
+    if not os.path.isfile(os.path.join(repo, "index.html")):
+        raise Fail("no site")
+    dest = os.path.join(site_dir, name)
+    if os.path.exists(dest):
+        raise Fail("path taken")
+    shutil.copytree(repo, dest, symlinks=False, ignore=shutil.ignore_patterns(".git", ".github"))
+    return sum(len(f) for _, _, f in os.walk(dest))
 
 
 def sub(text, ctx):
@@ -182,8 +209,7 @@ def main():
     token = os.environ.get("PREVIEWS_INDEX_TOKEN", "")
     on_ci = os.environ.get("GITHUB_ACTIONS") == "true"
     if on_ci:
-        for t in re.split(r"[,\n]", os.environ.get("PREVIEWS_EXCLUDE", "")):
-            t = t.strip()
+        for t in secret_list("PREVIEWS_EXCLUDE"):
             for v in {t, t.lower(), t.upper(), t.replace("-", "_"), t.lower().replace("-", "_")}:
                 if len(v) >= 4:
                     print(f"::add-mask::{v}")
@@ -192,11 +218,11 @@ def main():
     todo = sites(token)
     logs = os.environ.get("CENTRAL_LOG_DIR") or tempfile.mkdtemp(prefix="central-logs-")
     failed = 0
-    for k, (name, _secret) in enumerate(todo, 1):
+    for k, (name, ref) in enumerate(todo, 1):
         work = tempfile.mkdtemp(prefix="central-")
         with open(os.path.join(logs, f"site-{k}.log"), "w", encoding="utf-8") as log:
             try:
-                n = build(name, token, work, site_dir, log)
+                n = build(name, token, work, site_dir, log) if ref else copy_static(name, token, work, site_dir, log)
                 print(f"Central site {k} of {len(todo)}: built, {n} files.")
             except Fail as e:
                 failed += 1
