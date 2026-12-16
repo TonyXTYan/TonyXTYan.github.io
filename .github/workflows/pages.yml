@@ -75,6 +75,7 @@ jobs:
           path: .central-seal
           retention-days: 1
           if-no-files-found: error
+          include-hidden-files: true
 
   # Runs the private sites' own build steps. This job has no token, and the steps that run their code have no
   # secret at all in their environment; git is pointed at the fetched copies, so it can reach no other repository.
@@ -124,6 +125,7 @@ jobs:
           path: .central-seal
           retention-days: 1
           if-no-files-found: error
+          include-hidden-files: true
 
   pages:
     needs: build
