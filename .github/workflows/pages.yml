@@ -5,9 +5,11 @@ name: Pages
 # secret PREVIEWS_HIDDEN_PATH and exists only in the deployed site: never in this repository. Without that secret
 # the site is published without it. After the deploy, the uploaded artifact is deleted, because artifacts of a
 # public repository can be downloaded by anyone for as long as they are kept.
+# The claude/hidden-previews-2026-12-16 line runs the build (not the upload or deploy) on that branch for review;
+# take it out before merging.
 on:
   push:
-    branches: [main]
+    branches: [main, claude/hidden-previews-2026-12-16]
   workflow_dispatch:
   # Bot commits (the previews index, the heat map) don't start push runs, so redeploy when those finish.
   workflow_run:
@@ -28,8 +30,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: main
       - name: Copy the site
         run: |
           mkdir ../_site
@@ -42,12 +42,14 @@ jobs:
           PREVIEWS_EXCLUDE: ${{ secrets.PREVIEWS_EXCLUDE }}
           PREVIEWS_HIDDEN_PATH: ${{ secrets.PREVIEWS_HIDDEN_PATH }}
         run: python3 -I tools/previews_index.py --hidden _site
-      - uses: actions/upload-pages-artifact@v3
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: _site
           retention-days: 1
 
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:
