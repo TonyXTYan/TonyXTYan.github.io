@@ -291,10 +291,26 @@ def hidden_main(a, origin, user_site, repos):
     token, private_token = os.environ.get("GITHUB_TOKEN"), os.environ.get("PREVIEWS_INDEX_TOKEN")
     sites = []
     for name, has_pages, private in repos:
-        if not has_pages:
+        # A site built into this deploy (tools/central_build.py) is read from SITE_DIR, since it isn't live yet.
+        local = os.path.join(a.hidden, name) if name.lower() != user_site else None
+        local = local if local and os.path.isfile(os.path.join(local, "index.html")) else None
+        if not has_pages and not local:
             continue
         base = "/" if name.lower() == user_site else f"/{name}/"
         url = origin + base
+
+        def request(u, method="GET", limit=MAX_MANIFEST, _local=local, _url=url):
+            if not _local or not u.startswith(_url):
+                return globals()["request"](u, method, limit=limit)
+            rel = u[len(_url):]
+            root = os.path.realpath(_local)
+            f = os.path.realpath(os.path.join(root, rel, "index.html" if rel.endswith("/") or not rel else ""))
+            if not f.startswith(root + os.sep) or not os.path.isfile(f):
+                return 404, None
+            if method == "HEAD":
+                return 200, None
+            with open(f, "rb") as fh:
+                return 200, fh.read(limit + 1)
         status, body = request(url + "previews.json")
         manifest = all_previews(body) if status == 200 else None
         site_private = bool(manifest and manifest["site_private"])

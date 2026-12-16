@@ -7,7 +7,7 @@ name: Pages
 # public repository can be downloaded by anyone for as long as they are kept.
 on:
   push:
-    branches: [main]
+    branches: [main, claude/central-sr-sites-2026-12-16]  # TEMP: branch trigger for the test build, removed before merge
   workflow_dispatch:
   # Bot commits (the previews index, the heat map) don't start push runs, so redeploy when those finish.
   workflow_run:
@@ -57,6 +57,19 @@ jobs:
           test ! -e _site/PencilMaps
           cp -R .central/pencilmaps/site _site/PencilMaps
           echo "PencilMaps: $(find _site/PencilMaps -type f | wc -l) files."
+      # The private sites are built here too, each by the build steps of its own repository's Pages workflow
+      # (tests, branch previews, previews.json, noindex). Which ones, and the rest, are in tools/central_build.py.
+      # Their names are secret, so this step prints only counts; everything the builds print stays on the runner.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the private sites
+        env:
+          PREVIEWS_INDEX_TOKEN: ${{ secrets.PREVIEWS_INDEX_TOKEN }}
+          PREVIEWS_EXCLUDE: ${{ secrets.PREVIEWS_EXCLUDE }}
+        run: |
+          pip install --quiet pyyaml==6.0.2
+          python3 -I tools/central_build.py _site
       - name: Hidden page of every preview
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
