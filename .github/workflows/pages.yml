@@ -9,9 +9,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  # Bot commits (the previews index, the heat map) don't start push runs, so redeploy when those finish.
+  # Bot commits (the heat map) don't start push runs, so redeploy when those finish.
   workflow_run:
-    workflows: ["Previews index", "Commit heat map"]
+    workflows: ["Commit heat map"]
     types: [completed]
     branches: [main]
 
@@ -70,6 +70,16 @@ jobs:
         run: |
           pip install --quiet pyyaml==6.0.2
           python3 -I tools/central_build.py _site
+      # The public previews page (/previews/, linked from the footer), written at each deploy so it always matches
+      # what is deployed. Lists only previews marked public, never a site on the exclude list; logs public names only.
+      - name: Previews page
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PREVIEWS_INDEX_TOKEN: ${{ secrets.PREVIEWS_INDEX_TOKEN }}
+          PREVIEWS_EXCLUDE: ${{ secrets.PREVIEWS_EXCLUDE }}
+        run: |
+          test ! -e _site/previews
+          python3 -I tools/previews_index.py --out _site/previews/index.html --site-dir _site
       - name: Hidden page of every preview
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
