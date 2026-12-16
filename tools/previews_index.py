@@ -227,8 +227,8 @@ def render_hidden(sites):
     e = html.escape
     rows = []
     for s in sites:
-        tags = " ".join(t for t in ("private repository" if s["private"] else "",
-                                    "marked private" if s["site_private"] else "") if t)
+        tags = " ".join(t for t in ("unlisted repository" if s["private"] else "",
+                                    "marked unlisted" if s["site_private"] else "") if t)
         rows.append(f'<h2><a href="{e(s["url"])}" rel="nofollow noreferrer">{e(s["name"])}</a>'
                     f'{" <span class=tag>" + e(tags) + "</span>" if tags else ""}</h2>')
         if s.get("pages"):
@@ -271,7 +271,7 @@ def render_hidden(sites):
 </head>
 <body>
 <h1>All previews</h1>
-<p class="note">Every preview build, private ones included: {len(sites)} sites, {n_prev} builds, {n_hidden} of them
+<p class="note">Every preview build, unlisted ones included: {len(sites)} sites, {n_prev} builds, {n_hidden} of them
 not on the public Previews page. This page has no links to it; keep its address to yourself.</p>
 {chr(10).join(rows)}
 </body>
