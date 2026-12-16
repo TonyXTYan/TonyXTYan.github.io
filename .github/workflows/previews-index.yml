@@ -5,11 +5,10 @@ name: Previews index
 # list (secret PREVIEWS_EXCLUDE; without it no private repository is listed); see docs/previews-manifest.md.
 # The log shows counts and the names of sites that list previews only.
 # Runs by hand (Actions tab, "Run workflow") and when the script or this file changes on main; no schedule.
-# The claude/preview-index-2026-12-16 line lets it run on that branch for review; take it out before merging.
 on:
   workflow_dispatch:
   push:
-    branches: [main, claude/preview-index-2026-12-16]
+    branches: [main]
     paths:
       - tools/previews_index.py
       - .github/workflows/previews-index.yml
