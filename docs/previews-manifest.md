@@ -53,6 +53,8 @@ of the account that has a Pages site, reads each site's `previews.json`, and wri
 - **Public entries** are listed on that page with a link, and marked missing if the link doesn't load.
 - **Private entries** are dropped as soon as the manifest is read. They never reach the page, this repository, or the
   Action's log: the log gives counts and the names of sites that have public previews, nothing else.
+- A **private repository's** site is listed only if its manifest has at least one public entry, so the page never
+  names a private repository that hasn't opted in.
 - Nothing is hard-coded: a new repository shows up once it has a Pages site, and its previews once it publishes a
   manifest.
 

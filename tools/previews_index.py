@@ -47,24 +47,29 @@ def request(url, method="GET", token=None, limit=MAX_MANIFEST):
 
 
 def list_repos(owner, token, private_token, repos_file):
-    """[(name, has_pages)] for the owner's repositories."""
+    """[(name, has_pages, private)] for the owner's repositories."""
     if repos_file:
         with open(repos_file, encoding="utf-8") as f:
-            return [(r["name"], bool(r.get("has_pages"))) for r in json.load(f)]
-    if private_token:  # every repository the token's owner owns, private ones included
-        base, tok = "https://api.github.com/user/repos?affiliation=owner&visibility=all", private_token
-    else:
-        base, tok = f"https://api.github.com/users/{owner}/repos?type=owner", token
-    out, page = [], 1
-    while True:
-        status, body = request(f"{base}&per_page=100&page={page}", token=tok)
-        if status != 200 or body is None:
-            sys.exit(f"Listing repositories failed (HTTP {status}).")
-        batch = json.loads(body)
-        out += [(r["name"], bool(r.get("has_pages"))) for r in batch if r.get("owner", {}).get("login", owner).lower() == owner.lower()]
-        if len(batch) < 100:
-            return out
-        page += 1
+            return [(r["name"], bool(r.get("has_pages")), bool(r.get("private"))) for r in json.load(f)]
+    def fetch(base, tok):
+        out, page = [], 1
+        while True:
+            status, body = request(f"{base}&per_page=100&page={page}", token=tok)
+            if status != 200 or body is None:
+                sys.exit(f"Listing repositories failed (HTTP {status}).")
+            batch = json.loads(body)
+            out += [(r["name"], bool(r.get("has_pages")), bool(r.get("private"))) for r in batch
+                    if r.get("owner", {}).get("login", owner).lower() == owner.lower()]
+            if len(batch) < 100:
+                return out
+            page += 1
+
+    # Public repositories always; with the optional token, also those it can see (private ones included).
+    found = {n: (n, p, priv) for n, p, priv in fetch(f"https://api.github.com/users/{owner}/repos?type=owner", token)}
+    if private_token:
+        for n, p, priv in fetch("https://api.github.com/user/repos?affiliation=owner&visibility=all", private_token):
+            found.setdefault(n, (n, p, priv))
+    return list(found.values())
 
 
 def public_previews(manifest_bytes):
@@ -157,7 +162,7 @@ def main():
     repos = list_repos(a.owner, os.environ.get("GITHUB_TOKEN"), os.environ.get("PREVIEWS_INDEX_TOKEN"), a.repos_file)
 
     sites = []
-    for name, has_pages in repos:
+    for name, has_pages, private in repos:
         if not has_pages:
             continue
         base = "/" if name.lower() == user_site else f"/{name}/"
@@ -172,6 +177,10 @@ def main():
         for p in (manifest or {"previews": []})["previews"]:
             purl = url + p["path"]
             site["previews"].append({**p, "url": purl, "live": request(purl, "HEAD")[0] == 200})
+        # A private repository's site is listed only when it publishes public previews, so the page never names a
+        # private repository that hasn't opted in.
+        if private and not site["previews"]:
+            continue
         sites.append(site)
     sites.sort(key=lambda s: (s["name"] != "Home", s["name"].lower()))
     for s in sites:
@@ -184,7 +193,7 @@ def main():
         f.write(page)
     # Log only counts, and the names of sites that list public previews.
     with_pub = [s for s in sites if s["previews"]]
-    print(f"{len(sites)} Pages sites, {sum(1 for s in sites if s['previews'] is not None)} with a readable manifest, "
+    print(f"{len(sites)} Pages sites listed, {sum(1 for s in sites if s['previews'] is not None)} with a readable manifest, "
           f"{sum(len(s['previews']) for s in with_pub)} public previews.")
     for s in with_pub:
         print(f"  {s['name']}: {len(s['previews'])} public")
