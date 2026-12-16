@@ -136,6 +136,19 @@ def public_previews(manifest_bytes):
     return {"private": False, "generated": gen[:40] if isinstance(gen, str) else "", "previews": keep}
 
 
+PAGE_RE = re.compile(r"^(?!/)(?!.*\.\.)(?!.*[?#:])[A-Za-z0-9._~/-]+$")
+
+
+def page_list(v):
+    """A manifest's "pages": a list of paths (or {"path", "label"}), relative to the site or preview, validated."""
+    out = []
+    for x in (v if isinstance(v, list) else [])[:50]:
+        path, label = (x, "") if isinstance(x, str) else (x.get("path"), x.get("label")) if isinstance(x, dict) else (None, None)
+        if isinstance(path, str) and len(path) <= 200 and PAGE_RE.match(path):
+            out.append({"path": path, "label": label[:120] if isinstance(label, str) else ""})
+    return out
+
+
 def all_previews(manifest_bytes):
     """Every entry of a manifest, validated, for the hidden page: {"site_private", "previews": [{..., "private"}]}."""
     if manifest_bytes is None or len(manifest_bytes) > MAX_MANIFEST:
@@ -158,8 +171,10 @@ def all_previews(manifest_bytes):
             return v[:n] if isinstance(v, str) else ""
         sha = s("sha", 40)
         keep.append({"path": path, "branch": s("branch", 200), "sha": sha if SHA_RE.match(sha) else "",
-                     "label": s("label", 120), "private": p.get("visibility", "public") != "public"})
-    return {"site_private": m.get("visibility", "public") != "public", "previews": keep}
+                     "label": s("label", 120), "private": p.get("visibility", "public") != "public",
+                     "pages": page_list(p.get("pages"))})
+    return {"site_private": m.get("visibility", "public") != "public", "previews": keep,
+            "pages": page_list(m.get("pages"))}
 
 
 def render(origin, sites):
@@ -216,6 +231,10 @@ def render_hidden(sites):
                                     "marked private" if s["site_private"] else "") if t)
         rows.append(f'<h2><a href="{e(s["url"])}" rel="nofollow noreferrer">{e(s["name"])}</a>'
                     f'{" <span class=tag>" + e(tags) + "</span>" if tags else ""}</h2>')
+        if s.get("pages"):
+            rows.append('<p class="pages">Pages: ' + ", ".join(
+                f'<a href="{e(g["url"])}" rel="nofollow noreferrer">{e(g["label"] or g["path"])}</a>' for g in s["pages"])
+                + "</p>")
         if not s["previews"]:
             rows.append('<p class="note">No preview builds.</p>')
             continue
@@ -226,7 +245,10 @@ def render_hidden(sites):
             where = "also on the public page" if p["public"] else "hidden only"
             rows.append(f'<li><a href="{e(p["url"])}" rel="nofollow noreferrer">{e(label)}</a>'
                         f'{" <span class=note>" + e(extra) + "</span>" if extra else ""}'
-                        f' <span class="{"note" if p["public"] else "tag"}">{where}</span></li>')
+                        f' <span class="{"note" if p["public"] else "tag"}">{where}</span>'
+                        + ("<br><span class=pages>" + ", ".join(
+                            f'<a href="{e(g["url"])}" rel="nofollow noreferrer">{e(g["label"] or g["path"])}</a>'
+                            for g in p.get("pages", [])) + "</span>" if p.get("pages") else "") + "</li>")
         rows.append("</ul>")
     n_prev = sum(len(s["previews"]) for s in sites)
     n_hidden = sum(1 for s in sites for p in s["previews"] if not p["public"])
@@ -243,7 +265,7 @@ def render_hidden(sites):
   body {{ font: 15px/1.45 -apple-system, system-ui, sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; }}
   h1 {{ font-size: 1.3rem; }} h2 {{ font-size: 1.05rem; margin: 1.4rem 0 .2rem; }}
   .note {{ color: #777; font-size: .85rem; margin: .1rem 0; }}
-  .tag {{ color: #b9770e; font-size: .8rem; }}
+  .tag {{ color: #b9770e; font-size: .8rem; }} .pages {{ font-size: .85rem; margin: .1rem 0; }}
   ul {{ margin: .3rem 0; padding-left: 1.2rem; }}
 </style>
 </head>
@@ -280,11 +302,14 @@ def hidden_main(a, origin, user_site, repos):
         if private_token or not private:
             for b in preview_branches(a.api.rstrip("/"), a.owner, name, private_token if private else token):
                 path = b.replace("/", "-") + "/"
-                found.setdefault(path, {"path": path, "branch": b, "sha": "", "label": "", "private": False})
+                found.setdefault(path, {"path": path, "branch": b, "sha": "", "label": "", "private": False,
+                                        "pages": []})
         # Would the public page list this site's previews? The same rules as the public build.
         site_public = bool(terms) and not excluded(terms, name) and not site_private
         site = {"name": "Home" if base == "/" else name, "url": url, "private": private,
-                "site_private": site_private, "previews": []}
+                "site_private": site_private, "previews": [],
+                "pages": [{**g, "url": url + g["path"]} for g in (manifest or {"pages": []})["pages"]
+                          if request(url + g["path"], "HEAD")[0] == 200]}
         for path in sorted(found):
             p = found[path]
             status, page = request(url + path, limit=MAX_PAGE)
@@ -292,7 +317,9 @@ def hidden_main(a, origin, user_site, repos):
                 continue
             public = site_public and not p["private"] and not excluded(
                 terms, p["branch"], p["path"], p["label"], (page or b"").decode("utf-8", "replace"))
-            site["previews"].append({**p, "url": url + path, "public": public})
+            pages = [{**g, "url": url + path + g["path"]} for g in p.get("pages", [])
+                     if request(url + path + g["path"], "HEAD")[0] == 200]
+            site["previews"].append({**p, "url": url + path, "public": public, "pages": pages})
         sites.append(site)
     sites.sort(key=lambda s: (s["name"] != "Home", s["name"].lower()))
     out = os.path.join(a.hidden, secret)

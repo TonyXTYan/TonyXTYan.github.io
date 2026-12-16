@@ -97,6 +97,9 @@ repository:
 - The uploaded site is deleted right after the deploy, because a public repository's run artifacts can be
   downloaded by anyone while they are kept.
 - It carries `noindex, nofollow`, sends no referrer, and nothing links to it.
+- It also links the pages a manifest lists in `"pages"`: at the top level (pages of the site) and on each preview
+  (pages of that build), each a relative path such as `"board.html"` or `{"path": "board.html", "label": "Board"}`.
+  A page is linked once it loads. The public page doesn't show them.
 
 This needs **Settings > Pages > Source** set to **GitHub Actions**. The site then redeploys on every push to
 `main`, by hand ("Pages", then "Run workflow"), and after each "Previews index" or "Commit heat map" run.
