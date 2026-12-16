@@ -1,0 +1,40 @@
+name: Previews index
+
+# Rebuilds the unlisted previews index (sites-m4q8zt/index.html) from every Pages site's previews.json and commits
+# it if it changed. Only manifest entries marked public are ever read past the parser; see docs/previews-manifest.md.
+# The log shows counts and the names of sites with public previews only.
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/previews_index.py
+      - .github/workflows/previews-index.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: previews-index
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the index
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PREVIEWS_INDEX_TOKEN: ${{ secrets.PREVIEWS_INDEX_TOKEN }}
+        run: python3 -I tools/previews_index.py --out sites-m4q8zt/index.html
+      - name: Commit it if it changed
+        run: |
+          if git diff --quiet -- sites-m4q8zt/index.html; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sites-m4q8zt/index.html
+          git commit -m "Rebuild the previews index"
+          git push

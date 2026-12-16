@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tonyxtyan.github.io/docs/previews-manifest.schema.json",
+  "title": "Previews manifest (previews.json)",
+  "description": "Dev previews a project site publishes. See previews-manifest.md. Only entries with visibility exactly \"public\" are ever listed.",
+  "type": "object",
+  "required": ["previews"],
+  "properties": {
+    "schema": { "const": 1 },
+    "generated": { "type": "string", "format": "date-time" },
+    "previews": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "visibility"],
+        "properties": {
+          "path": { "type": "string", "pattern": "^(?!/)(?!.*\\.\\.)(?!.*[?#:])[A-Za-z0-9._~/-]+/$", "maxLength": 200 },
+          "visibility": { "enum": ["public", "private"] },
+          "branch": { "type": "string", "maxLength": 200 },
+          "sha": { "type": "string", "pattern": "^[0-9a-f]{4,40}$" },
+          "label": { "type": "string", "maxLength": 120 }
+        }
+      }
+    }
+  }
+}
