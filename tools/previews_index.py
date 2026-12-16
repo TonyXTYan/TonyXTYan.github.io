@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
-"""Build the previews index (sites-m4q8zt/index.html) from every Pages site's previews.json.
+"""Build the previews index (sites-m4q8zt/index.html): every hidden preview build on the account's Pages sites.
 
-Finds the account's repositories that have a GitHub Pages site, reads each site's opt-in manifest
-(docs/previews-manifest.md), keeps only entries whose visibility is exactly "public", checks that each link
-loads, and writes one static noindex page. Private entries are dropped the moment a manifest is parsed, before
-anything is printed or written, so they never reach the page, this repository or the Action's log. The log
-gives counts and the names of sites that have public previews, nothing else.
+Finds the account's repositories that have a GitHub Pages site. For a public repository it lists the branches
+named claude/dev, claude/dev/<name> or dev/<name> and checks whether each one's build is published at the
+site's path for it (the branch name with "/" turned into "-", so dev/new-ui is /<repo>/dev-new-ui/); every one
+that loads is listed. A site's opt-in previews.json (docs/previews-manifest.md) can add more previews or give
+them labels, and only its entries marked exactly "public" are read.
+
+A private repository is never searched for branches: its site is listed only with the entries its manifest
+marks public, so private work never reaches the page, this repository or the Action's log. An optional
+exclude list (PREVIEWS_EXCLUDE_TERMS, kept as a repository secret so the terms are never written here) drops
+any preview whose branch, path, label or page mentions one of the terms. The log gives counts and the names of
+sites that list previews, nothing else.
 
 Usage (the Action runs the first form):
     python3 -I tools/previews_index.py --out sites-m4q8zt/index.html
@@ -13,7 +19,8 @@ Usage (the Action runs the first form):
 
 Environment: GITHUB_REPOSITORY_OWNER (the account; required unless --owner), GITHUB_TOKEN (raises the API rate
 limit), PREVIEWS_INDEX_TOKEN (optional; lets the listing include private repositories, whose Pages sites are
-public). Only Python's standard library is used.
+public), PREVIEWS_EXCLUDE_TERMS (optional; comma or newline separated, matched without regard to case). Only
+Python's standard library is used.
 """
 import argparse
 import html
@@ -28,6 +35,33 @@ UA = "previews-index"
 MAX_MANIFEST = 1_000_000
 PATH_RE = re.compile(r"^(?!/)(?!.*\.\.)(?!.*[?#:])[A-Za-z0-9._~/-]+/$")
 SHA_RE = re.compile(r"^[0-9a-f]{4,40}$")
+BRANCH_RE = re.compile(r"^(?:claude/dev|claude/dev/[A-Za-z0-9._-]+|dev/[A-Za-z0-9._-]+)$")
+MAX_PAGE = 3_000_000
+
+
+def preview_branches(api, owner, repo, token):
+    """Branch names that may have a preview build, from a public repository. [] if the API can't be read."""
+    out, page = [], 1
+    while page <= 20:
+        status, body = request(f"{api}/repos/{owner}/{repo}/branches?per_page=100&page={page}",
+                               token=token)
+        if status != 200 or body is None:
+            return out
+        try:
+            batch = json.loads(body)
+        except ValueError:
+            return out
+        out += [b["name"] for b in batch if isinstance(b, dict) and isinstance(b.get("name"), str)
+                and BRANCH_RE.match(b["name"])]
+        if len(batch) < 100:
+            return out
+        page += 1
+    return out
+
+
+def excluded(terms, *texts):
+    low = " ".join(t for t in texts if t).lower()
+    return any(t in low for t in terms)
 
 
 def request(url, method="GET", token=None, limit=MAX_MANIFEST):
@@ -105,22 +139,16 @@ def render(origin, sites):
     for s in sites:
         mark = "" if s["live"] else ' <span class="bad">(missing)</span>'
         rows.append(f'<h2><a href="{e(s["url"])}" rel="nofollow noreferrer">{e(s["name"])}</a>{mark}</h2>')
-        if s["previews"] is None:
-            continue
-        note = "Previews from its previews.json" + (f', written {e(s["generated"])}' if s["generated"] else "") + "."
-        rows.append(f'<p class="note">{note}</p>')
         if not s["previews"]:
-            rows.append('<p class="note">No public previews.</p>')
             continue
         rows.append("<ul>")
         for p in s["previews"]:
             label = p["label"] or p["branch"] or p["path"]
             extra = " ".join(x for x in (p["branch"] if p["label"] else "", "@ " + p["sha"] if p["sha"] else "") if x)
-            bad = "" if p["live"] else ' <span class="bad">(missing)</span>'
             rows.append(f'<li><a href="{e(p["url"])}" rel="nofollow noreferrer">{e(label)}</a>'
-                        f'{" <span class=note>" + e(extra) + "</span>" if extra else ""}{bad}</li>')
+                        f'{" <span class=note>" + e(extra) + "</span>" if extra else ""}</li>')
         rows.append("</ul>")
-    n_prev = sum(len(s["previews"] or []) for s in sites)
+    n_prev = sum(len(s["previews"]) for s in sites)
     return f"""<!doctype html>
 <html lang="en-GB">
 <head>
@@ -130,7 +158,7 @@ def render(origin, sites):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Previews</title>
 <!-- Generated by tools/previews_index.py; do not edit. Linked only from the home page footer; noindex keeps it out
-     of search results. Only manifest entries marked public are listed (docs/previews-manifest.md). -->
+     of search results. See docs/previews-manifest.md for what is listed. -->
 <style>
   :root {{ color-scheme: light dark; }}
   body {{ font: 15px/1.45 -apple-system, system-ui, sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; }}
@@ -141,7 +169,7 @@ def render(origin, sites):
 </head>
 <body>
 <h1>Previews</h1>
-<p class="note">{len(sites)} sites on {e(origin.split("//", 1)[-1])}, {n_prev} public previews.</p>
+<p class="note">{len(sites)} sites on {e(origin.split("//", 1)[-1])}, {n_prev} preview builds.</p>
 {chr(10).join(rows)}
 </body>
 </html>
@@ -153,7 +181,8 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--owner", default=os.environ.get("GITHUB_REPOSITORY_OWNER", ""))
     ap.add_argument("--origin", help="defaults to https://<owner>.github.io")
-    ap.add_argument("--repos-file", help="a JSON list of {name, has_pages}, instead of asking the API (for tests)")
+    ap.add_argument("--api", default="https://api.github.com", help="the REST API's base (for tests)")
+    ap.add_argument("--repos-file", help="a JSON list of {name, has_pages, private}, instead of asking the API (for tests)")
     a = ap.parse_args()
     if not a.owner:
         sys.exit("No owner: pass --owner or set GITHUB_REPOSITORY_OWNER.")
@@ -161,7 +190,9 @@ def main():
     user_site = f"{a.owner.lower()}.github.io"
     repos = list_repos(a.owner, os.environ.get("GITHUB_TOKEN"), os.environ.get("PREVIEWS_INDEX_TOKEN"), a.repos_file)
 
-    sites = []
+    terms = [t.strip().lower() for t in re.split(r"[,\n]", os.environ.get("PREVIEWS_EXCLUDE_TERMS", "")) if t.strip()]
+    token = os.environ.get("GITHUB_TOKEN")
+    sites, skipped = [], 0
     for name, has_pages, private in repos:
         if not has_pages:
             continue
@@ -171,14 +202,26 @@ def main():
         status, body = request(url + "previews.json")
         if status == 200:
             manifest = public_previews(body)  # private entries are gone after this line
+        found = {p["path"]: dict(p) for p in (manifest or {"previews": []})["previews"]}
+        if not private:
+            for b in preview_branches(a.api.rstrip("/"), a.owner, name, token):
+                path = b.replace("/", "-") + "/"
+                found.setdefault(path, {"path": path, "branch": b, "sha": "", "label": ""})
         site = {"name": "Home" if base == "/" else name, "url": url, "live": request(url, "HEAD")[0] == 200,
-                "generated": manifest["generated"] if manifest else "",
-                "previews": None if manifest is None else []}
-        for p in (manifest or {"previews": []})["previews"]:
-            purl = url + p["path"]
-            site["previews"].append({**p, "url": purl, "live": request(purl, "HEAD")[0] == 200})
-        # A private repository's site is listed only when it publishes public previews, so the page never names a
-        # private repository that hasn't opted in.
+                "previews": []}
+        for path in sorted(found):
+            p = found[path]
+            purl = url + path
+            status, page = request(purl, limit=MAX_PAGE)
+            if status != 200:
+                continue  # not published (or gone): a branch only counts once its build is live
+            if terms and excluded(terms, p["branch"], p["path"], p["label"],
+                                  (page or b"").decode("utf-8", "replace")):
+                skipped += 1
+                continue
+            site["previews"].append({**p, "url": purl})
+        # A private repository's site is listed only when it has public previews, so the page never names a private
+        # repository that hasn't opted in.
         if private and not site["previews"]:
             continue
         sites.append(site)
@@ -191,12 +234,12 @@ def main():
     os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
     with open(a.out, "w", encoding="utf-8") as f:
         f.write(page)
-    # Log only counts, and the names of sites that list public previews.
+    # Log only counts, and the names of sites that list previews.
     with_pub = [s for s in sites if s["previews"]]
-    print(f"{len(sites)} Pages sites listed, {sum(1 for s in sites if s['previews'] is not None)} with a readable manifest, "
-          f"{sum(len(s['previews']) for s in with_pub)} public previews.")
+    print(f"{len(sites)} Pages sites listed, {sum(len(s['previews']) for s in with_pub)} previews; exclude list "
+          f"{'on' if terms else 'off'}, {skipped} dropped by it.")
     for s in with_pub:
-        print(f"  {s['name']}: {len(s['previews'])} public")
+        print(f"  {s['name']}: {len(s['previews'])}")
 
 
 if __name__ == "__main__":

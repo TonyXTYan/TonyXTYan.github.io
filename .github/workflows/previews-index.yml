@@ -1,13 +1,14 @@
 name: Previews index
 
-# Rebuilds the previews index (sites-m4q8zt/index.html) from every Pages site's previews.json and commits
-# it if it changed. Only manifest entries marked public are ever read past the parser; see docs/previews-manifest.md.
-# The log shows counts and the names of sites with public previews only.
+# Rebuilds the previews index (sites-m4q8zt/index.html) and commits it if it changed: the preview builds of public
+# repositories' claude/dev and dev/ branches, plus manifest entries marked public; see docs/previews-manifest.md.
+# The log shows counts and the names of sites that list previews only.
 # Runs by hand (Actions tab, "Run workflow") and when the script or this file changes on main; no schedule.
+# The claude/preview-index-2026-12-16 line lets it run on that branch for review; take it out before merging.
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, claude/preview-index-2026-12-16]
     paths:
       - tools/previews_index.py
       - .github/workflows/previews-index.yml
@@ -28,6 +29,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PREVIEWS_INDEX_TOKEN: ${{ secrets.PREVIEWS_INDEX_TOKEN }}
+          PREVIEWS_EXCLUDE_TERMS: ${{ secrets.PREVIEWS_EXCLUDE_TERMS }}
         run: python3 -I tools/previews_index.py --out sites-m4q8zt/index.html
       - name: Commit it if it changed
         run: |

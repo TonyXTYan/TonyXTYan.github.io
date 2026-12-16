@@ -1,8 +1,11 @@
 # Previews manifest (`previews.json`)
 
-Each project site on tonyxtyan.github.io can list its dev previews (builds of branches such as `claude/dev` or
-`dev/<name>-<date>`) in one file, so that this repository can gather them into one index. It is opt-in: a
-site with no manifest is simply listed without previews.
+The previews index (`/sites-m4q8zt/`) lists every hidden preview build on tonyxtyan.github.io: builds of
+branches named `claude/dev`, `claude/dev/<name>` or `dev/<name>` that a project's deploy publishes under its
+site. For a **public** repository they are found from its branches, with no setup: the build of branch
+`dev/new-ui` is expected at `/<Repo>/dev-new-ui/` (the branch name with `/` turned into `-`), and it is listed
+once that address loads. A site can also publish a manifest, `previews.json`, to label its previews or list ones at
+other paths. A **private** repository is never searched: only the manifest entries it marks public are listed.
 
 The machine-readable schema is [`previews-manifest.schema.json`](previews-manifest.schema.json).
 
@@ -47,16 +50,21 @@ The build has no schedule: it runs when started by hand from the Actions tab ("P
 workflow") and when the script or the workflow changes on `main`. Run it after a site publishes new previews.
 
 
-`tools/previews_index.py`, run by `.github/workflows/previews-index.yml`, finds every public repository
-of the account that has a Pages site, reads each site's `previews.json`, and writes `sites-m4q8zt/index.html`.
+`tools/previews_index.py`, run by `.github/workflows/previews-index.yml`, finds every repository of the
+account that has a Pages site, gathers its previews (from its branches if the repository is public, and from its
+`previews.json`), and writes `sites-m4q8zt/index.html`.
 
-- **Public entries** are listed on that page with a link, and marked missing if the link doesn't load.
+- **Public entries** and the builds of a public repository's preview branches are listed with a link, but only
+  once the link loads.
 - **Private entries** are dropped as soon as the manifest is read. They never reach the page, this repository, or the
   Action's log: the log gives counts and the names of sites that have public previews, nothing else.
 - A **private repository's** site is listed only if its manifest has at least one public entry, so the page never
   names a private repository that hasn't opted in.
-- Nothing is hard-coded: a new repository shows up once it has a Pages site, and its previews once it publishes a
-  manifest.
+- **Exclude list.** If the repository secret `PREVIEWS_EXCLUDE_TERMS` is set (terms separated by commas or new
+  lines), any preview whose branch, path, label or page mentions one of them, ignoring case, is left off. Keeping
+  the terms in a secret means they are never written in this public repository, and Actions masks them in logs.
+- Nothing is hard-coded: a new repository shows up once it has a Pages site, and its previews once they are
+  published.
 
 A private preview stays reachable to anyone who has its address, because Pages sites are public. Keep a site's own
 private index (if it has one) unlinked from anywhere public; this index never links to one.
@@ -71,5 +79,5 @@ public, so anyone can open the page: list only previews that are fine to show.
 
 Repositories that are private are not found by the build, because the Action's own token sees only public
 repositories. To include the public previews of a private repository's site, add a fine-grained token with read-only
-"Metadata" access to all repositories as the secret `PREVIEWS_INDEX_TOKEN`; the build uses it to list repositories
-only.
+"Metadata" access as the secret `PREVIEWS_INDEX_TOKEN`; the build uses it to list repositories only, never their
+branches or contents.
