@@ -1,6 +1,6 @@
 name: Previews index
 
-# Rebuilds the unlisted previews index (sites-m4q8zt/index.html) from every Pages site's previews.json and commits
+# Rebuilds the previews index (sites-m4q8zt/index.html) from every Pages site's previews.json and commits
 # it if it changed. Only manifest entries marked public are ever read past the parser; see docs/previews-manifest.md.
 # The log shows counts and the names of sites with public previews only.
 # Runs by hand (Actions tab, "Run workflow") and when the script or this file changes on main; no schedule.

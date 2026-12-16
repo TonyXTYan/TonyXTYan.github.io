@@ -1,7 +1,7 @@
 # Previews manifest (`previews.json`)
 
 Each project site on tonyxtyan.github.io can list its dev previews (builds of branches such as `claude/dev` or
-`dev/<name>-<date>`) in one file, so that this repository can gather them into one unlisted index. It is opt-in: a
+`dev/<name>-<date>`) in one file, so that this repository can gather them into one index. It is opt-in: a
 site with no manifest is simply listed without previews.
 
 The machine-readable schema is [`previews-manifest.schema.json`](previews-manifest.schema.json).
@@ -61,10 +61,11 @@ private index (if it has one) unlinked from anywhere public; this index never li
 
 ## The index page
 
-`/sites-m4q8zt/` is unlisted: it carries `<meta name="robots" content="noindex, nofollow">`, every link on it is
-`rel="nofollow"`, and nothing links to it (not the home page, not `sitemap.xml`). It is not in `robots.txt`, because a
+`/sites-m4q8zt/` is linked from the home page footer ("Previews", `rel="nofollow"`) and nowhere else (not
+`sitemap.xml`). It carries `<meta name="robots" content="noindex, nofollow">`, and every link on it is
+`rel="nofollow"`, so it stays out of search results. It is not in `robots.txt`, because a
 crawler must fetch a page to see its `noindex`, and a `Disallow` line would print the address. This repository is
-public, so the address is unlisted, not secret.
+public, so anyone can open the page: list only previews that are fine to show.
 
 Repositories that are private are not found by the build, because the Action's own token sees only public
 repositories. To include the public previews of a private repository's site, add a fine-grained token with read-only

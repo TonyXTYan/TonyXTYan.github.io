@@ -20,7 +20,7 @@ GitHub Pages user site, served at https://tonyxtyan.github.io/.
 repo's own pages; redraw it with `python3 -I tools/sitemap.py . https://tonyxtyan.github.io/ --exclude 'tools/*' --exclude 'assets/*' --exclude 'docs/*'`
 after adding a page.
 
-`sites-m4q8zt/` is an unlisted page (noindex, nothing links to it) listing every Pages site of the account and its
+`sites-m4q8zt/` is a noindex page, linked only from the home page footer (rel="nofollow"), listing every Pages site of the account and its
 public dev previews. The Action `.github/workflows/previews-index.yml` rebuilds it with
 `tools/previews_index.py`, which finds the sites itself and reads each one's `previews.json`. It runs only by hand from the Actions tab, and
 when the script or the workflow changes on `main`. Entries marked private
