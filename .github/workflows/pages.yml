@@ -7,7 +7,7 @@ name: Pages
 # public repository can be downloaded by anyone for as long as they are kept.
 on:
   push:
-    branches: [main]
+    branches: [main, claude/central-pencilmaps-2026-12-16]  # TEMP: branch trigger for the test build, removed before merge
   workflow_dispatch:
   # Bot commits (the previews index, the heat map) don't start push runs, so redeploy when those finish.
   workflow_run:
@@ -33,6 +33,30 @@ jobs:
           mkdir ../_site
           tar --exclude=./.git -cf - . | tar -xf - -C ../_site
           mv ../_site _site
+      # PencilMaps' public site (App Store support and privacy pages, and the manual) is built here, not in its own
+      # repository, so that repository uses no Actions minutes. Only site/ and manual/ are read from it.
+      - name: Fetch the PencilMaps site
+        uses: actions/checkout@v4
+        with:
+          repository: TonyXTYan/PencilMaps
+          token: ${{ secrets.PREVIEWS_INDEX_TOKEN }}
+          path: .central/pencilmaps
+          persist-credentials: false
+          sparse-checkout: |
+            site
+            manual
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build the PencilMaps site
+        run: |
+          pip install --quiet mkdocs-material==9.6.23
+          mkdocs build --quiet -f .central/pencilmaps/manual/mkdocs.yml --strict
+          test -f .central/pencilmaps/site/index.html
+          test -f .central/pencilmaps/site/manual/index.html
+          test ! -e _site/PencilMaps
+          cp -R .central/pencilmaps/site _site/PencilMaps
+          echo "PencilMaps: $(find _site/PencilMaps -type f | wc -l) files."
       - name: Hidden page of every preview
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -40,6 +64,13 @@ jobs:
           PREVIEWS_EXCLUDE: ${{ secrets.PREVIEWS_EXCLUDE }}
           PREVIEWS_HIDDEN_PATH: ${{ secrets.PREVIEWS_HIDDEN_PATH }}
         run: python3 -I tools/previews_index.py --hidden _site
+      # TEMP: test build on the branch only, removed before merge. PencilMaps' public site alone, kept for a day.
+      - if: github.ref != 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: pencilmaps-test
+          path: _site/PencilMaps
+          retention-days: 1
       - if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3
         with:
