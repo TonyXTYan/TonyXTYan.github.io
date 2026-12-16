@@ -433,13 +433,22 @@ def build_env(repos):
     return env
 
 
-def build(name, repos, work, out_dir, log):
+INSTALL_WORDS = re.compile(r"\b(npm (ci|install|i)|pnpm install|yarn( install)?|pip3? install|apt(-get)? install|gem install|bundle install)\b")
+
+
+def timed(times, label, t0):
+    times[label] = times.get(label, 0) + time.monotonic() - t0
+
+
+def build(name, repos, work, out_dir, log, times):
     import yaml  # installed by the workflow step
     env0 = build_env(repos)
     repo = os.path.join(work, "repo")
     url = f"https://github.com/{OWNER}/{name}"
+    t0 = time.monotonic()
     if run(["git", "clone", "-q", "--depth", "1", "--branch", DEPLOY_REF, url, repo], work, env0, log):
         raise Fail("clone")
+    timed(times, "clone", t0)
     with open(os.path.join(repo, WORKFLOW), encoding="utf-8") as f:
         wf = yaml.safe_load(f)
     steps = (((wf or {}).get("jobs") or {}).get("build") or {}).get("steps") or []
@@ -468,8 +477,10 @@ def build(name, repos, work, out_dir, log):
                     cmd = ["git", "submodule", "update", "-q", "--init", "--depth", "1"]
                     if sm == "recursive":
                         cmd.append("--recursive")
+                    t0 = time.monotonic()
                     if run(cmd, repo, base_env, log):
                         raise Fail(f"step {i}")
+                    timed(times, "submodules", t0)
             elif action == "actions/setup-node":
                 v = subprocess.run(["node", "-v"], capture_output=True, text=True).stdout.strip()
                 if not v.startswith(f"v{str(w.get('node-version', '')).split('.')[0]}."):
@@ -487,8 +498,10 @@ def build(name, repos, work, out_dir, log):
         env.update({k: sub(v, ctx) for k, v in (step.get("env") or {}).items()})
         cwd = os.path.join(repo, sub(step.get("working-directory", "."), ctx))
         script = sub(step["run"], ctx)
+        t0 = time.monotonic()
         if run(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script], cwd, env, log):
             raise Fail(f"step {i}")
+        timed(times, "install" if INSTALL_WORDS.search(script) else "other steps", t0)
     if not out_path:
         raise Fail("no site")
     src = os.path.realpath(os.path.join(repo, out_path))
@@ -530,15 +543,17 @@ def cmd_build(src, out_dir):
         if s["reuse"] or s["kind"] == "extra":
             continue
         work = tempfile.mkdtemp(prefix="central-")
-        t0 = time.monotonic()
+        t0, times = time.monotonic(), {}
         with open(os.path.join(logs, f"site-{k}.log"), "w", encoding="utf-8") as log:
             try:
                 if s["kind"] == "build":
-                    n = build(s["name"], repos, work, out_dir, log)
+                    n = build(s["name"], repos, work, out_dir, log, times)
                 else:
                     n = copy_static(s["name"], s["default"], repos, work, out_dir, log)
                 built += 1
-                say(f"Central site {k} of {len(plan)}: built, {n} files, {time.monotonic() - t0:.0f} s.")
+                parts = ", ".join(f"{label} {v:.0f} s" for label, v in times.items())
+                say(f"Central site {k} of {len(plan)}: built, {n} files, {time.monotonic() - t0:.0f} s"
+                    + (f" ({parts})." if parts else "."))
             except Fail as e:
                 failed += 1
                 log.write(f"\nFAILED: {e}\n")
