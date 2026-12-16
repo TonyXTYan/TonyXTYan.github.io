@@ -83,3 +83,20 @@ Repositories that are private are not found by the build, because the Action's o
 repositories. To include the public previews of a private repository's site, add a fine-grained token with read-only
 "Metadata" and "Contents" access as the secret `PREVIEWS_INDEX_TOKEN`; the build uses it to list those repositories
 and their branch names, and reads nothing else.
+
+## The hidden page of every preview
+
+A second page lists every preview build, private ones and those on the exclude list included, with a note on
+each that says whether it is also on the public page. It is built by `.github/workflows/pages.yml` when the site
+is published (`tools/previews_index.py --hidden _site`) and exists only in the deployed site, never in this
+repository:
+
+- Its address is `https://tonyxtyan.github.io/<path>/`, where `<path>` is the repository secret
+  `PREVIEWS_HIDDEN_PATH` (16 to 128 letters, digits, `-` or `_`). Without that secret no hidden page is built.
+- The build's log gives counts only, and the path is masked.
+- The uploaded site is deleted right after the deploy, because a public repository's run artifacts can be
+  downloaded by anyone while they are kept.
+- It carries `noindex, nofollow`, sends no referrer, and nothing links to it.
+
+This needs **Settings > Pages > Source** set to **GitHub Actions**. The site then redeploys on every push to
+`main`, by hand ("Pages", then "Run workflow"), and after each "Previews index" or "Commit heat map" run.
