@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the previews index (sites-m4q8zt/index.html): every hidden preview build on the account's Pages sites.
+"""Build the previews index (/previews/, written at deploy time): every preview build on the account's Pages sites.
 
 Finds the account's repositories that have a GitHub Pages site. For a public repository it lists the branches
 named claude/dev, claude/dev/<name> or dev/<name> and checks whether each one's build is published at the
@@ -14,8 +14,11 @@ public repository and are masked in logs). A repository whose name contains a te
 any preview whose branch, path, label or page mentions one. Without that secret the build fails closed: no
 private repository is listed at all. The log gives counts and the names of sites that list previews, nothing else.
 
-Usage (the Action runs the first form):
-    python3 -I tools/previews_index.py --out sites-m4q8zt/index.html
+Sites that this deploy builds itself (tools/central_build.py) are read from the site folder (--site-dir, or the
+--hidden folder), since they aren't live yet when the page is written.
+
+Usage (the Pages workflow runs the first form):
+    python3 -I tools/previews_index.py --out _site/previews/index.html --site-dir _site
     python3 -I tools/previews_index.py --out /tmp/x.html --origin http://127.0.0.1:8000 --repos-file repos.json
 
 Environment: GITHUB_REPOSITORY_OWNER (the account; required unless --owner), GITHUB_TOKEN (raises the API rate
@@ -78,6 +81,31 @@ def request(url, method="GET", token=None, limit=MAX_MANIFEST):
         return e.code, None
     except Exception:
         return 0, None
+
+
+def local_site(site_dir, name, user_site):
+    """SITE_DIR/<name>/ when this deploy built that site itself (tools/central_build.py), else None."""
+    if not site_dir or name.lower() == user_site:
+        return None
+    d = os.path.join(site_dir, name)
+    return d if os.path.isfile(os.path.join(d, "index.html")) else None
+
+
+def site_request(local, url):
+    """request(), except that pages under url are read from the folder local when this deploy built the site."""
+    def get(u, method="GET", token=None, limit=MAX_MANIFEST):
+        if not local or not u.startswith(url):
+            return request(u, method, token, limit)
+        rel = u[len(url):]
+        root = os.path.realpath(local)
+        f = os.path.realpath(os.path.join(root, rel, "index.html" if rel.endswith("/") or not rel else ""))
+        if not f.startswith(root + os.sep) or not os.path.isfile(f):
+            return 404, None
+        if method == "HEAD":
+            return 200, None
+        with open(f, "rb") as fh:
+            return 200, fh.read(limit + 1)
+    return get
 
 
 def list_repos(owner, token, private_token, repos_file):
@@ -292,25 +320,13 @@ def hidden_main(a, origin, user_site, repos):
     sites = []
     for name, has_pages, private in repos:
         # A site built into this deploy (tools/central_build.py) is read from SITE_DIR, since it isn't live yet.
-        local = os.path.join(a.hidden, name) if name.lower() != user_site else None
-        local = local if local and os.path.isfile(os.path.join(local, "index.html")) else None
+        local = local_site(a.hidden, name, user_site)
         if not has_pages and not local:
             continue
         base = "/" if name.lower() == user_site else f"/{name}/"
         url = origin + base
 
-        def request(u, method="GET", limit=MAX_MANIFEST, _local=local, _url=url):
-            if not _local or not u.startswith(_url):
-                return globals()["request"](u, method, limit=limit)
-            rel = u[len(_url):]
-            root = os.path.realpath(_local)
-            f = os.path.realpath(os.path.join(root, rel, "index.html" if rel.endswith("/") or not rel else ""))
-            if not f.startswith(root + os.sep) or not os.path.isfile(f):
-                return 404, None
-            if method == "HEAD":
-                return 200, None
-            with open(f, "rb") as fh:
-                return 200, fh.read(limit + 1)
+        request = site_request(local, url)
         status, body = request(url + "previews.json")
         manifest = all_previews(body) if status == 200 else None
         site_private = bool(manifest and manifest["site_private"])
@@ -352,6 +368,7 @@ def main():
     ap.add_argument("--out", help="the public index page to write")
     ap.add_argument("--hidden", metavar="SITE_DIR",
                     help="instead, write the hidden page of every preview into SITE_DIR/$PREVIEWS_HIDDEN_PATH/")
+    ap.add_argument("--site-dir", help="with --out: the site being deployed, to read sites it built itself")
     ap.add_argument("--owner", default=os.environ.get("GITHUB_REPOSITORY_OWNER", ""))
     ap.add_argument("--origin", help="defaults to https://<owner>.github.io")
     ap.add_argument("--api", default="https://api.github.com", help="the REST API's base (for tests)")
@@ -371,7 +388,8 @@ def main():
     token, private_token = os.environ.get("GITHUB_TOKEN"), os.environ.get("PREVIEWS_INDEX_TOKEN")
     sites, skipped = [], 0
     for name, has_pages, private in repos:
-        if not has_pages:
+        local = local_site(a.site_dir, name, user_site)
+        if not has_pages and not local:
             continue
         if private and not terms:
             continue  # fail closed: no private repository is listed without an exclude list
@@ -380,6 +398,7 @@ def main():
             continue
         base = "/" if name.lower() == user_site else f"/{name}/"
         url = origin + base
+        request = site_request(local, url)
         manifest = None
         status, body = request(url + "previews.json")
         if status == 200:

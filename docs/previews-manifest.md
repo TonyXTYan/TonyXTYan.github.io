@@ -1,6 +1,6 @@
 # Previews manifest (`previews.json`)
 
-The previews index (`/sites-m4q8zt/`) lists every hidden preview build on tonyxtyan.github.io: builds of
+The previews index (`/previews/`) lists every hidden preview build on tonyxtyan.github.io: builds of
 branches named `claude/dev`, `claude/dev/<name>` or `dev/<name>` that a project's deploy publishes under its
 site. They are found from each repository's branches, private ones included, with no setup: the build of branch
 `dev/new-ui` is expected at `/<Repo>/dev-new-ui/` (the branch name with `/` turned into `-`), and it is listed
@@ -47,13 +47,14 @@ At the root of the project's Pages site, written by its own deploy:
 
 ## What happens to each entry
 
-The build has no schedule: it runs when started by hand from the Actions tab ("Previews index", then "Run
-workflow") and when the script or the workflow changes on `main`. Run it after a site publishes new previews.
+The page is written at each deploy of this site (`.github/workflows/pages.yml`): on every push to `main`, by
+hand ("Pages", then "Run workflow"), and after each "Commit heat map" run. Redeploy after a site publishes new
+previews.
 
-
-`tools/previews_index.py`, run by `.github/workflows/previews-index.yml`, finds every repository of the
-account that has a Pages site, gathers its previews (from its branches and its `previews.json`), and writes
-`sites-m4q8zt/index.html`.
+`tools/previews_index.py --out _site/previews/index.html --site-dir _site` finds every repository of the account
+that has a Pages site, or whose site this deploy builds itself (`tools/central_build.py`; those are read from the
+site folder, since they aren't live yet), gathers its previews (from its branches and its `previews.json`), and
+writes the page into the deployed site only.
 
 - A preview is listed only once its address loads.
 - **Marked private** (the whole manifest, or one entry): dropped as soon as the manifest is read. It never reaches
@@ -73,11 +74,11 @@ private index (if it has one) unlinked from anywhere public; this index never li
 
 ## The index page
 
-`/sites-m4q8zt/` is linked from the home page footer ("Previews", `rel="nofollow"`) and nowhere else (not
+`/previews/` is linked from the home page footer ("Previews", `rel="nofollow"`) and nowhere else (not
 `sitemap.xml`). It carries `<meta name="robots" content="noindex, nofollow">`, and every link on it is
 `rel="nofollow"`, so it stays out of search results. It is not in `robots.txt`, because a
-crawler must fetch a page to see its `noindex`, and a `Disallow` line would print the address. This repository is
-public, so anyone can open the page: everything not marked private or on the exclude list is shown.
+crawler must fetch a page to see its `noindex`, and a `Disallow` line would print the address. Its old address, `/sites-m4q8zt/`,
+redirects there. This repository is public, so anyone can open the page: everything not marked private or on the exclude list is shown.
 
 Repositories that are private are not found by the build, because the Action's own token sees only public
 repositories. To include the public previews of a private repository's site, add a fine-grained token with read-only
@@ -102,4 +103,4 @@ repository:
   A page is linked once it loads. The public page doesn't show them.
 
 This needs **Settings > Pages > Source** set to **GitHub Actions**. The site then redeploys on every push to
-`main`, by hand ("Pages", then "Run workflow"), and after each "Previews index" or "Commit heat map" run.
+`main`, by hand ("Pages", then "Run workflow"), and after each "Commit heat map" run.
