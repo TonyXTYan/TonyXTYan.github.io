@@ -33,6 +33,30 @@ jobs:
           mkdir ../_site
           tar --exclude=./.git -cf - . | tar -xf - -C ../_site
           mv ../_site _site
+      # PencilMaps' public site (App Store support and privacy pages, and the manual) is built here, not in its own
+      # repository, so that repository uses no Actions minutes. Only site/ and manual/ are read from it.
+      - name: Fetch the PencilMaps site
+        uses: actions/checkout@v4
+        with:
+          repository: TonyXTYan/PencilMaps
+          token: ${{ secrets.PREVIEWS_INDEX_TOKEN }}
+          path: .central/pencilmaps
+          persist-credentials: false
+          sparse-checkout: |
+            site
+            manual
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build the PencilMaps site
+        run: |
+          pip install --quiet mkdocs-material==9.6.23
+          mkdocs build --quiet -f .central/pencilmaps/manual/mkdocs.yml --strict
+          test -f .central/pencilmaps/site/index.html
+          test -f .central/pencilmaps/site/manual/index.html
+          test ! -e _site/PencilMaps
+          cp -R .central/pencilmaps/site _site/PencilMaps
+          echo "PencilMaps: $(find _site/PencilMaps -type f | wc -l) files."
       - name: Hidden page of every preview
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
