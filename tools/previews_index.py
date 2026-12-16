@@ -205,13 +205,61 @@ def all_previews(manifest_bytes):
             "pages": page_list(m.get("pages"))}
 
 
+LIVE_JS = """<script>
+// Adds previews that a public site's previews.json lists but this page doesn't yet (it is rebuilt only when this
+// repository's workflow runs). Same-origin manifests only; paths checked as in tools/previews_index.py; text set
+// with textContent; a preview is added only once its page loads.
+(() => {
+  const PATH = /^(?!\\/)(?!.*\\.\\.)(?!.*[?#:])[A-Za-z0-9._~\\/-]+\\/$/;
+  const str = (v, n) => (typeof v === "string" ? v.slice(0, n) : "");
+  for (const sec of document.querySelectorAll("section[data-live]")) {
+    const base = new URL(sec.dataset.live, location.href);
+    if (base.origin !== location.origin) continue;
+    const have = new Set([...sec.querySelectorAll("li > a")].map(a => new URL(a.href).pathname));
+    fetch(new URL("previews.json", base), {cache: "no-cache"}).then(r => r.ok ? r.json() : null).then(async m => {
+      if (!m || typeof m !== "object" || (m.schema ?? 1) !== 1 || (m.visibility ?? "public") !== "public"
+          || !Array.isArray(m.previews)) return;
+      for (const p of m.previews.slice(0, 200)) {
+        if (!p || typeof p !== "object" || (p.visibility ?? "public") !== "public") continue;
+        const path = str(p.path, 200);
+        if (!PATH.test(path)) continue;
+        const url = new URL(path, base);
+        if (url.origin !== location.origin || !url.pathname.startsWith(base.pathname) || have.has(url.pathname)) continue;
+        have.add(url.pathname);
+        const ok = await fetch(url, {method: "HEAD", cache: "no-cache"}).then(r => r.ok, () => false);
+        if (!ok) continue;
+        let ul = sec.querySelector("ul");
+        if (!ul) { sec.querySelector("p.none")?.remove(); ul = sec.appendChild(document.createElement("ul")); }
+        const li = ul.appendChild(document.createElement("li")), a = li.appendChild(document.createElement("a"));
+        a.href = url.href; a.rel = "nofollow noreferrer";
+        const label = str(p.label, 120), branch = str(p.branch, 200), sha = str(p.sha, 40);
+        a.textContent = label || branch || path;
+        const extra = [label ? branch : "", /^[0-9a-f]{4,40}$/.test(sha) ? "@ " + sha : ""].filter(Boolean).join(" ");
+        const note = li.appendChild(document.createElement("span"));
+        note.className = "note";
+        note.textContent = (extra ? " " + extra : "") + " (new since this page was built)";
+      }
+    }).catch(() => {});
+  }
+})();
+</script>"""
+
+
+def section_open(s):
+    """A site's block; data-live lets the page script refresh a public site's previews from its manifest."""
+    live = s.get("live_url")
+    return f'<section data-live="{html.escape(live)}">' if live else "<section>"
+
+
 def render(origin, sites):
     e = html.escape
     rows = []
     for s in sites:
         mark = "" if s["live"] else ' <span class="bad">(missing)</span>'
+        rows.append(section_open(s))
         rows.append(f'<h2><a href="{e(s["url"])}" rel="nofollow noreferrer">{e(s["name"])}</a>{mark}</h2>')
         if not s["previews"]:
+            rows.append("</section>")
             continue
         rows.append("<ul>")
         for p in s["previews"]:
@@ -219,7 +267,7 @@ def render(origin, sites):
             extra = " ".join(x for x in (p["branch"] if p["label"] else "", "@ " + p["sha"] if p["sha"] else "") if x)
             rows.append(f'<li><a href="{e(p["url"])}" rel="nofollow noreferrer">{e(label)}</a>'
                         f'{" <span class=note>" + e(extra) + "</span>" if extra else ""}</li>')
-        rows.append("</ul>")
+        rows.append("</ul></section>")
     n_prev = sum(len(s["previews"]) for s in sites)
     return f"""<!doctype html>
 <html lang="en-GB">
@@ -243,6 +291,7 @@ def render(origin, sites):
 <h1>Previews</h1>
 <p class="note">{len(sites)} sites on {e(origin.split("//", 1)[-1])}, {n_prev} preview builds.</p>
 {chr(10).join(rows)}
+{LIVE_JS}
 </body>
 </html>
 """
@@ -257,6 +306,7 @@ def render_hidden(sites):
     for s in sites:
         tags = " ".join(t for t in ("unlisted repository" if s["private"] else "",
                                     "marked unlisted" if s["site_private"] else "") if t)
+        rows.append(section_open(s))
         rows.append(f'<h2><a href="{e(s["url"])}" rel="nofollow noreferrer">{e(s["name"])}</a>'
                     f'{" <span class=tag>" + e(tags) + "</span>" if tags else ""}</h2>')
         if s.get("pages"):
@@ -264,7 +314,7 @@ def render_hidden(sites):
                 f'<a href="{e(g["url"])}" rel="nofollow noreferrer">{e(g["label"] or g["path"])}</a>' for g in s["pages"])
                 + "</p>")
         if not s["previews"]:
-            rows.append('<p class="note">No preview builds.</p>')
+            rows.append('<p class="note none">No preview builds.</p></section>')
             continue
         rows.append("<ul>")
         for p in s["previews"]:
@@ -277,7 +327,7 @@ def render_hidden(sites):
                         + ("<br><span class=pages>" + ", ".join(
                             f'<a href="{e(g["url"])}" rel="nofollow noreferrer">{e(g["label"] or g["path"])}</a>'
                             for g in p.get("pages", [])) + "</span>" if p.get("pages") else "") + "</li>")
-        rows.append("</ul>")
+        rows.append("</ul></section>")
     n_prev = sum(len(s["previews"]) for s in sites)
     n_hidden = sum(1 for s in sites for p in s["previews"] if not p["public"])
     return f"""<!doctype html>
@@ -302,6 +352,7 @@ def render_hidden(sites):
 <p class="note">Every preview build, unlisted ones included: {len(sites)} sites, {n_prev} builds, {n_hidden} of them
 not on the public Previews page. This page has no links to it; keep its address to yourself.</p>
 {chr(10).join(rows)}
+{LIVE_JS}
 </body>
 </html>
 """
@@ -340,6 +391,7 @@ def hidden_main(a, origin, user_site, repos):
         site_public = bool(terms) and not excluded(terms, name) and not site_private
         site = {"name": "Home" if base == "/" else name, "url": url, "private": private,
                 "site_private": site_private, "previews": [],
+                "live_url": "" if private or site_private else base,
                 "pages": [{**g, "url": url + g["path"]} for g in (manifest or {"pages": []})["pages"]
                           if request(url + g["path"], "HEAD")[0] == 200]}
         for path in sorted(found):
@@ -413,7 +465,7 @@ def main():
             path = b.replace("/", "-") + "/"
             found.setdefault(path, {"path": path, "branch": b, "sha": "", "label": ""})
         site = {"name": "Home" if base == "/" else name, "url": url, "live": request(url, "HEAD")[0] == 200,
-                "previews": []}
+                "previews": [], "live_url": "" if private else base}
         for path in sorted(found):
             p = found[path]
             purl = url + path
