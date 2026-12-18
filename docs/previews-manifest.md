@@ -44,6 +44,8 @@ At the root of the project's Pages site, written by its own deploy:
 | `previews[].branch` | no | The branch the preview was built from. |
 | `previews[].sha` | no | Short commit hash it was built from. |
 | `previews[].label` | no | A short human name. Defaults to `branch`, then `path`. |
+| `pages`, `previews[].pages` | no | Pages of the site, or of one preview, to link on the hidden page only (see below). |
+| `site`, `source` | no | The repository name and the `branch@sha` the deploy built from. Informational; the index does not read them. |
 
 ## What happens to each entry
 
@@ -86,8 +88,9 @@ redirects there. This repository is public, so anyone can open the page: everyth
 
 Repositories that are private are not found by the build, because the Action's own token sees only public
 repositories. To include the public previews of a private repository's site, add a fine-grained token with read-only
-"Metadata" and "Contents" access as the secret `PREVIEWS_INDEX_TOKEN`; the build uses it to list those repositories
-and their branch names, and reads nothing else.
+"Metadata" and "Contents" access as the secret `PREVIEWS_INDEX_TOKEN`; the previews pages use it only to list those
+repositories and their branch names. (The same token also fetches the code of the sites this repository builds
+itself, in the workflow's `fetch` job only: see the README.)
 
 ## The hidden page of every preview
 

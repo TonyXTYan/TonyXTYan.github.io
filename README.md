@@ -5,11 +5,17 @@ GitHub Pages user site, served at https://tonyxtyan.github.io/.
 | Path | Purpose |
 | --- | --- |
 | `/` | Home: a list of projects, written by hand in `index.html` |
-| `/PencilMaps/` | PencilMaps app page, published from the PencilMaps repo's `site/` (GitHub Pages, Actions) |
+| `/AIP2026/` | Short address that forwards to `/Better-Timetable-for-AIP-2026/` |
+| `/Better-Timetable-for-AIP-2026/` | AIP Congress 2026 timetable, published from that repo |
+| `/PencilMaps/` | PencilMaps app page and manual, built here by `pages.yml` from the PencilMaps repo's `site/` and `manual/` |
 | `/PencilMaps/support/` | App Store support URL |
 | `/PencilMaps/privacy/` | App Store privacy policy URL |
 | `/HeLab/` | Published from the HeLab repo's `gh-pages` branch |
-| `/SRKit/` | The Relativistic Navigator, published from the SRKit repo (GitHub Pages, Actions) |
+| `/SRKit/` | SRKit's landing page and documentation, published from the SRKit repo (GitHub Pages, Actions) |
+| `/demo_SRKit_Navigator/` | The Relativistic Navigator, published from that repo |
+| `/demo_SRKit_first_person/` | SRKit first-person demo, built here by `pages.yml` from that repo's `claude/dev` (below) |
+| `/AIP26_DIST/` | Copied here by `pages.yml` from that repo's default branch as it is (below) |
+| `/previews/` | Index of preview builds, written at each deploy (below) |
 | `/Apple-Silicon-Pareto-Frontier/` | Apple Silicon work per joule, published from that repo |
 | `/TeXCast/` | TeXCast examples (demo, sample talk, sample article), published from the TeXCast repo (GitHub Pages, Actions) |
 
@@ -26,7 +32,40 @@ the sites itself and reads each one's `previews.json`, so it is never stored in 
 never reach the page, this repository or the Action's log. (`sites-m4q8zt/` is its old address and now only redirects
 there.) The manifest format, for other repositories to follow, is [`docs/previews-manifest.md`](docs/previews-manifest.md).
 
-PencilMaps' public site and the private sites are built into this site too, by `pages.yml` (`tools/central_build.py` for the private ones, each with its own repository's build steps), so those repositories use no Actions of their own. Their build steps run in a job with no token: a separate job fetches their code first, and the hand-over between jobs is encrypted with the secret `PREVIEWS_TRANSFER_KEY`. Unchanged sites are reused from an encrypted cache (secret `PREVIEWS_CACHE_KEY`). Their Pages must be off (Settings > Pages > Deploy from a branch, branch None), or GitHub serves their own site at the same address.
+## Sites built here
+
+Some sites are built into this site by `pages.yml`, so their repositories use no Actions of their own:
+
+- PencilMaps' public site: the workflow checks out only `site/` and `manual/` and builds the manual with MkDocs.
+- `demo_SRKit_first_person` (a private repository with a public site), and the private repositories named in the
+  secret `PREVIEWS_EXCLUDE` that have a `.github/workflows/pages.yml` on `claude/dev`: `tools/central_build.py`
+  runs the steps of that workflow's `build` job, from the `claude/dev` branch (its `dev/*` preview branches are
+  fetched too, for the site's own preview builds), and puts the result at `/<repository name>/`.
+- `AIP26_DIST`: its default branch, copied as it is.
+
+The workflow runs on a push to `main`, by hand ("Pages", then "Run workflow") and after each "Commit heat map" run;
+a push to one of those repositories does not start it, so run it by hand to publish their new `claude/dev`. A site
+whose branches haven't moved since the last build is reused from an encrypted cache instead of being rebuilt.
+
+The work is split over three jobs so that no code from those repositories runs where a credential is: `fetch`
+(holds the read-only token, runs none of their code) copies what each build reads; `build` (no token, and no secret
+in the steps that run their code) builds from those copies, with git pointed at them; `pages` puts the site
+together. The private repositories' names are secret: each job masks them, the script prints only counts and site
+numbers, and each build's own output goes to a file on the runner, not the log. If any site fails, the run fails and
+the live site stays as it is. The sites' own Pages must be off (Settings > Pages > Deploy from a branch, branch
+None), or GitHub serves their own site at the same address.
+
+Repository secrets, by role:
+
+| Secret | Role |
+| --- | --- |
+| `PREVIEWS_INDEX_TOKEN` | Fine-grained, read-only ("Metadata" and "Contents"): fetches the code of the sites built here and lets the previews pages list private repositories and their branches |
+| `PREVIEWS_EXCLUDE` | Terms kept off the public previews page; its private repository names are also the private sites to build |
+| `PREVIEWS_TRANSFER_KEY` | Encrypts and signs what passes between the three jobs |
+| `PREVIEWS_CACHE_KEY` | Encrypts and signs the cache of built sites (the `build` job never has it) |
+| `PREVIEWS_HIDDEN_PATH` | Address of the hidden page of every preview ([`docs/previews-manifest.md`](docs/previews-manifest.md)) |
+
+## Other files
 
 `404.html` sends any other casing of a project site's path (e.g. `/pencilmaps/privacy/`) to the right one, so the
 paths work case-insensitively. Add a project to its `sites` list when it gets a site.

@@ -11,6 +11,7 @@
     "site": { "type": "string" },
     "source": { "type": "string" },
     "visibility": { "enum": ["public", "private"], "default": "public" },
+    "pages": { "$ref": "#/$defs/pages" },
     "previews": {
       "type": "array",
       "items": {
@@ -21,9 +22,30 @@
           "visibility": { "enum": ["public", "private"], "default": "public" },
           "branch": { "type": "string", "maxLength": 200 },
           "sha": { "type": "string", "pattern": "^[0-9a-f]{4,40}$" },
-          "label": { "type": "string", "maxLength": 120 }
+          "label": { "type": "string", "maxLength": 120 },
+          "pages": { "$ref": "#/$defs/pages" }
         }
       }
     }
+  },
+  "$defs": {
+    "pages": {
+      "description": "Pages to link on the hidden page only: paths relative to the site (top level) or to the preview. Only the first 50 are read.",
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "$ref": "#/$defs/pagePath" },
+          {
+            "type": "object",
+            "required": ["path"],
+            "properties": {
+              "path": { "$ref": "#/$defs/pagePath" },
+              "label": { "type": "string", "maxLength": 120 }
+            }
+          }
+        ]
+      }
+    },
+    "pagePath": { "type": "string", "pattern": "^(?!/)(?!.*\\.\\.)(?!.*[?#:])[A-Za-z0-9._~/-]+$", "maxLength": 200 }
   }
 }
