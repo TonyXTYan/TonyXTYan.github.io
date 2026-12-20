@@ -37,7 +37,7 @@ there.) The manifest format, for other repositories to follow, is [`docs/preview
 Some sites are built into this site by `pages.yml`, so their repositories use no Actions of their own:
 
 - PencilMaps' public site: the workflow checks out only `site/` and `manual/` and builds the manual with MkDocs.
-- `demo_SRKit_first_person` (a private repository with a public site), and the private repositories named in the
+- `demo_SRKit_first_person` and `demo_GRKit_first_person` (private repositories with public sites), along with the private repositories named in the
   secret `PREVIEWS_EXCLUDE` that have a `.github/workflows/pages.yml` on `claude/dev`: `tools/central_build.py`
   runs the steps of that workflow's `build` job, from the `claude/dev` branch (its `dev/*` preview branches are
   fetched too, for the site's own preview builds), and puts the result at `/<repository name>/`.

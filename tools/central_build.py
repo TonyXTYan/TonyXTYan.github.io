@@ -57,7 +57,7 @@ import urllib.request
 OWNER = "TonyXTYan"
 DEPLOY_REF = "claude/dev"
 WORKFLOW = ".github/workflows/pages.yml"
-PUBLIC_SITES = ["demo_SRKit_first_person"]
+PUBLIC_SITES = ["demo_SRKit_first_person", "demo_GRKit_first_person"]
 STATIC_SITES = ["AIP26_DIST"]
 # Sites the workflow fetches and builds itself (folder under CENTRAL_EXTRA_DIR: site name); cached the same way.
 EXTRA_SITES = {"pencilmaps": "PencilMaps"}
