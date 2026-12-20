@@ -8,7 +8,13 @@
     // Project sites live at /<Repo>/ with the repo's own casing. Any other casing of a known one
     // (e.g. /pencilmaps/privacy/) lands here, and is sent on to the right one.
     (function () {
-      var sites = ["PencilMaps", "HeLab", "SRKit", "Better-Timetable-for-AIP-2026", "TeXCast", "Apple-Silicon-Pareto-Frontier"];
+      // Public paths only. Sites that are not linked in public are left out on purpose.
+      var sites = [
+        "PencilMaps", "HeLab", "HeLabCore", "SRKit", "GRKit", "TeXCast",
+        "demo_SRKit_Navigator", "demo_SRKit_first_person", "demo_TeXCast_SRKit",
+        "Better-Timetable-for-AIP-2026", "Apple-Silicon-Pareto-Frontier",
+        "PHYS2020-Arduino-Quick-Start", "AIP26_DIST", "previews"
+      ];
       var path = location.pathname;
       var first = path.split("/")[1] || "";
       if (first.toLowerCase() === "aip2026") {

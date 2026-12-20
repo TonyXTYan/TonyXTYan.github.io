@@ -68,7 +68,8 @@ Repository secrets, by role:
 ## Other files
 
 `404.html` sends any other casing of a project site's path (e.g. `/pencilmaps/privacy/`) to the right one, so the
-paths work case-insensitively. Add a project to its `sites` list when it gets a site.
+paths work case-insensitively. Add a project to its `sites` list when it gets a site, but only paths that are
+already public: the list is in a public file, so sites kept unlisted stay out of it.
 
 The home page is deliberately old-school: hand-written HTML with no CSS, scripts or fonts. To add a project,
 copy one `<dt>`/`<dd>` pair in `index.html`, and update the "Last modified" line.
