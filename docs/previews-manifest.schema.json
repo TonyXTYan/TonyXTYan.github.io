@@ -7,6 +7,7 @@
   "required": ["previews"],
   "properties": {
     "schema": { "const": 1 },
+    "discovery": { "enum": ["branches", "manifest"], "default": "branches" },
     "generated": { "type": "string" },
     "site": { "type": "string" },
     "source": { "type": "string" },

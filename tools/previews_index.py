@@ -5,7 +5,8 @@ Finds the account's repositories that have a GitHub Pages site. For a public rep
 named claude/dev, claude/dev/<name> or dev/<name> and checks whether each one's build is published at the
 site's path for it (the branch name with "/" turned into "-", so dev/new-ui is /<repo>/dev-new-ui/); every one
 that loads is listed. A site's opt-in previews.json (docs/previews-manifest.md) can add more previews or give
-them labels, and only its entries marked exactly "public" are read.
+them labels. A manifest with discovery="manifest" lists the canonical entries itself. This keeps redirects for
+old branch bookmarks from becoming extra previews. Public listings always require public visibility.
 
 Anything marked "private" in a manifest (the whole site, or one entry) is dropped as soon as it is read.
 Everything else is listed, private repositories included, but only with an exclude list: the repository
@@ -161,7 +162,8 @@ def public_previews(manifest_bytes):
         keep.append({"path": path, "branch": s("branch", 200), "sha": sha if SHA_RE.match(sha) else "",
                      "label": s("label", 120)})
     gen = m.get("generated")
-    return {"private": False, "generated": gen[:40] if isinstance(gen, str) else "", "previews": keep}
+    return {"private": False, "generated": gen[:40] if isinstance(gen, str) else "", "previews": keep,
+            "manifest_only": m.get("discovery") == "manifest"}
 
 
 PAGE_RE = re.compile(r"^(?!/)(?!.*\.\.)(?!.*[?#:])[A-Za-z0-9._~/-]+$")
@@ -202,7 +204,7 @@ def all_previews(manifest_bytes):
                      "label": s("label", 120), "private": p.get("visibility", "public") != "public",
                      "pages": page_list(p.get("pages"))})
     return {"site_private": m.get("visibility", "public") != "public", "previews": keep,
-            "pages": page_list(m.get("pages"))}
+            "pages": page_list(m.get("pages")), "manifest_only": m.get("discovery") == "manifest"}
 
 
 LIVE_JS = """<script>
@@ -382,7 +384,7 @@ def hidden_main(a, origin, user_site, repos):
         manifest = all_previews(body) if status == 200 else None
         site_private = bool(manifest and manifest["site_private"])
         found = {p["path"]: dict(p) for p in (manifest or {"previews": []})["previews"]}
-        if private_token or not private:
+        if (private_token or not private) and not (manifest and manifest["manifest_only"]):
             for b in preview_branches(a.api.rstrip("/"), a.owner, name, private_token if private else token):
                 path = b.replace("/", "-") + "/"
                 found.setdefault(path, {"path": path, "branch": b, "sha": "", "label": "", "private": False,
@@ -462,9 +464,10 @@ def main():
         # Fail closed: without the exclude list no page can be checked, so no previews are listed at all.
         if not terms:
             found = {}
-        for b in [] if not terms else preview_branches(a.api.rstrip("/"), a.owner, name, private_token if private else token):
-            path = b.replace("/", "-") + "/"
-            found.setdefault(path, {"path": path, "branch": b, "sha": "", "label": ""})
+        elif not (manifest and manifest["manifest_only"]):
+            for b in preview_branches(a.api.rstrip("/"), a.owner, name, private_token if private else token):
+                path = b.replace("/", "-") + "/"
+                found.setdefault(path, {"path": path, "branch": b, "sha": "", "label": ""})
         site = {"name": "Home" if base == "/" else name, "url": url, "live": request(url, "HEAD")[0] == 200,
                 "previews": [], "live_url": "" if private else base}
         for path in sorted(found):

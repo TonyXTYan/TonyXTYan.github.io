@@ -36,6 +36,7 @@ At the root of the project's Pages site, written by its own deploy:
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `schema` | no | Format version. `1` today; a reader skips a manifest with a version it doesn't know. |
+| `discovery` | no | Use `"manifest"` to list only the supplied entries on both indexes. For a single scene library set its path to `"./"`. Old branch URLs can then redirect to the library without appearing as separate builds. The default `"branches"` also probes branch names. |
 | `generated` | no | When the deploy wrote the file. |
 | `previews` | yes | One entry per published preview. |
 | `previews[].path` | yes | The preview's folder, relative to the site's root, ending in `/`. No scheme, host, leading `/`, `..`, `?` or `#`. |

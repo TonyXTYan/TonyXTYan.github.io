@@ -15,6 +15,7 @@ GitHub Pages user site, served at https://tonyxtyan.github.io/.
 | `/demo_SRKit_Navigator/` | The Relativistic Navigator, published from that repo |
 | `/SpaceCockpit/` | Vector flight playground, built from the private SpaceCockpit repo’s `claude/dev` branch |
 | `/demo_SRKit_first_person/` | SRKit first-person demo, built here by `pages.yml` from that repo's `claude/dev` (below) |
+| `/demo_GRKit_first_person/` | GRKit first-person demo with single and binary black holes, built from `claude/dev` |
 | `/AIP26_DIST/` | Copied here by `pages.yml` from that repo's default branch as it is (below) |
 | `/previews/` | Index of preview builds, written at each deploy (below) |
 | `/Apple-Silicon-Pareto-Frontier/` | Apple Silicon work per joule, published from that repo |
@@ -42,6 +43,8 @@ Some sites are built into this site by `pages.yml`, so their repositories need n
   secret `PREVIEWS_EXCLUDE` that have a `.github/workflows/pages.yml` on `claude/dev`: `tools/central_build.py`
   runs the steps of that workflow's `build` job, from the `claude/dev` branch (its `dev/*` preview branches are
   fetched too, for the site's own preview builds), and puts the result at `/<repository name>/`.
+  Both first-person demos package a single scene library. Their manifests use `"discovery": "manifest"` to keep
+  the legacy branch redirects out of both indexes.
 - `AIP26_DIST`: its default branch, copied as it is.
 
 The workflow runs on a push to `main`, by hand ("Pages", then "Run workflow") and after each "Commit heat map" run;
