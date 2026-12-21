@@ -180,6 +180,10 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
             --jq '.artifacts[] | select(.name == "central-sources" or .name == "central-builds") | .id' |
           while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"; done
+      - name: Check the Space Cockpit destination before publishing
+        run: |
+          test -s _site/SpaceCockpit/index.html
+          test -s _site/SpaceCockpit/cockpit-assets/srkit-cockpit.js
       - name: Store the private builds
         if: hashFiles('.central-cache/sites.tar.enc.mac') != ''
         uses: actions/cache/save@v4

@@ -13,6 +13,7 @@ GitHub Pages user site, served at https://tonyxtyan.github.io/.
 | `/HeLab/` | Published from the HeLab repo's `gh-pages` branch |
 | `/SRKit/` | SRKit's landing page and documentation, published from the SRKit repo (GitHub Pages, Actions) |
 | `/demo_SRKit_Navigator/` | The Relativistic Navigator, published from that repo |
+| `/SpaceCockpit/` | Vector flight playground, built from the private SpaceCockpit repo’s `claude/dev` branch |
 | `/demo_SRKit_first_person/` | SRKit first-person demo, built here by `pages.yml` from that repo's `claude/dev` (below) |
 | `/AIP26_DIST/` | Copied here by `pages.yml` from that repo's default branch as it is (below) |
 | `/previews/` | Index of preview builds, written at each deploy (below) |
@@ -34,10 +35,10 @@ there.) The manifest format, for other repositories to follow, is [`docs/preview
 
 ## Sites built here
 
-Some sites are built into this site by `pages.yml`, so their repositories use no Actions of their own:
+Some sites are built into this site by `pages.yml`, so their repositories need no separate Pages deployments:
 
 - PencilMaps' public site: the workflow checks out only `site/` and `manual/` and builds the manual with MkDocs.
-- `demo_SRKit_first_person` and `demo_GRKit_first_person` (private repositories with public sites), along with the private repositories named in the
+- `demo_SRKit_first_person`, `demo_GRKit_first_person` and `SpaceCockpit` (private repositories with public sites), along with the private repositories named in the
   secret `PREVIEWS_EXCLUDE` that have a `.github/workflows/pages.yml` on `claude/dev`: `tools/central_build.py`
   runs the steps of that workflow's `build` job, from the `claude/dev` branch (its `dev/*` preview branches are
   fetched too, for the site's own preview builds), and puts the result at `/<repository name>/`.

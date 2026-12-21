@@ -396,14 +396,15 @@ def hidden_main(a, origin, user_site, repos):
                           if request(url + g["path"], "HEAD")[0] == 200]}
         for path in sorted(found):
             p = found[path]
-            status, page = request(url + path, limit=MAX_PAGE)
+            purl = url if path == "./" else url + path
+            status, page = request(purl, limit=MAX_PAGE)
             if status != 200:
                 continue
             public = site_public and not p["private"] and not excluded(
                 terms, p["branch"], p["path"], p["label"], (page or b"").decode("utf-8", "replace"))
-            pages = [{**g, "url": url + path + g["path"]} for g in p.get("pages", [])
-                     if request(url + path + g["path"], "HEAD")[0] == 200]
-            site["previews"].append({**p, "url": url + path, "public": public, "pages": pages})
+            pages = [{**g, "url": purl + g["path"]} for g in p.get("pages", [])
+                     if request(purl + g["path"], "HEAD")[0] == 200]
+            site["previews"].append({**p, "url": purl, "public": public, "pages": pages})
         sites.append(site)
     sites.sort(key=lambda s: (s["name"] != "Home", s["name"].lower()))
     out = os.path.join(a.hidden, secret)
@@ -468,7 +469,7 @@ def main():
                 "previews": [], "live_url": "" if private else base}
         for path in sorted(found):
             p = found[path]
-            purl = url + path
+            purl = url if path == "./" else url + path
             status, page = request(purl, limit=MAX_PAGE)
             if status != 200:
                 continue  # not published (or gone): a branch only counts once its build is live
