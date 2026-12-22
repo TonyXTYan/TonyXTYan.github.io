@@ -112,3 +112,16 @@ repository:
 
 This needs **Settings > Pages > Source** set to **GitHub Actions**. The site then redeploys on every push to
 `main`, by hand ("Pages", then "Run workflow"), and after each "Commit heat map" run.
+
+### Lorentzia
+
+The public address `/Lorentzia/` serves the game’s product page. Its two free sandboxes are separate sites.
+The playable build, flight library, manifest and branch previews live together under
+`/<PREVIEWS_HIDDEN_PATH>/Lorentzia/`. Open the game from the hidden index. Its links are relative, so the
+address stays out of the HTML. Anyone with the URL can play and download the files.
+
+Keep the **Hidden page of every preview** step before the Pages upload, even when the secret is unset.
+It splits the assembled build on every deploy, including cache hits. Only the contents of `landing/` move to
+the public address. The permitted files are defined in `tools/previews_index.py`. A stale build missing that
+directory or a private manifest stops the deploy. A missing or invalid secret publishes only the product page.
+Run `python3 -I -m unittest discover -s tests` locally to exercise both paths with a dummy address.

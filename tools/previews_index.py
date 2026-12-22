@@ -30,8 +30,10 @@ import argparse
 import html
 import json
 import os
+from pathlib import Path
 import re
 import sys
+import tempfile
 import urllib.error
 import urllib.request
 
@@ -300,6 +302,40 @@ def render(origin, sites):
 
 
 HIDDEN_PATH_RE = re.compile(r"^[A-Za-z0-9_-]{16,128}$")
+GAME = "Lorentzia"
+LANDING_FILES = {"index.html", "site.css", "site.js", "mark.svg"}
+MEDIA_EXTENSIONS = {".webp", ".jpg", ".jpeg", ".png", ".avif", ".svg", ".mp4", ".webm", ".woff2", ".txt"}
+
+
+def split_game(root, hidden):
+    """Run on the assembled copy only. Cached builds must be usable after a change of hidden address."""
+    public = root / GAME
+    landing = public / "landing"
+    if not public.exists():
+        return
+    required = [public / f for f in ("index.html", "flight-library.html", "previews.json", "landing/index.html")]
+    if (public / ".git").exists() or any(not p.is_file() or not p.stat().st_size for p in required):
+        sys.exit("Missing public landing page or unlisted game. Refusing to publish.")
+    manifest = all_previews((public / "previews.json").read_bytes())
+    if not manifest or not manifest["site_private"]:
+        sys.exit("The unlisted game requires a private preview manifest.")
+    for path in landing.rglob("*"):
+        rel = path.relative_to(landing)
+        if path.is_symlink() or not (
+            (rel.parts[0] == "media" and (path.is_dir() or path.suffix.lower() in MEDIA_EXTENSIONS))
+            or (path.is_file() and str(rel) in LANDING_FILES)
+        ):
+            sys.exit("Unexpected public landing file. Refusing to publish.")
+
+    # Without a valid secret, discard only the staged copy of the game and still publish the landing.
+    # Renames stay on one filesystem. Any failure stops the job before the Pages artifact is created.
+    with tempfile.TemporaryDirectory(dir=root.parent) as tmp:
+        dest = (hidden or Path(tmp)) / GAME
+        if hidden:
+            hidden.mkdir()
+        public.rename(dest)
+        (dest / "landing").rename(public)
+    print("Public landing page staged. Unlisted game " + ("moved beside the hidden index." if hidden else "omitted."))
 
 
 def render_hidden(sites):
@@ -363,21 +399,24 @@ not on the public Previews page. This page has no links to it; keep its address 
 def hidden_main(a, origin, user_site, repos):
     """Write <site dir>/<secret path>/index.html listing every preview. Logs counts only, never a name or the path."""
     secret = os.environ.get("PREVIEWS_HIDDEN_PATH", "").strip()
-    if not HIDDEN_PATH_RE.match(secret):
+    hidden = Path(a.hidden) / secret if HIDDEN_PATH_RE.fullmatch(secret) else None
+    if hidden and os.environ.get("GITHUB_ACTIONS") == "true":
+        print(f"::add-mask::{secret}")
+    split_game(Path(a.hidden), hidden)
+    if not hidden:
         print("Hidden page: not built (PREVIEWS_HIDDEN_PATH is missing or not 16 to 128 letters, digits, - or _).")
         return
-    if os.environ.get("GITHUB_ACTIONS") == "true":
-        print(f"::add-mask::{secret}")
     terms = [t.strip().lower() for t in re.split(r"[,\n]", os.environ.get("PREVIEWS_EXCLUDE", "")) if t.strip()]
     token, private_token = os.environ.get("GITHUB_TOKEN"), os.environ.get("PREVIEWS_INDEX_TOKEN")
     sites = []
     for name, has_pages, private in repos:
         # A site built into this deploy (tools/central_build.py) is read from SITE_DIR, since it isn't live yet.
-        local = local_site(a.hidden, name, user_site)
+        local = local_site(hidden if name == GAME else a.hidden, name, user_site)
         if not has_pages and not local:
             continue
         base = "/" if name.lower() == user_site else f"/{name}/"
-        url = origin + base
+        # The game lives beside this index. Relative links keep the secret out of the HTML itself.
+        url = f"./{GAME}/" if name == GAME and local else origin + base
 
         request = site_request(local, url)
         status, body = request(url + "previews.json")
@@ -443,6 +482,8 @@ def main():
     token, private_token = os.environ.get("GITHUB_TOKEN"), os.environ.get("PREVIEWS_INDEX_TOKEN")
     sites, skipped = [], 0
     for name, has_pages, private in repos:
+        if name == GAME:
+            continue  # Only the landing page is public. No preview discovery on this route.
         local = local_site(a.site_dir, name, user_site)
         if not has_pages and not local:
             continue
