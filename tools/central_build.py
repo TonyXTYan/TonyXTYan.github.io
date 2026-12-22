@@ -23,11 +23,13 @@ previews.json, noindex, each branch's tests, the pages lists) and its stamp all 
 local copies for every github.com/TonyXTYan address, so the builds' own git commands (ls-remote, fetching a preview
 branch, submodule update) work with no credential at all, and can't reach any other private repository.
 A site on STATIC_SITES with no such workflow is copied from its default branch as it is (minus .git, .github).
+A site on GALLERY_SITES is built from its default branch by the one script named there (no workflow, no other
+step), and gets a previews.json listing what that script wrote.
 
 assemble: puts the new builds and the unchanged ones (from the cache) under SITE_DIR/<repository name>/, the address
 its own Pages used, and stores them for the next run.
 
-Which sites: PUBLIC_SITES and STATIC_SITES below, whose names are already public, and every name in the secret
+Which sites: PUBLIC_SITES, STATIC_SITES and GALLERY_SITES below, whose names are already public, and every name in the secret
 PREVIEWS_EXCLUDE that is a private repository with that workflow. Names in the secret must never appear in a log of
 this public repository, so each job masks them and prints nothing but counts and site numbers. Everything a build
 prints goes to a file on the runner, never to the log. If any site fails, the run fails, so the deploy stops and
@@ -59,6 +61,10 @@ DEPLOY_REF = "claude/dev"
 WORKFLOW = ".github/workflows/pages.yml"
 PUBLIC_SITES = ["demo_SRKit_first_person", "demo_GRKit_first_person", "SpaceCockpit"]
 STATIC_SITES = ["AIP26_DIST"]
+# Sites built from their default branch by one script of theirs, which writes a static folder (its only argument).
+# The folder goes under the site at "path", and this script writes a previews.json listing it with "label", so the
+# previews pages can list it. Its own pages are not changed.
+GALLERY_SITES = {"QMKit": {"script": "tools/build_gallery.sh", "path": "demos/", "label": "Demo gallery"}}
 # Sites the workflow fetches and builds itself (folder under CENTRAL_EXTRA_DIR: site name); cached the same way.
 EXTRA_SITES = {"pencilmaps": "PencilMaps"}
 NAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,100}$")
@@ -185,9 +191,9 @@ def git(args, log, check=True):
 
 
 def sites(token):
-    """[(name, "build" or "static", default branch)]."""
+    """[(name, "build", "static" or "gallery", default branch)]."""
     wanted = ([(n, False) for n in PUBLIC_SITES] + [(t, False) for t in secret_list("PREVIEWS_EXCLUDE")]
-              + [(n, True) for n in STATIC_SITES])
+              + [(n, True) for n in STATIC_SITES] + [(n, False) for n in GALLERY_SITES])
     out = []
     for want, static_ok in wanted:
         if not NAME_RE.match(want):
@@ -198,7 +204,9 @@ def sites(token):
         name, default = repo["name"], repo.get("default_branch", "")
         if name.lower() in (s[0].lower() for s in out) or not NAME_RE.match(default):
             continue
-        if api(f"repos/{OWNER}/{name}/contents/{WORKFLOW}?ref={DEPLOY_REF}", token):
+        if name in GALLERY_SITES:
+            out.append((name, "gallery", default))
+        elif api(f"repos/{OWNER}/{name}/contents/{WORKFLOW}?ref={DEPLOY_REF}", token):
             out.append((name, "build", default))
         elif static_ok:
             out.append((name, "static", default))
@@ -521,6 +529,39 @@ def copy_static(name, default, repos, work, out_dir, log):
     return copy_out(repo, out_dir, name)
 
 
+def build_gallery(name, default, repos, work, out_dir, log, times):
+    """GALLERY_SITES: run the repository's own gallery script on its default branch, then add a previews.json."""
+    g = GALLERY_SITES[name]
+    repo, folder = os.path.join(work, "repo"), os.path.join(work, "gallery")
+    t0 = time.monotonic()
+    if run(["git", "clone", "-q", "--depth", "1", "--branch", default, f"https://github.com/{OWNER}/{name}", repo],
+           work, build_env(repos), log):
+        raise Fail("clone")
+    timed(times, "clone", t0)
+    script = os.path.realpath(os.path.join(repo, g["script"]))
+    if not script.startswith(repo + os.sep) or not os.path.isfile(script):
+        raise Fail("no script")
+    t0 = time.monotonic()
+    env = dict(build_env(repos), CI="true")
+    if run(["bash", "--noprofile", "--norc", script, folder], repo, env, log):
+        raise Fail("script")
+    timed(times, "other steps", t0)
+    if not os.path.isfile(os.path.join(folder, "index.html")):
+        raise Fail("no site")
+    sha = (subprocess.run(["git", "-C", repo, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip())
+    site = os.path.join(work, "site")
+    shutil.copytree(folder, os.path.join(site, g["path"]), symlinks=False)
+    with open(os.path.join(site, "index.html"), "w", encoding="utf-8") as f:
+        f.write(f'<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex">'
+                f'<meta http-equiv="refresh" content="0;url={g["path"]}"><title>{name}</title>'
+                f'<a href="{g["path"]}">{g["label"]}</a>\n')
+    with open(os.path.join(site, "previews.json"), "w", encoding="utf-8") as f:
+        json.dump({"schema": 1, "site": name, "visibility": "public", "previews": [
+            {"path": g["path"], "label": g["label"], "branch": default, "sha": sha[:7]}]}, f, indent=2)
+        f.write("\n")
+    return copy_out(site, out_dir, name)
+
+
 def copy_out(src, out_dir, name):
     dest = os.path.join(out_dir, "sites", name)
     if os.path.exists(dest):
@@ -548,6 +589,8 @@ def cmd_build(src, out_dir):
             try:
                 if s["kind"] == "build":
                     n = build(s["name"], repos, work, out_dir, log, times)
+                elif s["kind"] == "gallery":
+                    n = build_gallery(s["name"], s["default"], repos, work, out_dir, log, times)
                 else:
                     n = copy_static(s["name"], s["default"], repos, work, out_dir, log)
                 built += 1
