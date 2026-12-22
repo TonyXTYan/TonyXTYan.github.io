@@ -17,7 +17,7 @@ GitHub Pages user site, served at https://tonyxtyan.github.io/.
 | `/demo_SRKit_first_person/` | SRKit first-person demo, built here by `pages.yml` from that repo's `claude/dev` (below) |
 | `/demo_GRKit_first_person/` | GRKit first-person demo with single and binary black holes, built from `claude/dev` |
 | `/AIP26_DIST/` | Copied here by `pages.yml` from that repo's default branch as it is (below) |
-| `/QMKit/demos/` | QMKit's demo gallery, built here by `pages.yml` from the private QMKit repo's `main` (below) |
+| `/QMKit/demo/` | QMKit's demos, a grid and a page for each; `/QMKit/demos/` only forwards old links to it; built here by `pages.yml` from the private QMKit repo's `main` (below) |
 | `/previews/` | Index of preview builds, written at each deploy (below) |
 | `/Apple-Silicon-Pareto-Frontier/` | Apple Silicon work per joule, published from that repo |
 | `/TeXCast/` | TeXCast examples (demo, sample talk, sample article), published from the TeXCast repo (GitHub Pages, Actions) |
@@ -47,7 +47,7 @@ Some sites are built into this site by `pages.yml`, so their repositories need n
   Both first-person demos package a single scene library. Their manifests use `"discovery": "manifest"` to keep
   the legacy branch redirects out of both indexes.
 - `AIP26_DIST`: its default branch, copied as it is.
-- `QMKit` (private): its default branch, where `tools/build_gallery.sh` writes the demo gallery, put at `/QMKit/demos/`
+- `QMKit` (private): its default branch, where `tools/build_gallery.sh` writes the demos' site, put at `/QMKit/demo/`, and the page that forwards old links, put at `/QMKit/demos/`,
   with a `previews.json` that lists it on the previews pages. Only the gallery and `js/qmkit.js` are published.
 
 The workflow runs on a push to `main`, by hand ("Pages", then "Run workflow") and after each "Commit heat map" run;

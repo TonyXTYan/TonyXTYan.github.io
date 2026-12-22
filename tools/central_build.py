@@ -61,10 +61,13 @@ DEPLOY_REF = "claude/dev"
 WORKFLOW = ".github/workflows/pages.yml"
 PUBLIC_SITES = ["demo_SRKit_first_person", "demo_GRKit_first_person", "SpaceCockpit"]
 STATIC_SITES = ["AIP26_DIST"]
-# Sites built from their default branch by one script of theirs, which writes a static folder (its only argument).
+# Sites built from their default branch by one script of theirs, which writes a static folder (its first argument), and
+# where "forward" is given a second one, put there, that sends old addresses on. Both are laid out here as they will be
+# on the site, because the second links to the first.
 # The folder goes under the site at "path", and this script writes a previews.json listing it with "label", so the
 # previews pages can list it. Its own pages are not changed.
-GALLERY_SITES = {"QMKit": {"script": "tools/build_gallery.sh", "path": "demos/", "label": "Demo gallery"}}
+GALLERY_SITES = {"QMKit": {"script": "tools/build_gallery.sh", "path": "demo/", "forward": "demos/",
+                          "label": "Demo gallery"}}
 # Sites the workflow fetches and builds itself (folder under CENTRAL_EXTRA_DIR: site name); cached the same way.
 EXTRA_SITES = {"pencilmaps": "PencilMaps"}
 NAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,100}$")
@@ -532,7 +535,7 @@ def copy_static(name, default, repos, work, out_dir, log):
 def build_gallery(name, default, repos, work, out_dir, log, times):
     """GALLERY_SITES: run the repository's own gallery script on its default branch, then add a previews.json."""
     g = GALLERY_SITES[name]
-    repo, folder = os.path.join(work, "repo"), os.path.join(work, "gallery")
+    repo, folder = os.path.join(work, "repo"), os.path.join(work, "gallery", g["path"])
     t0 = time.monotonic()
     if run(["git", "clone", "-q", "--depth", "1", "--branch", default, f"https://github.com/{OWNER}/{name}", repo],
            work, build_env(repos), log):
@@ -543,7 +546,8 @@ def build_gallery(name, default, repos, work, out_dir, log, times):
         raise Fail("no script")
     t0 = time.monotonic()
     env = dict(build_env(repos), CI="true")
-    if run(["bash", "--noprofile", "--norc", script, folder], repo, env, log):
+    old = [os.path.join(work, "gallery", g["forward"])] if g.get("forward") else []
+    if run(["bash", "--noprofile", "--norc", script, folder, *old], repo, env, log):
         raise Fail("script")
     timed(times, "other steps", t0)
     if not os.path.isfile(os.path.join(folder, "index.html")):
@@ -551,6 +555,10 @@ def build_gallery(name, default, repos, work, out_dir, log, times):
     sha = (subprocess.run(["git", "-C", repo, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip())
     site = os.path.join(work, "site")
     shutil.copytree(folder, os.path.join(site, g["path"]), symlinks=False)
+    if old:
+        if not os.path.isfile(os.path.join(old[0], "index.html")):
+            raise Fail("no site")
+        shutil.copytree(old[0], os.path.join(site, g["forward"]), symlinks=False)
     with open(os.path.join(site, "index.html"), "w", encoding="utf-8") as f:
         f.write(f'<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex">'
                 f'<meta http-equiv="refresh" content="0;url={g["path"]}"><title>{name}</title>'
