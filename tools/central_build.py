@@ -66,8 +66,8 @@ STATIC_SITES = ["AIP26_DIST"]
 # on the site, because the second links to the first.
 # The folder goes under the site at "path", and this script writes a previews.json listing it with "label", so the
 # previews pages can list it. Its own pages are not changed.
-GALLERY_SITES = {"QMKit": {"script": "tools/build_gallery.sh", "path": "demo/", "forward": "demos/",
-                          "label": "Demo gallery"}}
+# None at the moment: QMKit, the one there was, is public now and publishes its own site at /QMKit/.
+GALLERY_SITES = {}
 # Sites the workflow fetches and builds itself (folder under CENTRAL_EXTRA_DIR: site name); cached the same way.
 EXTRA_SITES = {"pencilmaps": "PencilMaps"}
 NAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,100}$")
