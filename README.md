@@ -10,7 +10,8 @@ GitHub Pages user site, served at https://tonyxtyan.github.io/.
 | `/PencilMaps/` | PencilMaps app page and manual, built here by `pages.yml` from the PencilMaps repo's `site/` and `manual/` |
 | `/PencilMaps/support/` | App Store support URL |
 | `/PencilMaps/privacy/` | App Store privacy policy URL |
-| `/HeLab/` | Published from the HeLab repo's `gh-pages` branch |
+| `/HeLabCore/` | HeLab's manual, published from the public HeLabCore repo |
+| `/HeLab/` | Old address: `404.html` forwards it to `/HeLabCore/` (the HeLab repo is private now) |
 | `/SRKit/` | SRKit's landing page and documentation, published from the SRKit repo (GitHub Pages, Actions) |
 | `/demo_SRKit_Navigator/` | The Relativistic Navigator, published from that repo |
 | `/SpaceCockpit/` | Vector flight playground, built from the private SpaceCockpit repo’s `claude/dev` branch |
