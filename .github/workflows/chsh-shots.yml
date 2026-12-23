@@ -1,0 +1,49 @@
+# Throwaway: pictures of the CHSH Game for the front page, from a private copy of the game
+# that runs only inside this job, with made-up teams. Runs on a push to this branch only.
+name: CHSH Game pictures
+on:
+  push:
+    branches: [claude/chsh-shots]
+permissions:
+  contents: read
+concurrency:
+  group: chsh-shots
+  cancel-in-progress: true
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: job
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: TonyXTYan/CHSH-Game
+          ref: 8cc3cb0cb50c9f23d171a560dac47d30673bcc32
+          path: chsh
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install the game and its test tools
+        working-directory: chsh
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-dev.txt -r load_test/load_test_requirements.txt
+          playwright install --with-deps chromium
+      - name: Play and take pictures
+        working-directory: chsh
+        env:
+          CI: '1'
+        run: |
+          cp ../job/test_shots.py tests/browser/test_shots.py
+          mkdir -p ../shots
+          python -m pytest tests/browser/test_shots.py -x -q -p no:cacheprovider
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chsh-shots
+          path: shots/
+          retention-days: 3
