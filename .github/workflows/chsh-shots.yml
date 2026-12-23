@@ -41,6 +41,18 @@ jobs:
           cp ../job/test_shots.py tests/browser/test_shots.py
           mkdir -p ../shots
           python -m pytest tests/browser/test_shots.py -x -q -p no:cacheprovider
+      - name: Print the pictures into the log, base64, so they can be read back without the artifact store
+        if: always()
+        run: |
+          python - <<'PY'
+          import base64, glob, gzip, os
+          for f in sorted(glob.glob('shots/*.png')):
+              data = base64.b64encode(gzip.compress(open(f, 'rb').read())).decode()
+              name = os.path.basename(f)
+              for i in range(0, len(data), 900):
+                  print(f'SHOT {name} {data[i:i + 900]}')
+              print(f'SHOTEND {name} {len(data)}')
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
