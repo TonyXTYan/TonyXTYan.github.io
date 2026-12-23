@@ -77,10 +77,42 @@ Repository secrets, by role:
 paths work case-insensitively. Add a project to its `sites` list when it gets a site, but only paths that are
 already public: the list is in a public file, so sites kept unlisted stay out of it.
 
-The home page is deliberately old-school: hand-written HTML with no CSS, scripts or fonts. To add a project,
-copy one `<dt>`/`<dd>` pair in `index.html`, and update the "Last modified" line.
+The home page is deliberately old-school: hand-written HTML with no CSS or fonts, and one short script at the
+end that plays the clips while they are on screen. To add a project, copy one `<dt>`/`<dd>` pair in `index.html`,
+and update the "Last modified" line.
 
 Plain static HTML; `.nojekyll` turns off Jekyll so a future `/.well-known/` folder (universal links) is served as-is.
+
+## Pictures and clips
+
+The front page's pictures and clips are not on `main`. They live on the branch `assets-only`, which has its own
+root (no history shared with `main`, so it can't be merged by accident) and holds nothing but `assets/figures/`
+and a README. `main` pins one commit of that branch in `assets-only.lock`. The `pages` job checks out exactly that
+commit and copies its `assets/` folder into the site, at the same addresses (`assets/figures/chsh.svg` is
+https://tonyxtyan.github.io/assets/figures/chsh.svg), then fails if any page of this repository names a file under
+`assets/` that isn't there. A push to `assets-only` starts no build and changes nothing live until `main`'s lock
+points at it, so the page and its pictures always change together. `tools/site_assets.py` does the placing and
+the check.
+
+To add or replace a picture:
+
+    git fetch origin assets-only
+    git worktree add ../io-assets assets-only            # once; later just git -C ../io-assets pull
+    cp new-picture.jpg ../io-assets/assets/figures/
+    git -C ../io-assets add assets/figures/new-picture.jpg
+    git -C ../io-assets commit -m "New picture for the front page"
+    git -C ../io-assets push origin assets-only
+    git -C ../io-assets rev-parse HEAD > assets-only.lock
+    # edit index.html, then commit it together with assets-only.lock and push to main
+
+Only add commits to `assets-only`; never force-push or rewrite it, because `main`'s older pins must stay
+reachable. To preview the page locally with its pictures, put a copy in place (ignored by `.gitignore`):
+
+    git fetch origin assets-only
+    git archive "$(cat assets-only.lock)" assets/figures | tar -x
+
+`python3 -m pytest tests` checks that the pinned commit has every file the pages name (it skips that check when
+the commit isn't fetched).
 
 ## Commit heat map
 

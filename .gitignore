@@ -1,2 +1,6 @@
 .DS_Store
 __pycache__/
+
+# The pictures and clips come from the branch assets-only (README.md, "Pictures and clips"); a local copy for
+# previewing the page goes here and is never committed to main.
+/assets/figures/

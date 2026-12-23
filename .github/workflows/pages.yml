@@ -153,8 +153,28 @@ jobs:
       - name: Copy the site
         run: |
           mkdir ../_site
-          tar --exclude=./.git -cf - . | tar -xf - -C ../_site
+          tar --exclude=./.git --exclude=./assets-only.lock -cf - . | tar -xf - -C ../_site
           mv ../_site _site
+      # The front page's pictures and clips live on the branch assets-only (its own root, no history shared with
+      # main), so that main stays small. main pins one commit of it in assets-only.lock, so a push to assets-only
+      # changes nothing until main points at it. Only plain files come from there: nothing in it runs, and these
+      # steps have no secret.
+      - name: Read the pinned assets-only commit
+        id: assets
+        run: |
+          commit=$(python3 -I tools/site_assets.py lock)
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - name: Check out the pictures and clips
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.assets.outputs.commit }}
+          path: .assets-only
+          persist-credentials: false
+          sparse-checkout: assets
+      - name: Put the pictures and clips in place
+        run: |
+          python3 -I tools/site_assets.py place .assets-only _site
+          python3 -I tools/site_assets.py check . _site
       - name: Restore the stored private builds
         uses: actions/cache/restore@v4
         with:
