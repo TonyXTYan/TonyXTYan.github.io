@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physics in Lean | Tony XT Yan</title>
+<meta name="description" content="Four Lean 4 libraries with machine-checked proofs in quantum mechanics, quantum optics, cold atoms and relativity: what each one proves, what it does not, and how to use them.">
+</head>
+<body bgcolor="#ffffff" text="#000000" link="#0000ee" vlink="#551a8b" alink="#ff0000">
+
+<p><a href="/">Tony XT Yan</a></p>
+
+<h1>Physics in Lean</h1>
+
+<p>Four libraries of physics proofs that a computer has checked, line by line, in
+<a href="https://lean-lang.org/">Lean 4</a>. Each one says what it proves, and names every step that is still
+an assumption.</p>
+
+<p><svg role="img" aria-label="How the libraries build on one another. Mathlib is under the Physlib fork, which is under all four libraries. Cold atoms also uses quantum mechanics, and quantum optics also uses TauCeti." style="max-width:100%;height:auto" xmlns="http://www.w3.org/2000/svg" width="640" height="236" viewBox="0 0 640 236" font-family="Times New Roman, Times, serif" font-size="16" xmlns:c2pa="http://c2pa.org/manifest">
+<title>How the libraries build on one another</title>
+<rect width="640" height="236" fill="#fff"/>
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#444"/></marker></defs>
+<g stroke="#444" fill="none" marker-end="url(#a)">
+<path d="M320 196V167"/>
+<path d="M250 140L130 103"/>
+<path d="M320 132V103"/>
+<path d="M390 140L510 103"/>
+<path d="M85 68V39"/>
+<path d="M565 132V103"/>
+</g>
+<g stroke="#000">
+<rect x="250" y="196" width="140" height="34" fill="#fff"/>
+<rect x="250" y="132" width="140" height="34" fill="#fff"/>
+<rect x="10" y="68" width="150" height="34" fill="#e8eefc"/>
+<rect x="250" y="68" width="140" height="34" fill="#e8eefc"/>
+<rect x="480" y="68" width="150" height="34" fill="#e8eefc"/>
+<rect x="10" y="4" width="150" height="34" fill="#e8eefc"/>
+<rect x="480" y="132" width="150" height="34" fill="#fff"/>
+</g>
+<g text-anchor="middle">
+<text x="320" y="218">Mathlib</text>
+<text x="320" y="154">Physlib (fork)</text>
+<text x="85" y="90">Quantum mechanics</text>
+<text x="320" y="90">Relativity</text>
+<text x="555" y="90">Quantum optics</text>
+<text x="85" y="26">Cold atoms</text>
+<text x="555" y="154">TauCeti (fork)</text>
+</g>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo5ZWM5NDhhOS04ZDg5LTQ3ODctOTBkNy03YTJiODM4YjczN2IAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaJQSIBlNVzVoazcPWrUOFmsAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo1YzJmN2I5ZS1hNjlhLTQwOTUtYjI3ZC0zMTlkNmU0ZGJlNjdscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoR9wP/vXzUtsZ2terVmDGQgAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggp+7uKs8sigslcbrxLFnbxee+yhqM5u1gu91ZYSyGVKmkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaA90BFouRf/vW95JeP+0N/QAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIJkUf+T/glsTao0+riRYxCn9MdWJhctH8egckrO5sTb3ZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GQWmZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjllYzk0OGE5LThkODktNDc4Ny05MGQ3LTdhMmI4MzhiNzM3Yi9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmYxZDMxNWExLWNlYTktNDZhOS1hZjgwLTI2YWU5YjY0MWZjYnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCCn7u4qzyyKCyVxuvEsWdvF577KGozm7WC73VlhLIZUqaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggNo2I9isJQKt8vQVmet7n0ljG0SqkXz9cu9+LLL//dk6iY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFgg3/LwpjAvh1N5CgkYpiC6hkkrCGZ8Qw7QxDtieyQTvmR0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQO/HpfMuhEO8PxRHGn6B5J8/ZLYEMuUUn+H6PiSFRUayVywTMLMJoXas/RviRup9sCeW1C6MYDptzRYnGkYPU/E=</c2pa:manifest></metadata></svg></p>
+
+<hr>
+
+<h2>The libraries</h2>
+
+<dl>
+<dt><a href="https://github.com/TonyXTYan/physlib_QuantumMechanics"><b>Quantum mechanics</b></a></dt>
+<dd>Time evolution, wells and barriers, the harmonic oscillator, spin, angular momentum, Bragg pulses and Bell
+tests.<br>
+<b>For example:</b> &Delta;x&thinsp;&Delta;p &ge; &#8463;/2, with equality only for Gaussians; the CHSH value 2&radic;2 is the most that
+quantum mechanics allows, and it is reached.<br>
+<b>Not covered:</b> time evolution as an operator for an unbounded Hamiltonian such as p&sup2;/2m + V.<br>
+[<a href="https://github.com/TonyXTYan/physlib_QuantumMechanics">code and all results</a>]<br><br>
+</dd>
+
+<dt><a href="https://github.com/TonyXTYan/physlib_QuantumOptics"><b>Quantum optics</b></a></dt>
+<dd>Mode overlap, beam splitters with loss and dispersion, two-photon interference, squeezed light, frequency
+combs and radiated fields.<br>
+<b>For example:</b> the visibility of the Hong&ndash;Ou&ndash;Mandel dip is the squared overlap of the two photons; an f&ndash;2f
+interferometer beats at the carrier-envelope offset frequency.<br>
+<b>Not covered:</b> a continuum of modes in the two-photon results, which are for finitely many; Maxwell's
+equations with real interfaces.<br>
+[<a href="https://github.com/TonyXTYan/physlib_QuantumOptics">code and all results</a>]<br><br>
+</dd>
+
+<dt><a href="https://github.com/TonyXTYan/physlib_ColdAtoms"><b>Cold atoms</b></a></dt>
+<dd>Trap levels, the ideal Bose gas, condensates, collisions of two atoms, time of flight and simulation
+methods.<br>
+<b>For example:</b> the condensed fraction of an ideal gas in a trap tends to 1 &minus; (T/T<sub>c</sub>)&sup3;, from the
+sum over levels; two atoms have the coupling 4&pi;&#8463;&sup2;a/m.<br>
+<b>Not covered:</b> that a gas of many atoms may be described by that coupling. It stays an assumption.<br>
+[<a href="https://github.com/TonyXTYan/physlib_ColdAtoms">code and all results</a>]<br><br>
+</dd>
+
+<dt><a href="https://github.com/TonyXTYan/physlib_Relativity"><b>Relativity</b></a></dt>
+<dd>Boosts, aberration and accelerated observers, and light and orbits around a Schwarzschild black hole.<br>
+<b>For example:</b> boosts along different axes do not commute; circular orbits of a mass are stable
+only outside r = 6GM/c&sup2;.<br>
+<b>Not covered:</b> the Wigner angle itself; light rays that fall into the black hole.<br>
+[<a href="https://github.com/TonyXTYan/physlib_Relativity">code and all results</a>]<br>
+Proofs about the algorithms of <a href="https://github.com/TonyXTYan/SRKit/tree/claude/dev/lean">SR Kit</a> and
+<a href="https://github.com/TonyXTYan/GRKit/tree/claude/dev/lean">GRKit</a> live with their code.
+</dd>
+</dl>
+
+<hr>
+
+<h2>What "proved" means here</h2>
+
+<p>Lean checks that each conclusion follows from its hypotheses, down to the axioms of mathematics. A script in
+each library goes through every declaration and fails if one is unfinished or adds an axiom of its own; it runs
+on every change. Lean does not check that the hypotheses describe the laboratory. That is why every result
+lists its own.</p>
+
+<h2>Use them</h2>
+
+<p>All four share Lean v4.36.0, one Mathlib and one Physlib commit, so a project can use any of them together. Set
+<code>lean-toolchain</code> to <code>leanprover/lean4:v4.36.0</code>, and add to <code>lakefile.toml</code>, for example:</p>
+
+<pre>
+[[require]]
+name = "PhyslibColdAtoms"
+git = "https://github.com/TonyXTYan/physlib_ColdAtoms"
+rev = "main"
+</pre>
+
+<table border="1" cellpadding="4" cellspacing="0">
+<tr><th align="left">Repository</th><th align="left">Name to require</th></tr>
+<tr><td>physlib_QuantumMechanics</td><td><code>PhyslibQuantumMechanics</code></td></tr>
+<tr><td>physlib_QuantumOptics</td><td><code>PhyslibQuantumOptics</code></td></tr>
+<tr><td>physlib_ColdAtoms</td><td><code>PhyslibColdAtoms</code></td></tr>
+<tr><td>physlib_Relativity</td><td><code>PhysLib_Relativity</code></td></tr>
+</table>
+
+<p>Then run <code>lake update</code> and <code>lake exe cache get</code>, and import the same name, except
+<code>PhysLibRelativity</code> for the last one.</p>
+
+<h2>What they build on</h2>
+
+<p><a href="https://github.com/leanprover-community/mathlib4">Mathlib</a>, the library of mathematics;
+<a href="https://github.com/leanprover-community/physlib">Physlib</a>, the community's library of physics, through
+<a href="https://github.com/TonyXTYan/physlib">a fork</a>; and, for quantum optics,
+<a href="https://github.com/TonyXTYan/TauCeti">a fork of TauCeti</a>. The four libraries are under the Apache
+2.0 licence.</p>
+
+<hr>
+
+<address>
+Last modified 25 December 2026.
+</address>
+
+</body>
+</html>
