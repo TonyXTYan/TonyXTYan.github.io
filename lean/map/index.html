@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Theorem map | Physics in Lean</title>
+<meta name="description" content="A map of every theorem in four Lean 4 physics libraries: what each one says, what its proof uses, and what uses it, read from the compiled proofs.">
+<style>
+/* The look of /lean/: the browser's own serif, black on white, blue links. */
+:root { color-scheme: light; --below: #1d4ed8; --above: #c2410c; --line: #bbb; --soft: #555; }
+* { box-sizing: border-box; }
+body { background: #fff; color: #000; overflow-wrap: break-word; }
+a { color: #0000ee; } a:visited { color: #551a8b; }
+:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
+code, pre { font-size: 13px; }
+pre { overflow-x: auto; background: #f6f7f9; padding: 8px; }
+.text { max-width: 46em; }
+.formal { max-width: 75em; }
+.soft { color: var(--soft); }
+.below { color: var(--below); } .above { color: var(--above); }
+
+#find { max-width: 46em; position: relative; }
+#find input { font: inherit; font-size: 16px; width: 100%; height: 44px; padding: 0 8px; border: 1px solid #000; border-radius: 0; background: #fff; }
+#hits { list-style: none; margin: 0; padding: 0; position: absolute; z-index: 3; left: 0; right: 0; background: #fff; border: 1px solid #000; border-top: 0; max-height: 60vh; overflow-y: auto; }
+#hits li { padding: 6px 8px; cursor: pointer; border-top: 1px solid #ddd; }
+#hits li[aria-selected=true], #hits li:hover { background: #e8eefc; }
+#hits .soft { display: block; font-size: 14px; }
+
+#examples a { display: inline-block; padding: 4px 0; margin-right: 1.2em; }
+#key { display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: 14px; }
+#key svg { vertical-align: -2px; }
+
+#map { position: relative; margin: 10px 0 0; }
+#map canvas { display: block; width: 100%; cursor: pointer; touch-action: pan-y; }
+#labels a { position: absolute; left: 0; line-height: 1.1; font-size: 15px; padding: 5px 0; }
+#labels a.lib { font-weight: bold; font-size: 17px; }
+#labels a[aria-current] { color: #000; font-weight: bold; }
+#labels .n { color: var(--soft); font-size: 13px; font-weight: normal; }
+#tip { position: absolute; z-index: 2; max-width: 300px; background: #fff; border: 1px solid #000; padding: 4px 6px; font-size: 14px; pointer-events: none; }
+#bar { position: sticky; bottom: 0; z-index: 1; background: #fff; border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 6px 0; min-height: 3.4em; }
+#bar a { display: inline-block; padding: 3px 14px 3px 0; }
+
+#detail { scroll-margin-top: 8px; }
+#detail h2 { margin-bottom: 4px; }
+.crumb { margin: 0 0 8px; }
+.arcs { position: relative; margin: 10px 0; padding-left: var(--gutter); max-width: 60em; }
+.arcs > svg { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.arcs path { fill: none; stroke: #9aa5bd; stroke-width: 1; }
+.arcs path.below { stroke: var(--below); stroke-width: 2; } .arcs path.above { stroke: var(--above); stroke-width: 2; }
+.arcs.on path:not(.below):not(.above) { stroke: #eceef2; }
+.row { padding: 5px 4px 5px 8px; border-left: 3px solid transparent; }
+.row.here { border-color: #000; background: #f3f4f7; }
+.row.below { border-color: var(--below); color: inherit; } .row.above { border-color: var(--above); color: inherit; }
+.row a { display: inline-block; padding: 2px 0; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 32px; }
+.side { border-top: 4px solid currentColor; padding-top: 4px; }
+.side > * { color: #000; } .side h3 { margin: 4px 0; }
+.side h4 { margin: 12px 0 2px; font-size: 16px; }
+.side ul, .plain { list-style: none; margin: 0; padding: 0; }
+.side li { padding: 4px 0; border-top: 1px solid #e3e3e3; }
+.side li a, .plain a { display: inline-block; padding: 2px 0; }
+button { font: inherit; background: #fff; border: 1px solid #000; min-height: 44px; padding: 4px 12px; cursor: pointer; }
+button:hover { background: #e8eefc; }
+summary { cursor: pointer; padding: 8px 0; }
+.wide { overflow-x: auto; }
+.wide td, .wide th { padding: 4px 14px 4px 0; text-align: left; vertical-align: top; border-top: 1px solid #ddd; }
+.wide .num { text-align: right; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+[hidden] { display: none !important; }
+@media (max-width: 700px) { .two { grid-template-columns: minmax(0, 1fr); gap: 20px; } #examples a { display: block; padding: 7px 0; } }
+</style>
+</head>
+<body>
+
+<p><a href="/">Tony XT Yan</a> &gt; <a href="/lean/">Physics in Lean</a></p>
+
+<h1>Theorem map</h1>
+
+<p class="text">Every dot is a theorem or a definition from <a href="/lean/">four libraries of physics proofs</a> that a
+computer has checked. Dots at the left edge use none of the others. Each step to the right builds on the step before.
+<b>Pick a dot</b> to see <b class="below">what it rests on</b> and <b class="above">what rests on it</b>.</p>
+
+<div id="find">
+<label for="q">Find a result, by words or by its Lean name</label>
+<input id="q" type="search" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" placeholder="for example: critical temperature">
+<ul id="hits" role="listbox" aria-label="Results found" hidden></ul>
+</div>
+
+<p id="examples" hidden>Or start from one of these:<br></p>
+
+<div id="key" class="soft" aria-hidden="true"></div>
+
+<div id="map">
+<canvas id="dots" tabindex="0" role="application" aria-label="Map of all results. Arrow keys move from dot to dot, Enter picks one, Escape clears. The search box and the lists below reach the same results."></canvas>
+<div id="labels"></div>
+<div id="tip" hidden></div>
+</div>
+<div id="bar"><span id="now" aria-live="polite">Loading the map&hellip;</span></div>
+
+<noscript><p>The map needs JavaScript. Without it, each library lists all its results on its own site:
+<a href="https://tonyxtyan.github.io/physlib_ColdAtoms/">cold atoms</a>,
+<a href="https://tonyxtyan.github.io/physlib_QuantumMechanics/">quantum mechanics</a>,
+<a href="https://tonyxtyan.github.io/physlib_QuantumOptics/">quantum optics</a>,
+<a href="https://tonyxtyan.github.io/physlib_Relativity/">relativity</a>.</p></noscript>
+
+<section id="detail" tabindex="-1" aria-label="Details"></section>
+
+<hr>
+
+<h2>What a link means</h2>
+
+<div class="text">
+<p>A link from one result to another means that the second appears in what Lean checked for the first: in its
+statement, in a definition, or in its proof. The links are read from the compiled proofs, not from the text. So some
+were never typed by anyone: Lean's own search, such as <code>simp</code>, found the step. A helper that has no page of
+its own is passed through, so its uses count for the result that needed it.</p>
+
+<p>Not every link is here. Lean can replace a name by its definition and leave no trace of it: when this was checked, on
+25 December 2026, about 3 in every 1,000 results named in the source were missing for this reason. A proof that uses
+few results may still lean on <a href="https://github.com/leanprover-community/mathlib4">Mathlib</a>, the library of
+mathematics, which is not on the map.</p>
+
+<p>A link does not say that one piece of physics follows from the other, and many links are only algebra. What Lean
+checks, and what it leaves to you, is on <a href="/lean/">Physics in Lean</a>.</p>
+</div>
+
+<h2>Made from</h2>
+
+<p class="text">The map shows the libraries as they were at these commits. They keep growing, so the newest results may not be here
+yet, and a documentation page may have moved on.</p>
+
+<div class="wide"><table id="sources"></table></div>
+
+<script src="map.js"></script>
+</body>
+</html>

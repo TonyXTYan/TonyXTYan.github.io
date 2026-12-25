@@ -19,6 +19,8 @@ GitHub Pages user site, served at https://tonyxtyan.github.io/.
 | `/demo_GRKit_first_person/` | GRKit first-person demo with single and binary black holes, built from `claude/dev` |
 | `/AIP26_DIST/` | Copied here by `pages.yml` from that repo's default branch as it is (below) |
 | `/QMKit/demo/` | QMKit's labs (once called demos, so the addresses still say `demo`), a grid and a page for each; `/QMKit/demos/` only forwards old links to it; published from the QMKit repo (GitHub Pages, Actions) |
+| `/lean/` | Physics in Lean: the four physlib libraries, written by hand in `lean/index.html` |
+| `/lean/map/` | Theorem map: every result of the four libraries and what its proof uses (below) |
 | `/previews/` | Index of preview builds, written at each deploy (below) |
 | `/Apple-Silicon-Pareto-Frontier/` | Apple Silicon work per joule, published from that repo |
 | `/TeXCast/` | TeXCast examples (demo, sample talk, sample article), published from the TeXCast repo (GitHub Pages, Actions) |
@@ -113,6 +115,23 @@ reachable. To preview the page locally with its pictures, put a copy in place (i
 
 `python3 -m pytest tests` checks that the pinned commit has every file the pages name (it skips that check when
 the commit isn't fetched).
+
+## Theorem map
+
+`/lean/map/` is `lean/map/index.html` and `map.js`, by hand, and `data.json`, which is generated: the names, kinds and
+summaries from each library's `docs/`, and the links that Lean reports from the compiled proofs. The page shows the
+commits that it was made from. It reads the full statement of a result from that commit on GitHub when a reader opens
+it, so the statements are not stored here. To refresh it after the libraries change:
+
+1. Check out the four libraries in one folder, with `lake exe cache get` and `lake build` in each.
+2. Run `make_theorem_map.py` on them. It is on the branch
+   [`data/theorem-map`](https://github.com/TonyXTYan/physlib_ColdAtoms/tree/data/theorem-map) of physlib_ColdAtoms,
+   with the Lean script that does the reading, the last links, and a README on what a link means.
+3. `python3 -I tools/lean_map.py LIBRARIES LINKS lean/map/data.json`, with the folder of the libraries and that of the
+   links.
+
+The libraries, the titles of their folders and the examples above the map are in `tools/lean_map.json`. The script
+fails if a checkout isn't at the commit of its links, or if a count or a name doesn't match.
 
 ## Commit heat map
 

@@ -1,0 +1,25 @@
+{
+  "libraries": [
+    {"repo": "physlib_ColdAtoms", "root": "PhyslibColdAtoms", "title": "Cold atoms"},
+    {"repo": "physlib_QuantumMechanics", "root": "PhyslibQuantumMechanics", "title": "Quantum mechanics"},
+    {"repo": "physlib_QuantumOptics", "root": "PhyslibQuantumOptics", "title": "Quantum optics"},
+    {"repo": "physlib_Relativity", "root": "PhysLibRelativity", "title": "Relativity"}
+  ],
+  "physlib": {"repo": "https://github.com/TonyXTYan/physlib"},
+  "areas": {
+    "GR": "General relativity",
+    "SR": "Special relativity",
+    "QuantumInfo": "Quantum information",
+    "OneDimension": "One dimension",
+    "ThreeDimensions": "Three dimensions"
+  },
+  "examples": [
+    ["PhyslibColdAtoms.HarmonicTrap.tendsto_condensedFraction", "Condensed fraction 1 − (T/Tc)³ in a trap"],
+    ["PhyslibColdAtoms.DiluteGas.dilute_gas_energy", "Energy of a dilute Bose gas"],
+    ["PhyslibColdAtoms.DiluteGas.tendsto_condensate_fraction", "Condensation of a dilute gas in a trap"],
+    ["PhyslibQuantumMechanics.CHSH.bell_chsh", "CHSH reaches 2√2"],
+    ["PhyslibQuantumOptics.hom_visibility", "Visibility of the Hong–Ou–Mandel dip"],
+    ["PhyslibQuantumOptics.f2f_beat", "The f–2f beat"],
+    ["PhysLibRelativity.SR.boost_mul_boost_ne_comm", "Boosts along different axes do not commute"]
+  ]
+}
