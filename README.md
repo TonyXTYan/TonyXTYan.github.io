@@ -18,7 +18,7 @@ GitHub Pages user site, served at https://tonyxtyan.github.io/.
 | `/demo_SRKit_first_person/` | SRKit first-person demo, built here by `pages.yml` from that repo's `claude/dev` (below) |
 | `/demo_GRKit_first_person/` | GRKit first-person demo with single and binary black holes, built from `claude/dev` |
 | `/AIP26_DIST/` | Copied here by `pages.yml` from that repo's default branch as it is (below) |
-| `/QMKit/demo/` | QMKit's demos, a grid and a page for each; `/QMKit/demos/` only forwards old links to it; published from the QMKit repo (GitHub Pages, Actions) |
+| `/QMKit/demo/` | QMKit's labs (once called demos, so the addresses still say `demo`), a grid and a page for each; `/QMKit/demos/` only forwards old links to it; published from the QMKit repo (GitHub Pages, Actions) |
 | `/previews/` | Index of preview builds, written at each deploy (below) |
 | `/Apple-Silicon-Pareto-Frontier/` | Apple Silicon work per joule, published from that repo |
 | `/TeXCast/` | TeXCast examples (demo, sample talk, sample article), published from the TeXCast repo (GitHub Pages, Actions) |
