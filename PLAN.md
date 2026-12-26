@@ -2,6 +2,8 @@
 
 Status: Tony authorized Stage 0 baseline preparation on isolated branches. No live-site switch or irreversible reconciliation is authorized by this status.
 
+**Implementation order (27 December):** Start isolated, source-reviewable integration branches in SRKit and GRKit, rather than QMKit, using the tested V28 shared interface as the reference. Keep the native simulation, documentation and proof baselines intact; identify exactly which labs are migrated and test original routes as well as the pilot routes. Next verify each kit's optional custom introduction (GRKit's existing animated/interactive intro and a deliberately compact/static SRKit example), including responsive layout and reduced-motion lifecycle. Pause for Tony's review before adopting the interface in the other kits. This does not authorize merging a development branch into main or changing any production deployment.
+
 It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all of it is to be built together, in the stages of [BUILD.md](BUILD.md). A session that knows nothing else can
 build from these files:
 
