@@ -51,7 +51,7 @@ go on working. After that the contract only grows.
 | Controls | `define.js`, `controls.js`, `panel.js`, units and conventions, how a lab rearranges its settings | 2, 16, 21 |
 | Address | `given.js`, `advanced.js`, `saving.js`, `embed.js`, the slide component | 12, 17, 20 |
 | Colour | `style.js`, `colour.js`, `maps.js`, the physics themes, high contrast | 13, 14 |
-| Drawing | `mount.js`, `pictures.js`, `run.js`, `draw.js`, the last step for HDR, the quality of a slow computer | 5, 14, 15 |
+| Drawing | `mount.js`, `pictures.js`, `run.js`, `draw.js`, the last step for HDR, the graphics setting and its benchmark | 5, 14, 15, 22 |
 | Documentation | the builder for documentation and explanation pages, LaTeX | 6, 10, 20 |
 | Tests | the browser test, the test of the controls, the test of the work per frame, comparison with stage 0 | 18 |
 
@@ -75,7 +75,7 @@ One session for each, in parallel. Together they need nearly everything that is 
 Each gets every field of the contract, its explanation page and its related labs, and loses what the page now does for it.
 
 **Test:** by tests and by a review session that built none of it: each lab in dark, light and high contrast, at 390, 820 and 1,440 pixels wide, with every control moved, by keyboard alone, with the panel hidden, in full screen, with reduced motion,
-through a shared link and back, in natural units and in SI, offline, and against its limit of work per frame. The readings are those of stage 0.
+through a shared link and back, in natural units and in SI, offline, on every graphics level, and against its limit of work per frame. The readings are those of stage 0.
 **If the contract has to change,** it changes now. After this stage it is frozen.
 **Undo:** the lab's files go back to stage 0. The shared code runs labs without the new fields.
 
@@ -122,7 +122,7 @@ Some labs take code from another lab's file, `bowling` from `tunnelling` for exa
 | Try | On | Look at |
 | --- | --- | --- |
 | QMKit `tunnelling` | the oldest computer | It moves, however coarse, and the sliders answer |
-| QMKit `quantum-fluid` | the fastest laptop | Smooth and sharp |
+| QMKit `quantum-fluid` | the fastest laptop | Smooth and sharp on automatic. Run the benchmark once |
 | QMKit `laser` | a phone and a tablet with HDR | In full screen, parts drag with a finger, and the panel comes back. The beam is brighter than the white of the page |
 | QMKit `hydrogen` | a phone | The cloud turns under a finger and is sharp when it stands |
 | GRKit `merger` | the oldest computer and a phone | It says that it is too much for the first, and gets sharp on the second |
@@ -146,12 +146,11 @@ Some labs take code from another lab's file, `bowling` from `tunnelling` for exa
 So that the run needn't stop. Each has what is done if nobody says otherwise.
 
 1. **Areas, levels and related labs:** the proposed table is taken as it is, with Tony's corrections.
-2. **Which labs may say that a computer is too weak?** `merger` and `trip` in GRKit and `quantum-fluid` in QMKit. All others have to run, at a lower quality if need be.
-3. **Units where a lab has no scale of its own:** natural units only. SI is offered where the lab has a mass and a length.
-4. **Labs inside other pages:** they stay dark unless the page says otherwise.
-5. **The list of the other kits:** pinned with the shared code, so that a front page needs nothing from another site.
-6. **The Lean libraries' documentation:** the shared design is made to fit it, and it moves over after the switch.
-7. **A preview at an address that nobody links to:** yes, for the test on devices.
-8. **GRKit publishes from `main` only, once `claude/dev` is merged:** yes.
+2. **Units where a lab has no scale of its own:** natural units only. SI is offered where the lab has a mass and a length.
+3. **Labs inside other pages:** they stay dark unless the page says otherwise.
+4. **The list of the other kits:** pinned with the shared code, so that a front page needs nothing from another site.
+5. **The Lean libraries' documentation:** the shared design is made to fit it, and it moves over after the switch.
+6. **A preview at an address that nobody links to:** yes, for the test on devices.
+7. **GRKit publishes from `main` only, once `claude/dev` is merged:** yes.
 
 Drafted by Claude Duet for Tony

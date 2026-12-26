@@ -34,8 +34,8 @@ It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all
 ## 5. Speed
 
 - Oldest computer to support: a fourth-generation Intel processor with no graphics card. 15 frames a second at low quality is enough there.
-- Every simple lab should run on it. A lab with a very heavy simulation may say instead that the computer is too weak.
-- On a slow computer the quality goes down by itself, and a small note says so.
+- Every lab runs on it, but for three that may say that the computer is too weak: `merger` and `trip` in GRKit, and `quantum-fluid` in QMKit.
+- On a slow computer the quality goes down by itself, and a small note says so (22).
 - Modern laptops, phones and tablets: 120 frames a second at the screen's full resolution, where the screen can show that many, unless
   the simulation is very heavy.
 - To be tested on real devices: Apple silicon laptops, a phone and tablets.
@@ -49,13 +49,15 @@ It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all
 ## 7. An audit of the labs
 
 - For every lab: whether its controls make sense, and whether anything behaves strangely and needs fixing.
+- Faults in the layout are fixed in the same run as all this. The physics is not touched.
 
 ## 8. Tags for QMKit's labs, and filters for every kit
 
 - There are many labs now, so each gets tags, and visitors can filter by them.
 - The list goes by areas of physics unless a visitor chooses otherwise.
 - Tags may overlap. One lab can be educational, a game, a sandbox, research, a utility and WebXR in any combination.
-- Game and sandbox are two tags. A game is guided, and in a sandbox a visitor does whatever they like.
+- Game and sandbox are two tags. A game has a goal or a score, and in a sandbox a visitor does whatever they like. So `universe`, `eigenstates` and `sculptor`, which
+  are listed among the games today, are sandboxes.
 - A tag for the level of the physics as well.
 - A filter in a page's address picks labs, so that a view can be shared as a link. The setting is the same on every kit's lab pages: `?filter=…`.
 - Course labels belong to one repository each: the filter itself is shared, and every kit holds the course labels of its own labs, if it has any.
@@ -120,6 +122,7 @@ It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all
 ## 14. Accessibility
 
 - Dark or light, contrast and reduced motion follow the visitor's device, and each has a switch that overrides it.
+- Today's phase wheel stays the default, and the safe one comes with the switch.
 - Browsers don't report colour blindness, so the versions made safe for the colour-blind have a switch that starts off.
 - Every control works from the keyboard.
 - What there is today: the sliders are the browser's own, so the arrow keys move them. A lab starts paused, and the thumbnails on the front pages stay
@@ -291,6 +294,34 @@ Proposals for the labs with the most settings:
 | `noether` | 19 | As `symmetry` |
 | `polarisers` | 18 | A press on a filter, the lamp or the detector shows its settings there. Turning a filter stays a drag |
 | `spdc` | 18 | As a bench: pump, crystal and camera each have their settings where they stand |
+
+## 22. One graphics setting for all labs
+
+- One setting holds for all labs of all kits. It stays on automatic while people play, and that is the default. There is also a benchmark that people start themselves.
+- What wins: a level that somebody has chosen, then what automatic has learned about this lab, then what the benchmark found, then a guess from the first frames.
+
+| Level | Pixels | Drawing | Simulation |
+| --- | --- | --- | --- |
+| Lowest | 0.5 to a point | No glow and no smooth edges, half the points | Coarsest grid that still gives the right numbers, steps shared over two frames |
+| Low | 1 | No glow | Coarse grid |
+| Medium | up to 2 | All | The lab's usual grid |
+| High | the screen's own, 3 on many phones | All, HDR | The lab's usual grid, the screen's own rate |
+
+- A level never changes what the physics says. The readings agree on all levels within what the lab states, and the tests check that. A lab that can't be made coarser without
+  changing its numbers keeps its grid and saves on the drawing.
+- **Automatic** watches the time that a frame's work takes and the time between frames, over a second or two.
+  - It goes down one level when frames have been late for a while, and up only after a long time with much to spare. After it has gone down twice from the same level, it stays below
+    it until the lab is opened again. So it settles and doesn't flicker.
+  - It doesn't count a page in the background, the first second, a change of settings or a window being resized.
+  - A steady low rate while the work is short means that the browser holds the rate back, as when a phone saves its battery. The quality then stays.
+  - What it settles on is kept for each lab.
+- **The benchmark** takes some seconds and measures drawing and calculating apart, on a small fixed scene and a small fixed simulation, without and with WebGPU where there is one. It proposes a level that can be
+  overridden. QMKit's page that compares processors is a start for it.
+- The three heavy labs ask the benchmark's result, or measure themselves for a moment, before they say that a computer is too weak. They always offer to try anyway.
+- The setting is kept in the browser's storage. All kits share it, because their sites have the same origin, https://tonyxtyan.github.io/. Kept with it are the browser's version and the
+  name of the graphics card where the browser gives one. If one of them has changed, what was learned is thrown away and the benchmark is offered again.
+- Where storage is blocked, and in a lab inside a page of another site, nothing is kept and nothing fails: automatic starts from its guess each time. The setting is not in the shared link, because it is
+  about the computer and not about the lab.
 
 ## Later
 
