@@ -13,6 +13,7 @@ build from these files:
 - [AUDIT.md](AUDIT.md): what was checked in the labs as they are, and what was found.
 - [GRAPHICS.md](GRAPHICS.md): shared scientific diagram primitives, semantic tokens, export and tests.
 - [CLAIMS.md](CLAIMS.md): links from scientific claims to implementation, documentation, formal proofs and numerical checks.
+- [DOCUMENTATION.md](DOCUMENTATION.md): shared kit documentation navigation and visual style, with a separate proof-reference profile for PhysLib.
 - [handoff/](handoff/QMKit.md): for each kit, the labs that need work inside after the overhaul.
 
 What stands here without a mark is settled. "Leaning" marks what is likely, and "Suggestion" what is proposed and not confirmed by Tony. "To choose then" is for the session that builds.
