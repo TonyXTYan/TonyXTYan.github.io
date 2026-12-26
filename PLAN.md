@@ -164,6 +164,27 @@ It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all
 - Every lab has a line for citing it: a link to its kit's repository, with the commit that the page was built from.
 - That commit says everything about the page, because it also has the pin on the shared code.
 
+## 18. Tests
+
+- Every lab is tested on its own for three things: that its page loads and draws, that its controls do something and break nothing, and how much work a
+  frame takes.
+- What there is today:
+  - QMKit runs its labs and pages in Node on a stand-in for a page. Every control is checked to do something and to hold at its ends, and every choice
+    and preset is drawn. No real browser opens the labs.
+  - SRKit does the same with a stand-in for its pages, and checks every lab against its table of reference numbers.
+  - GRKit also opens its built site in Chromium and WebKit, as wide as a desktop and as a phone, and fails on any error or empty picture.
+  - No kit tests speed.
+- So the browser test starts from GRKit's `labs/tests/browser.mjs`, and the test of the controls from QMKit's `tests/js/sliders.test.mjs`. Both belong in
+  the shared code, so that each kit only hands over its list of labs.
+- Speed: a rented machine has no graphics card and is not equally fast from run to run. So the test doesn't measure frames a second. It measures the time
+  that a lab takes to work out a frame, against a fixed piece of arithmetic timed in the same run, and fails when a lab goes past its limit.
+- Leaning: a lab declares that it is heavy, and only then may it go past the limit for the oldest computer.
+- That leaves out the drawing. A browser slowed down on purpose can show that a page has become much slower than it was, but whether a lab reaches 15
+  or 120 frames a second is measured on real devices.
+- The tests also cover what is new here: every lab has its tags, its related labs lead somewhere, a shared link opens the same settings again,
+  every theme can be told apart by the colour-blind, and the keyboard reaches every control.
+- Runs stay light: a change to one lab tests that lab in browsers, and a change to the shared code tests them all.
+
 ## Later
 
 - A DOI for every release, so that papers have a lasting reference.
