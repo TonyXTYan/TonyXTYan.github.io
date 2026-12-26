@@ -91,7 +91,7 @@ It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all
   - **Particles and forces:** by particle, by force, by electric charge and by generation, for the Standard Model, Feynman diagrams and other
     quantum field theory. They are in QMKit's `demos/parts/diagram-colours.js` and `universe-colours.js`, with the hues in `demos/kit/style.js`.
   - **Atomic lines:** the colours of an atom's own absorption lines. QMKit's `demos/parts/spectra.js` has the lines of nine elements.
-  - **Heat:** a heat map, and the colour of a black body.
+  - **Heat:** a heat map, and the colour of a black body. QMKit's quantum fluid lab has two heat maps, Lipari and Heat.
   - **Stars:** the colours of the stars, or their absorption lines. `spectra.js` has a start for both this and the black body, and GRKit has
     the colour of a black body as redshift changes it.
 - Leaning: a theme for spacetime, from redshift to blueshift. SRKit has one in `labs/parts/doppler.js`.
@@ -141,6 +141,10 @@ It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all
 ## 16. Units and conventions
 
 - A switch for the units, such as SI, atomic and natural units, and one for the conventions. Both are shared by all labs: chosen once, they hold in every lab.
+- The units switch is in plain sight in each lab. Natural units are one of its choices in the labs on quantum mechanics and on relativity.
+- Leaning: it changes the sliders, the readings and the axes on the spot, and never what is being simulated.
+- "Natural" is not one system: ħ = m = 1 for a particle, ħ = c = 1 for fields, c = 1 for special relativity, G = c = 1 for black holes. So the switch
+  says what is set to 1.
 - The kits have the conversions already, and labs use those and no new code:
   - QMKit has `units.convert` and `conventions.convert`, in `docs/units.md`.
   - SRKit has `systems` for units and `conventions` for the signature of the metric, in its crate `srkit-core`.
