@@ -20,7 +20,7 @@ GitHub Pages user site, served at https://tonyxtyan.github.io/.
 | `/AIP26_DIST/` | Copied here by `pages.yml` from that repo's default branch as it is (below) |
 | `/QMKit/demo/` | QMKit's labs (once called demos, so the addresses still say `demo`), a grid and a page for each; `/QMKit/demos/` only forwards old links to it; published from the QMKit repo (GitHub Pages, Actions) |
 | `/lean/` | Physics in Lean: the four physlib libraries, written by hand in `lean/index.html` |
-| `/lean/map/` | Theorem map: every result of the four libraries and what its proof uses (below) |
+| `/lean/map/` | Theorem map with six Lean physics libraries, proof comparisons and upstream dependencies (below) |
 | `/previews/` | Index of preview builds, written at each deploy (below) |
 | `/Apple-Silicon-Pareto-Frontier/` | Apple Silicon work per joule, published from that repo |
 | `/TeXCast/` | TeXCast examples (demo, sample talk, sample article), published from the TeXCast repo (GitHub Pages, Actions) |
@@ -118,20 +118,23 @@ the commit isn't fetched).
 
 ## Theorem map
 
-`/lean/map/` is `lean/map/index.html` and `map.js`, by hand, and `data.json`, which is generated: the names, kinds and
-summaries from each library's `docs/`, and the links that Lean reports from the compiled proofs. The page shows the
-commits that it was made from. It reads the full statement of a result from that commit on GitHub when a reader opens
-it, so the statements are not stored here. To refresh it after the libraries change:
+[The map](https://tonyxtyan.github.io/lean/map/) is a static snapshot of Cold Atoms, Quantum Mechanics, Quantum Optics, Relativity,
+Statistical Mechanics and Electromagnetism. The [repository directory](https://tonyxtyan.github.io/lean/map/#map/foundations)
+shows the upstream revisions, licences and references. The footer lists all six physics revisions.
 
-1. Check out the four libraries in one folder, with `lake exe cache get` and `lake build` in each.
-2. Run `make_theorem_map.py` on them. It is on the branch
-   [`data/theorem-map`](https://github.com/TonyXTYan/physlib_ColdAtoms/tree/data/theorem-map) of physlib_ColdAtoms,
-   with the Lean script that does the reading, the last links, and a README on what a link means.
-3. `python3 -I tools/lean_map.py LIBRARIES LINKS lean/map/data.json`, with the folder of the libraries and that of the
-   links.
+Pages serves `lean/map/` as checked in. The grid, network and proof paths use `data/index.json`, `areas.json`,
+`positions.json`, `groups.json` and `pairs.json` in that directory's `data/` folder. Opening a result loads its
+statement and source record from `data/records/`. The connections diagram loads `data/flow.json`. Tracing a proof or
+expanding a list of users loads the larger `data/foundations.json`. The site keeps saved results in the reader's browser.
 
-The libraries, the titles of their folders and the examples above the map are in `tools/lean_map.json`. The script
-fails if a checkout isn't at the commit of its links, or if a count or a name doesn't match.
+Update the snapshot files together. Positions, edges and records refer to the same ordered declarations.
+Keep the attribution files in `notices/` with the snapshot. The older four-library export `lean/map/data.json`
+is retained for existing readers and bookmark tests. The generator in `tools/lean_map.py` produces only that
+older format. `bookmarks.js` resolves old result, file, subject and library links, including links to retired proofs.
+
+Run `node --test tests/theorem-map.test.cjs` to check the snapshot and bookmarks. To try the site at its public
+path, serve the repository root with `python3 -m http.server --bind 127.0.0.1 8000` and visit
+`http://127.0.0.1:8000/lean/map/`.
 
 ## Commit heat map
 
