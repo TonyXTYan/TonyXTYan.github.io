@@ -43,4 +43,13 @@ It is for the lab pages of SRKit, GRKit and QMKit. "Leaning" marks what is likel
 
 - For every lab: whether its controls make sense, and whether anything behaves strangely and needs fixing.
 
+## 8. Tags and filters for QMKit's labs
+
+- There are many labs now, so each gets tags, and visitors can filter by them.
+- The list goes by areas of physics unless a visitor chooses otherwise.
+- Tags may overlap. One lab can be educational, a game, a sandbox, research, a utility and WebXR in any combination.
+- Game and sandbox are two tags. A game is guided, and in a sandbox a visitor does whatever they like.
+- A tag for the level of the physics as well.
+- A filter in a page's address picks labs, so that a link can show, for example, only those that suit a course.
+
 Drafted by Claude Duet for Tony
