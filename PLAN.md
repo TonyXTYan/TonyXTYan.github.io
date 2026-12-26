@@ -2,7 +2,7 @@
 
 Status: a plan, on hold. Nothing here is built, and building starts when Tony says so.
 
-It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all of it is to be built together. "Leaning" marks what is likely but not settled.
+It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all of it is to be built together, in the stages of [BUILD.md](BUILD.md). "Leaning" marks what is likely but not settled.
 
 ## 1. Shared styles and page code
 
@@ -27,7 +27,7 @@ It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all
 
 ## 4. Little scrolling
 
-- Controls are laid out so that they can be used with as little scrolling as possible.
+- Controls are laid out so that they can be used with as little scrolling as possible: beside the picture on wide screens and under it on phones.
 
 ## 5. Speed
 
@@ -62,13 +62,19 @@ It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all
 ## 9. The page that lists the labs
 
 - A search box.
-- Visitors choose how the labs are shown: as a list, or as thumbnails, with a choice of size.
+- Visitors choose how the labs are shown: as a list, or as thumbnails, with a choice of size. It opens with medium thumbnails, grouped by physics area.
 - Leaning: the page remembers the choice, and the address can set it, as with `filter` and `group`.
 
 ## 10. Documentation in the same design
 
 - The kits' documentation pages share one design, from this branch, as the lab pages do.
-- So do those of the public Lean libraries, `physlib_*`, whose documentation is also to become easier to read for people.
+- Pages are generated, without a writer or an AI for each. What explains a thing stands beside it, in the comments of the code or the proof and in what a lab
+  declares, and a build script makes the pages from that.
+- Where something needs careful guidance, a companion file written by hand can stand beside it, and the generator takes it in. So the shared design
+  has two sources for every page: what is generated, and an optional companion.
+- Leaning: the explanation pages of the labs (6) are made the same way, from the lab's declaration and an optional companion file.
+- Derivations and figures are written once by hand, and formulas in comments have to be LaTeX to come out as formulas.
+- The same goes for the public Lean libraries, `physlib_*`, whose documentation is also to become easier to read for people.
 
 ## 11. A page called Physics Kits
 
@@ -101,8 +107,9 @@ It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all
 - To choose then: which colour stands for an atom with several lines, and what stands in for lines outside the visible.
 - These are apart from the page's style, which is dark or light and more or less contrast. The kits' code and their addresses already call that `theme`,
   so a physics theme needs another name there.
-- Leaning: the page itself stays in greys, as QMKit's is now, so that a hue always means something in the physics.
-- Open: whether all the kits look the same or each has an accent colour of its own.
+- All kits share one design, and each has an accent colour of its own. The accent is for the page, such as the kit's name and what is selected, and never
+  goes into a picture, where a hue means something in the physics. The page is otherwise in greys, as QMKit's is now.
+- To choose then: the three accents. They must be told apart by the colour-blind, and from the reds and blues that stand for redshift and blueshift.
 
 ## 14. Accessibility
 
@@ -122,7 +129,7 @@ It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all
 ## 15. HDR
 
 - On by default where the screen and the browser can show it, with a switch to turn it off.
-- Leaning: the extra brightness is only for what glows, such as a laser or a spectral line, and never for words or controls.
+- The extra brightness is only for what glows, such as a laser or a spectral line, and never for words or controls.
 - What works in a browser today is a WebGPU canvas in the format `rgba16float` with the tone mapping mode `extended`. A WebGL canvas has no way of its
   own that browsers have shipped.
 - No lab draws with WebGPU. They draw with WebGL 2 or a 2D canvas, and the few that use WebGPU only calculate with it. So a last step is needed that
@@ -155,9 +162,10 @@ It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all
   shared page then converts what is shown and what is typed. The physics goes on in the lab's own system.
 - Some choices are more than another factor: where a well starts moves the axis and changes signs, and where the 2π of a Fourier transform stands
   changes the function. The kits translate those too, and a lab that offers such a choice has to draw it.
-- Leaning: a lab shows only the choices that matter to it, and starts in the system that suits its physics, geometric units in GRKit for example.
+- A lab opens in the usual units of its field, geometric units in GRKit for example, and the page remembers what a visitor chooses instead.
+- Leaning: a lab shows only the choices that matter to it.
 - To choose then: what a lab without a scale of its own does in SI. It could need a mass and a length first, as QMKit's `scaled` does, or not offer SI.
-- Leaning: the page remembers both choices, and the link to exactly this (12) has them.
+- Leaning: the link to exactly this (12) has both choices.
 
 ## 17. Cite this
 

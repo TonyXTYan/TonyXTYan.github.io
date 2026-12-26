@@ -4,7 +4,8 @@ What the lab pages of [SRKit](https://github.com/TonyXTYan/SRKit), [GRKit](https
 [QMKit](https://github.com/TonyXTYan/QMKit) are to have in common: their styles, and the page code that builds controls and pages.
 The physics stays in the kits.
 
-**So far there is only a plan here, [PLAN.md](PLAN.md). Building it is on hold.** No kit uses this branch yet.
+**So far there is only a plan here: [PLAN.md](PLAN.md) says what is wanted, and [BUILD.md](BUILD.md) how it gets built. Building it is on hold.** No kit
+uses this branch yet.
 
 This branch has its own root and shares no history with `main`, so it can't be merged into it by accident. A push to it runs only the
 small check below. It starts no build of the site and changes nothing on https://tonyxtyan.github.io/.

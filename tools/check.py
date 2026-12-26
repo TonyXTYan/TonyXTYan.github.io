@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-NEEDED = ["README.md", "PLAN.md", "tools/check.py", ".github/workflows/check.yml"]
+NEEDED = ["README.md", "PLAN.md", "BUILD.md", "tools/check.py", ".github/workflows/check.yml"]
 KINDS = {".md", ".py", ".yml"}  # add .css and .js once there is something to share
 PUBLIC = {"SRKit", "GRKit", "QMKit", "TonyXTYan.github.io", "Better-Timetable-for-AIP-2026", "TeXCast"}  # repositories that may be linked
 PRIVATE = {
