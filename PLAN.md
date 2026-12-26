@@ -138,4 +138,30 @@ It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all
 - Labs on a 2D canvas need a check of their own.
 - The extra copy costs time in every frame. It is to be measured against the targets in 5, and left out where HDR is off.
 
+## 16. Units and conventions
+
+- A switch for the units, such as SI, atomic and natural units, and one for the conventions. Both are shared by all labs: chosen once, they hold in every lab.
+- The kits have the conversions already, and labs use those and no new code:
+  - QMKit has `units.convert` and `conventions.convert`, in `docs/units.md`.
+  - SRKit has `systems` for units and `conventions` for the signature of the metric, in its crate `srkit-core`.
+  - GRKit has `Conventions` in its crate `grkit-metric`, for the three signs that textbooks choose differently, and `docs/measured.md` for units.
+- What stands in the way today: a lab writes a unit into the words beside its slider, so the page can't tell what kind of quantity it is. Most of QMKit's
+  labs count in units of their own, with no size in metres. SRKit measures speed in c, and GRKit lengths in GM/c².
+- So a lab's declaration (2) also says, for every parameter and every reading, what kind of quantity it is and in which system the lab computes. The
+  shared page then converts what is shown and what is typed. The physics goes on in the lab's own system.
+- Some choices are more than another factor: where a well starts moves the axis and changes signs, and where the 2π of a Fourier transform stands
+  changes the function. The kits translate those too, and a lab that offers such a choice has to draw it.
+- Leaning: a lab shows only the choices that matter to it, and starts in the system that suits its physics, geometric units in GRKit for example.
+- To choose then: what a lab without a scale of its own does in SI. It could need a mass and a length first, as QMKit's `scaled` does, or not offer SI.
+- Leaning: the page remembers both choices, and the link to exactly this (12) has them.
+
+## 17. Cite this
+
+- Every lab has a line for citing it: a link to its kit's repository, with the commit that the page was built from.
+- That commit says everything about the page, because it also has the pin on the shared code.
+
+## Later
+
+- A DOI for every release, so that papers have a lasting reference.
+
 Drafted by Claude Duet for Tony
