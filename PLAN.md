@@ -83,4 +83,49 @@ It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all
 - A lab's settings can stand in the address of its page, so that a shared link opens the lab exactly as it was set up.
 - The part of a lab that saves a picture or a film also offers such a link.
 
+## 13. Physics colour themes
+
+- This branch holds a collection of colour themes, each for one kind of physics, and a lab only names the one that it uses.
+- To begin with, from what the kits have already:
+  - **Phase:** a choice of phase maps for wavefunctions. The first is QMKit's wheel, in `demos/kit/colour.js`.
+  - **Particles and forces:** by particle, by force, by electric charge and by generation, for the Standard Model, Feynman diagrams and other
+    quantum field theory. They are in QMKit's `demos/parts/diagram-colours.js` and `universe-colours.js`, with the hues in `demos/kit/style.js`.
+  - **Atomic lines:** the colours of an atom's own absorption lines. QMKit's `demos/parts/spectra.js` has the lines of nine elements.
+  - **Heat:** a heat map, and the colour of a black body.
+  - **Stars:** the colours of the stars, or their absorption lines. `spectra.js` has a start for both this and the black body, and GRKit has
+    the colour of a black body as redshift changes it.
+- Leaning: a theme for spacetime, from redshift to blueshift. SRKit has one in `labs/parts/doppler.js`.
+- Leaning: black-body colour only for what is hot enough to glow, and the heat map for the rest. The heat map is a single scale that gets steadily
+  lighter, such as cividis.
+- Leaning: every theme comes in a dark, a light and a colour-blind-safe version, so that no lab has to see to that itself.
+- To choose then: which colour stands for an atom with several lines, and what stands in for lines outside the visible.
+- These are apart from the page's style, which is dark or light and more or less contrast. The kits' code and their addresses already call that `theme`,
+  so a physics theme needs another name there.
+- Leaning: the page itself stays in greys, as QMKit's is now, so that a hue always means something in the physics.
+- Open: whether all the kits look the same or each has an accent colour of its own.
+
+## 14. Accessibility
+
+- Dark or light, contrast and reduced motion follow the visitor's device, and each has a switch that overrides it.
+- Browsers don't report colour blindness, so the colour-blind-safe colours have a switch that starts off.
+- Every control works from the keyboard.
+- What there is today: the sliders are the browser's own, so the arrow keys move them. A lab starts paused, and the thumbnails on the front pages stay
+  still, where the device asks for less motion. Dark is the default whatever the device says. There is no high-contrast style.
+- What is missing for the keyboard: some pictures can be dragged but do nothing with keys. Each needs either keys of its own or a control that does
+  the same.
+- Colours to change, from a simulation of the common kinds of colour blindness: charged leptons against the Higgs, and in the light style neutrinos
+  against gluons. On the phase wheel some phases nearly a quarter turn apart look the same, because all of them are equally bright, so the safe version
+  has to vary in brightness too.
+- To choose then: whether a lab inside another page follows the device as well. Today it is dark unless that page asks for light, and pages
+  may count on that.
+
+## 15. HDR
+
+- On by default where the screen and the browser can show it, with a switch to turn it off.
+- Leaning: the extra brightness is only for what glows, such as a laser or a spectral line, and never for words or controls.
+- The way there is a WebGPU canvas with the tone mapping mode `extended`. Chrome and Edge have it. Safari and Firefox aren't listed as having it in
+  December 2026, so look again when this is built.
+- No lab draws with WebGPU today. They draw with WebGL 2 or a 2D canvas, and the few that use WebGPU only calculate with it. So HDR needs a new last
+  step that shows a finished picture, and everything has to look right without it.
+
 Drafted by Claude Duet for Tony
