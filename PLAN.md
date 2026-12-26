@@ -123,9 +123,19 @@ It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all
 
 - On by default where the screen and the browser can show it, with a switch to turn it off.
 - Leaning: the extra brightness is only for what glows, such as a laser or a spectral line, and never for words or controls.
-- The way there is a WebGPU canvas with the tone mapping mode `extended`. Chrome and Edge have it. Safari and Firefox aren't listed as having it in
-  December 2026, so look again when this is built.
-- No lab draws with WebGPU today. They draw with WebGL 2 or a 2D canvas, and the few that use WebGPU only calculate with it. So HDR needs a new last
-  step that shows a finished picture, and everything has to look right without it.
+- What works in a browser today is a WebGPU canvas in the format `rgba16float` with the tone mapping mode `extended`. A WebGL canvas has no way of its
+  own that browsers have shipped.
+- No lab draws with WebGPU. They draw with WebGL 2 or a 2D canvas, and the few that use WebGPU only calculate with it. So a last step is needed that
+  shows a finished frame on a WebGPU canvas laid over the first one. Leaning: it is in the shared page code, where every WebGL lab can use it.
+- Two ways to do that last step have been tried in Tony's other relativity demos:
+  - Copy the canvas straight to a WebGPU texture. Nothing passes through the processor and no frame is late, but the copy has 8 bits a channel for
+    the whole range from black to the brightest highlight, so dark gradients can show bands.
+  - Draw into a floating-point target and read it back. That keeps the precision, but every pixel passes through the processor and the picture is
+    about a frame late.
+- Support is found by trying and not from the browser's name: ask for extended output, read back what the canvas was given, and fall back
+  to normal colours with the reason shown. A browser may accept the setting without showing it, and tables of browser support differ from what
+  has been seen on real devices, so a test ramp from black to several times white belongs in it too, as those demos have.
+- Labs on a 2D canvas need a check of their own.
+- The extra copy costs time in every frame. It is to be measured against the targets in 5, and left out where HDR is off.
 
 Drafted by Claude Duet for Tony
