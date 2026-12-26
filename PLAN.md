@@ -43,13 +43,16 @@ It is for the lab pages of SRKit, GRKit and QMKit. "Leaning" marks what is likel
 
 - For every lab: whether its controls make sense, and whether anything behaves strangely and needs fixing.
 
-## 8. Tags and filters for QMKit's labs
+## 8. Tags for QMKit's labs, and filters for every kit
 
 - There are many labs now, so each gets tags, and visitors can filter by them.
 - The list goes by areas of physics unless a visitor chooses otherwise.
 - Tags may overlap. One lab can be educational, a game, a sandbox, research, a utility and WebXR in any combination.
 - Game and sandbox are two tags. A game is guided, and in a sandbox a visitor does whatever they like.
 - A tag for the level of the physics as well.
-- A filter in a page's address picks labs, so that a link can show, for example, only those that suit a course.
+- A filter in a page's address picks labs, so that a view can be shared as a link. The setting is the same on every kit's lab pages: `?filter=…`.
+- Two labels are hidden, `course_QM1` and `course_QM2`, for a first and a second course in quantum mechanics. No menu offers them. Only a
+  link has them, such as `?filter=course_QM1`.
+- A second setting says how the list is arranged, by areas of physics if it is left out. Leaning: it is called `?group=…`.
 
 Drafted by Claude Duet for Tony
