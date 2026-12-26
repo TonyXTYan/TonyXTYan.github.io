@@ -88,3 +88,9 @@ The shared interface prototype now separates view-only presentation, export/sett
 - System appearance follows the OS media query; observational sky defaults and explicit canvas overrides remain independent. Browser appearance switching and three mocked OS preference changes were checked.
 
 **Scope:** this checkpoint remains a locally verified UI prototype; its nine mounted pilots and audited schemas do not mean all 95 labs have migrated. Physical Mac review, wider compatibility and model regression gates remain pending. No public rollout, final acceptance, or production pin change.
+
+## V24 — Advanced parameters and opt-in debug
+
+The former Simulation disclosure is now **Advanced parameters** (including model and solver controls). The catalogue and lab developer bars are hidden by default and explicitly enabled with `?debug=1`. This flag follows navigation between themed labs and the catalogue; normal shared settings links strip the debug flag and preview font. Normal browsing ignores debug-only pilot filters and font overrides.
+
+Verification: all existing regression suites passed, plus nine pilot debug-routing fixtures. In the browser, normal SPDC had no visible developer chrome or diagnostic panel; explicit debug enabled live diagnostics. The catalogue showed nine pilots under the debug filter and all 95 after returning to ordinary browsing, with the standard font restored. No production source or model changes; physical-device and migration gates still apply.
