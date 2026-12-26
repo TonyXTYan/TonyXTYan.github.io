@@ -56,4 +56,10 @@ It is for the lab pages of SRKit, GRKit and QMKit. "Leaning" marks what is likel
   only a link has them, such as `?filter=course_QM1`. SRKit and GRKit have none for now.
 - A second setting, `?group=…`, says how the list is arranged: by areas of physics if it is left out.
 
+## 9. The page that lists the labs
+
+- A search box.
+- Visitors choose how the labs are shown: as a list, or as thumbnails, with a choice of size.
+- Leaning: the page remembers the choice, and the address can set it, as with `filter` and `group`.
+
 Drafted by Claude Duet for Tony
