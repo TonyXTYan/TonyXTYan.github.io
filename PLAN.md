@@ -2,7 +2,7 @@
 
 Status: a plan, on hold. Nothing here is built, and building starts when Tony says so.
 
-It is for the lab pages of SRKit, GRKit and QMKit. "Leaning" marks what is likely but not settled.
+It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all of it is to be built together. "Leaning" marks what is likely but not settled.
 
 ## 1. Shared styles and page code
 
@@ -66,9 +66,15 @@ It is for the lab pages of SRKit, GRKit and QMKit. "Leaning" marks what is likel
 ## 10. Documentation in the same design
 
 - The kits' documentation pages share one design, from this branch, as the lab pages do.
+- So do those of the public Lean libraries, `physlib_*`, whose documentation is also to become easier to read for people.
 
 ## 11. A page called Physics Kits
 
 - A page on https://tonyxtyan.github.io/ that lists the public physics repositories with a summary of each, beginning with SRKit, GRKit and QMKit.
+
+## 12. A link to exactly this
+
+- A lab's settings can stand in the address of its page, so that a shared link opens the lab exactly as it was set up.
+- The part of a lab that saves a picture or a film also offers such a link.
 
 Drafted by Claude Duet for Tony
