@@ -1,0 +1,26 @@
+name: Shared labs check
+
+# Runs on a push to labs-shared alone. It only reads: it deploys nothing and has no secret.
+on:
+  push:
+    branches: [labs-shared]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: labs-shared-check
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # all branches with their history, to see that this one shares none with main
+          persist-credentials: false
+      - run: python3 -I tools/check.py
+        env:
+          BEFORE: ${{ github.event.before }}

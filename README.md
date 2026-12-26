@@ -1,0 +1,29 @@
+# labs-shared
+
+What the lab pages of [SRKit](https://github.com/TonyXTYan/SRKit), [GRKit](https://github.com/TonyXTYan/GRKit) and
+[QMKit](https://github.com/TonyXTYan/QMKit) are to have in common: their styles, and the page code that builds controls and pages.
+The physics stays in the kits.
+
+**So far there is only a plan here, [PLAN.md](PLAN.md). Building it is on hold.** No kit uses this branch yet.
+
+This branch has its own root and shares no history with `main`, so it can't be merged into it by accident. A push to it runs only the
+small check below. It starts no build of the site and changes nothing on https://tonyxtyan.github.io/.
+
+## How a kit will pin it
+
+As `main` pins its pictures on the branch `assets-only`: one file in the kit, `labs-shared.lock`, will hold the full hash of one commit
+of this branch, and the kit's build will take the shared files from exactly that commit. A push here then changes no kit. A kit moves
+to a newer version by a change of its lock file, tried by the kit's own tests like any other change.
+
+## The check
+
+`.github/workflows/check.yml` runs `tools/check.py` on every push to this branch. It fails if
+
+- the branch shares history with `main`, or a push has rewritten it
+- a file is missing, or is of a kind that doesn't belong here yet
+- a link in the Markdown leads to no file here, or to a repository other than the public ones that it lists
+- a file or a commit message has an email address, a path on somebody's computer, a link to a chat, or what looks like a key
+
+To run it by hand: `python3 -I tools/check.py`.
+
+Only add commits to this branch. Don't force-push or rewrite it: the commits that kits pin have to stay reachable.
