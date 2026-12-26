@@ -4,7 +4,7 @@ For whoever looks after QMKit. **Not to be started yet:** the shared pages come 
 
 - 59 of 67 labs are here. 52 need work inside the lab, and for the others the shared page is enough. 28 have something about touch and 38 about clear controls.
 - Everything here was read in the code at commit `a5d5b83`, and tried on no phone. Sizes are reckoned for a screen 390 points wide, so look before you mend.
-- Files are under `demos/`. Line numbers belong to that commit.
+- Files are under `demos/`. Line numbers belong to that commit. `standard-model` and `universe` have changed since, so look there first.
 - **Who:** "Page" is mended by the shared code in the overhaul (23 in the plan), "Lab" is work in the lab, and "Page + lab" needs a small change in the lab once the shared part is there.
 - No physics changes. Faults in the layout are in [AUDIT.md](../AUDIT.md).
 

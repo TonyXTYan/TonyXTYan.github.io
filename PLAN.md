@@ -108,11 +108,43 @@ What the shared code can do for all labs, and what is left for later in some of 
 - The kits' documentation pages share one design, from this branch, as the lab pages do.
 - Pages are generated, without a writer or an AI for each. What explains a thing stands beside it, in the comments of the code or the proof and in what a lab
   declares, and a build script makes the pages from that.
-- Where something needs careful guidance, a companion file written by hand can stand beside it, and the generator takes it in. So the shared design
-  has two sources for every page: what is generated, and an optional companion.
-- Leaning: the explanation pages of the labs (6) are made the same way, from the lab's declaration and an optional companion file.
-- Derivations and figures are written once by hand, and formulas in comments have to be LaTeX to come out as formulas.
-- The same goes for the public Lean libraries, `physlib_*`, whose documentation is also to become easier to read for people.
+- Where something needs careful guidance, a companion file written by hand can stand beside it, and the generator takes it in. A page without one is still complete.
+
+**The Lean libraries, `physlib_*`, have their own page builder, and the shared design doesn't bring another.** Read in `physlib_ColdAtoms` at commit `e744c66`, and run there:
+
+- `scripts/topic_pages.py` writes a page for each topic from `docs/` and the README, with no AI and without running Lean. It made 28 pages for 12 topics in two seconds.
+- `companions/<topic>/` is optional. `guide.md` has text, formulas, links to theorems and files to put in, such as a chart, and `parts.toml` splits a long topic into pages. A formula that can't be set and a theorem that doesn't
+  exist stop the build, and CI tries that on every push.
+- What this branch supplies is a stylesheet: one in place of `scripts/topic_pages.css`, and a few lines for the Lean reference, whose look is doc-gen4's own with additions in `scripts/docs_site.py`.
+- What a stylesheet can't do there:
+  - Links to the other kits and a switch for dark, light and contrast are in the page's frame, which `shell()` in the script writes. The pages follow the device today. That is a small change in that library.
+  - Charts in companions use the names of the stylesheet's colours: `--ink`, `--soft`, `--line`, `--fill`, `--back` and `--link`. The shared stylesheet has to define these.
+  - Only formulas in companions are set. In the comments of the Lean files there are none in LaTeX so far, and the script would show them as they are typed.
+- Its gaps, for that library to close: 2,239 of 5,078 theorems have no description in words, and 10 key results name theorems that don't exist any more. Nobody has looked at the layout in a real browser.
+- The other libraries, `physlib_QuantumMechanics`, `physlib_QuantumOptics`, `physlib_Relativity` and `physlib_StatisticalMechanics`, don't have the script yet. Giving it to them is a later step and not part of this run.
+
+**Suggestion: formulas by Temml in the kits, and by KaTeX in the Lean libraries, as each has it now.** Both set LaTeX while the site is built, so no page needs a script. All 3,398 formulas of QMKit's documentation and of the one
+Lean companion went through both without an error. The difference is what comes out:
+
+| | Temml | KaTeX |
+| --- | --- | --- |
+| Gives | MathML, set by the browser | HTML, with a stylesheet of its own |
+| Size of one formula, on average | 0.2 kB | 1.4 to 2 kB |
+| Fonts | Those of the device | Its own, about 0.3 MB, of which a page loads what it uses |
+| Needs | A browser that draws MathML: Chrome and Edge from 109 on, Firefox, Safari | Any browser |
+| Looks | A little different in each browser. QMKit's stylesheet mends what Safari does differently | The same everywhere |
+
+- Labs and the kits' pages gain more from Temml: they work offline, inside other pages and on old computers.
+- A Lean page has long derivations and few formulas for its size, and its builder and CI work with KaTeX already. Nothing is won by changing it.
+- The shared stylesheet covers both, `math` and `.katex`, with the same size, colour and sideways scrolling.
+
+**Suggestion: the explanation pages of the labs (6) take companions too, and the kits' guides don't.**
+
+- The page of a lab is made from its declaration, and `companions/<lab>/guide.md` adds a derivation or a figure where one is needed. It has the layout of the Lean companions, so that whoever writes one can write the other.
+- A lab that has a page in the kit's documentation already, as about twenty of QMKit's have, uses that page as its companion and gets no second file.
+- The guides, such as QMKit's on units or grids, are written by hand from beginning to end. There is nothing generated for a companion to stand beside.
+- The builders stay two, since one reads Lean and the other JavaScript. What they share is the layout of a companion, the stylesheet, and that a formula or a link that is wrong stops the build.
+- In the kits formulas are written as QMKit does it, with `$` and backticks or a block of `math`, because GitHub spoils some of those between plain dollar signs.
 
 ## 11. A page called Physics Kits
 
@@ -273,7 +305,7 @@ What the shared code can do for all labs, and what is left for later in some of 
 
 - Formulas are written in LaTeX in the documentation, on the explanation pages and in the notes and words of the labs.
 - QMKit's documentation has the way already: `tools/docs/build.mjs` turns LaTeX into MathML with Temml when the site is built, so a page needs no script and
-  no font for it. Leaning: that renderer goes into the shared code, for the documentation of all kits and for the pages of the labs. No lab uses LaTeX today.
+  no font for it. Suggestion (10): that renderer goes into the shared code, for the documentation of all kits and for the pages of the labs. No lab uses LaTeX today.
 - Formulas that change with a slider can't be made ahead. Leaning: the formula is built once with places for its numbers, and only those change. Formulas
   drawn inside a picture stay as they are.
 - TeXCast is Tony's program for slides, papers and pages from LaTeX. QMKit's labs are already components for its slides, by `demos/texcast.js`, with a button that
@@ -290,6 +322,8 @@ What a session that builds this needs to know, from reading the code of all thre
 - **A shared kit is there already.** QMKit's `demos/kit`, with `page.js`, `open.js`, `main.js`, `embed.js`, `apart.js`, `style.css` and a few tools, is copied into
   `labs/` of SRKit and GRKit by their `labs/tools/from_qmkit.mjs`. That script also changes some lines, writes `labs/qmkit.json` with the commit and a hash
   of every file, and their CI checks the hashes. Both have QMKit's commit `661d0044`. QMKit has moved on in nine of those files since.
+- **New in QMKit since then:** `claude/last-six` was merged into `main` that evening, as `e9b1542`. Its kit can now show a choice as small pictures (`preview`), put choices under headings (`chapters`), offer one of a few for each of several
+  things (`letters`), and stack buttons on the picture in two rows (`shelves`). The contract in [BUILD.md](BUILD.md) has to keep all four.
 - **What differs from kit to kit on purpose:** `kit/brand.js` (the name and the address), `kit/backends.js`, `tools/pages.mjs`, which writes the pages and exists in
   three versions, and the build scripts. In GRKit also `kit/advanced.js` and `kit/mount.js`, by a few lines that make a still picture finer.
 - **A lab is a declaration already:** `define()` in `kit/define.js` takes its name, words, settings, presets, readings, clock and pictures. `kit/controls.js` builds the
@@ -404,7 +438,7 @@ Reading every lab for touch showed that much of what is wrong is the same everyw
 
 ## 24. Browsers
 
-- Today, from the code and not tried: the pages need WebGL 2 for pictures with depth, worker scripts that are modules, and units such as `svh` in the styles, so about Chrome and Edge 108, Firefox 121 and Safari 15.4 or
+- Today, from the code and not tried: the pages need WebGL 2 for pictures with depth, worker scripts that are modules, and units such as `svh` in the styles, and the documentation needs MathML, so about Chrome and Edge 109, Firefox 121 and Safari 15.4 or
   later. Without WebGL 2 a lab with depth says that its graphics didn't start.
 - WebGPU is only ever an extra. It is in Safari from version 26 on macOS 26, iOS 26 and iPadOS 26 on, and `tunnelling`, `double-slit`, `aharonov-bohm`, `quantum-field`, `spdc`, `quantum-fluid` and GRKit's `merger` can use it.
 - Films are made with the browser's own encoder, or recorded where it has none.

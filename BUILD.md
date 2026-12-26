@@ -27,7 +27,7 @@ One session.
 
 - In each kit, everything that touches the shared files is merged or closed first, and until the switch nobody else changes them. The files are `demos/kit`, `demos/page.js`,
   `demos/open.js`, `demos/embed.js`, `demos/apart.js`, `demos/style.css` and `tools/pages.mjs` in QMKit, and `labs/` in SRKit and GRKit. To find such branches, compare every
-  branch with `main`. On 26 December QMKit's `claude/last-six` was one, with changes in four files of the kit.
+  branch with `main`. QMKit's `claude/last-six` was one, and was merged on 26 December.
 - GRKit's `claude/dev` was 81 commits ahead of its `main` that day, and the last push to either is what the site shows. It is merged into `main` first, and from the switch
   on only `main` publishes.
 - New labs may still be added meanwhile, in files of their own. They join in the last batch.
@@ -57,7 +57,7 @@ go on working. After that the contract only grows.
 | Address | `given.js`, `advanced.js`, `saving.js`, `embed.js` with its switches, the slide component | 12, 14, 17, 20 |
 | Colour | `style.js`, `colour.js`, `maps.js`, the physics themes, high contrast | 13, 14 |
 | Drawing | `mount.js`, `pictures.js`, `run.js`, `draw.js`, the last step for HDR, the graphics setting, its benchmark and the loading bar, scrolling and hints on pictures, two fingers | 5, 15, 22, 23, 24 |
-| Documentation | the builder for documentation and explanation pages, LaTeX | 6, 10, 20 |
+| Documentation | the builder for the kits' documentation and the explanation pages, with companions and LaTeX, and the stylesheet that the Lean libraries take too | 6, 10, 20 |
 | Tests | the browser test, the test of the controls, the test of the work per frame, the test on real devices, comparison with stage 0 | 18 |
 
 Controls, Colour and Drawing meet in the contract, and Page and Address in the names of the settings in an address, which are fixed in 1b too.
@@ -109,6 +109,7 @@ into what the explanation page needs, groups where there are more than eight set
 | Work | Where |
 | --- | --- |
 | Documentation of each kit in the shared design | `docs` and the docs builder of that kit, one session for each |
+| A trial of the stylesheet on the Lean pages | the pages of `physlib_ColdAtoms`, made on the session's own computer and looked at in a browser. Nothing changes in that library |
 | The page Physics Kits, and the links between the kits | `main` of this repository on a side branch, and the list of kits here |
 | Offline | the worker, here, and one line in the build of each kit |
 | The processor page and the headset scenes of QMKit | they get the shared style, tags and links, and no declaration |
@@ -155,7 +156,7 @@ the labs are then mended kit by kit, outside this run.
 
 Tony says when. Until then nothing in the kits or on a live site changes. These need him:
 
-- **A word on two merges**, since stage 0 can't end without them: QMKit's `claude/last-six` and GRKit's `claude/dev` into their `main`. That GRKit then publishes from `main` only is settled as a plan, and is no yes to the merge.
+- **A word on one merge**, since stage 0 can't end without it: GRKit's `claude/dev` into its `main`. That GRKit then publishes from `main` only is settled as a plan, and is no yes to the merge.
 - **Each device prepared once:**
   - On each Mac: `safaridriver --enable` in a terminal, with the password of an administrator.
   - On each phone and tablet: Remote Automation switched on in Safari's advanced settings, a cable to the Mac, and "Trust". It has to be unlocked when a test starts.
@@ -166,7 +167,9 @@ These have a default, which is taken if he says nothing else:
 1. **Areas, levels, tags and related labs:** as in [LABS.md](LABS.md).
 2. **One attempt for a lab that breaks,** then the note "This lab is being fixed".
 3. **The list of the other kits:** pinned with the shared code, so that a front page needs nothing from another site.
-4. **The Lean libraries' documentation:** the shared design is made to fit it, and it moves over after the switch.
-5. **The preview:** public, at an address that nothing links to. Phones and tablets need it, because WebGPU works only at a secure address.
+4. **The Lean libraries' documentation:** it keeps its own builder and takes the shared stylesheet after the switch, `physlib_ColdAtoms` first. The other four get the builder later (10 in the plan).
+5. **Formulas:** Temml in the kits, KaTeX in the Lean libraries.
+6. **Companions:** for the explanation pages of the labs, and not for the kits' guides.
+7. **The preview:** public, at an address that nothing links to. Phones and tablets need it, because WebGPU works only at a secure address.
 
 Drafted by Claude Duet for Tony

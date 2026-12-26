@@ -19,7 +19,7 @@ Many are small, such as a missing note beside a setting. The lists put the worst
 - **In a browser:** only eight labs were opened live, at 1,440 or 500 pixels wide: `symmetry`, `reference-frames`, `laser`, `polarisers` and `universe` in QMKit, `twins` in SRKit, `orbits` and `merger` in GRKit. The others may have
   faults in their layout that nobody has seen.
 - **Touch and clear controls:** read in the code of every lab, and tried on no phone. Sizes are reckoned for a screen 390 points wide.
-- **Not looked at:** the headset scenes, and QMKit's branch `claude/last-six`.
+- **Not looked at:** the headset scenes, and what QMKit's `claude/last-six` brought when it was merged that evening. It changed `standard-model`, `universe` and five files of the kit, so line numbers there have moved since.
 
 ## Faults in the layout
 
