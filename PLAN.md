@@ -54,6 +54,6 @@ It is for the lab pages of SRKit, GRKit and QMKit. "Leaning" marks what is likel
 - Course labels belong to one repository each: the filter itself is shared, and every kit holds the course labels of its own labs, if it has any.
 - QMKit has two, `course_QM1` and `course_QM2`, for a first and a second course in quantum mechanics. They are hidden: no menu offers them, and
   only a link has them, such as `?filter=course_QM1`. SRKit and GRKit have none for now.
-- A second setting says how the list is arranged, by areas of physics if it is left out. Leaning: it is called `?group=…`.
+- A second setting, `?group=…`, says how the list is arranged: by areas of physics if it is left out.
 
 Drafted by Claude Duet for Tony
