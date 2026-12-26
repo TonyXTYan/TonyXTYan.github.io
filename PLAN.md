@@ -73,6 +73,10 @@ It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all
 ## 11. A page called Physics Kits
 
 - A page on https://tonyxtyan.github.io/ that lists the public physics repositories with a summary of each, beginning with SRKit, GRKit and QMKit.
+- Every kit's front page links to the other kits, at the very bottom.
+- Leaning: the same place links to the Physics Kits page, and one list of the kits on this branch serves both.
+- To choose then: if a kit takes that list with the version that it pins, a new kit shows on its front page only once its pin has moved. If the
+  page reads the list live from the site, a new kit shows everywhere at once, but the front pages then depend on one more file at run time.
 
 ## 12. A link to exactly this
 
