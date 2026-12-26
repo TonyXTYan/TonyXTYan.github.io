@@ -19,6 +19,8 @@ What stands here without a mark is settled. "Leaning" marks what is likely, and 
 
 The three public kits are the initial source set. Additional kits may adopt the same pinned contracts, with an isolated kit-owned adapter for paired apparatus/chart views, local unit bases, phase or step clocks, existing deep links, standalone files and slide components. The coordinator keeps any private kit inventory, source and previews access-restricted, not in this public branch. Keep publication of each kit separately gated; an unlisted public URL is not private.
 
+**Additional public adopter: EMKit.** Its existing workbench and machine-readable lab manifest are a useful input to Stage 1b, not a second shared runtime. Preserve its owned models, inline gameplay/experiment controls, native standalone and embed routes, and the explicit roles, placement, units, claim IDs and limits in its declarations. Audit existing independently developed interfaces before replacing any provisional adapters. Compare exact current kit baselines, then use a representative existing adopter page as an additional contract fixture before freezing; the original three-kit production migration remains separately staged. This does not authorize new deployments or private-kit disclosure.
+
 ## The scope: the pages, and not the labs
 
 - This is an overhaul of the pages around the labs. The labs themselves are mostly left alone, and no physics changes.
