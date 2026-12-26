@@ -78,3 +78,13 @@ Screenshot feedback identified the stale pixels as lingering from the **catalogu
 **Verification:** four palette/theme combinations tested in a browser. With the pilot filter active, opening the catalogue menu left zero visible moving preview layers and nine posters; closing it left no panel rectangle, hid the popover and resumed animation only where enabled. Escape dismissal and theme switching were exercised. The placement tests passed 360 fixtures, alongside rapid-reopen gate tests.
 
 **Outstanding:** re-test the screenshot defect on a physical Mac/WebKit; the browser evidence establishes the expected state transitions, not that the original Mac compositor artifact has been eliminated. No production migration, live publication, or change to the original staged acceptance gates.
+
+## V23 — View, Export, Simulation and Debug separation
+
+The shared interface prototype now separates view-only presentation, export/settings sharing, and simulation parameters into clearly named **View**, **Export**, and **Simulation** menus (without the redundant word “options”). Distinguish **Physicist** model/solver/accuracy controls and interpreted readings from **Debug** implementation diagnostics.
+
+- The schema audit covers all 95 public records (75 look flags and 265 advanced flags). These legacy flags are inventory evidence, **not automatic semantic classifications**. The nine pilots explicitly review 22 rendering fields; their native DOM controls move into View without duplicate plot switches. Physical mass, normalization and computation parameters remain in Simulation/model controls rather than being relabeled as appearance. The nine pilots were checked for no duplicate rendering controls, removal of the old generic Advanced label and separate Debug diagnostics.
+- Export now includes settings-text read/edit/apply and native iframe, JavaScript and TeXCast serializers. TeXCast export remains explicitly limited to the original QMKit capability. Verified an SPDC settings round trip with `p.source=bbo2&zoom=8`, and exercised native iframe/TeXCast export.
+- System appearance follows the OS media query; observational sky defaults and explicit canvas overrides remain independent. Browser appearance switching and three mocked OS preference changes were checked.
+
+**Scope:** this checkpoint remains a locally verified UI prototype; its nine mounted pilots and audited schemas do not mean all 95 labs have migrated. Physical Mac review, wider compatibility and model regression gates remain pending. No public rollout, final acceptance, or production pin change.
