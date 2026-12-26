@@ -4,12 +4,14 @@ What the lab pages of [SRKit](https://github.com/TonyXTYan/SRKit), [GRKit](https
 [QMKit](https://github.com/TonyXTYan/QMKit) are to have in common: their styles, and the page code that builds controls and pages.
 The physics stays in the kits.
 
-**So far there is only a plan here, and building it is on hold.** No kit uses this branch yet.
+**Stage 0 baseline preparation is authorized.** No kit uses this branch yet; live-site publication remains separate.
 
 - [PLAN.md](PLAN.md): what is wanted. Start here.
 - [BUILD.md](BUILD.md): how it gets built, in stages, and what has to be decided first.
 - [LABS.md](LABS.md): area, level, tags and related labs proposed for every lab.
 - [AUDIT.md](AUDIT.md): what was found in the labs as they are.
+- [GRAPHICS.md](GRAPHICS.md): shared scientific rendering contract.
+- [CLAIMS.md](CLAIMS.md): evidence and documentation integration contract.
 - `handoff/`: what is to be mended inside the labs afterwards, for [QMKit](handoff/QMKit.md), [SRKit](handoff/SRKit.md) and [GRKit](handoff/GRKit.md).
 
 This branch has its own root and shares no history with `main`, so it can't be merged into it by accident. A push to it runs only the

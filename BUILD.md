@@ -1,6 +1,6 @@
 # Building it: stages, batches and tests
 
-How [PLAN.md](PLAN.md) gets built in one run. On hold like the plan: nothing here starts before Tony says so. PLAN.md says what is wanted, this page
+How [PLAN.md](PLAN.md) gets built in stages. Stage 0 baseline preparation is authorized; implementation stays isolated and live publication separate. PLAN.md says what is wanted, this page
 says in which order, who changes which file, how each stage is tested and how it is undone.
 
 Tony looks once, at the end, at what only an eye or a hand can judge. Every other test is done by a session, also those on real devices.
@@ -31,8 +31,7 @@ One session.
 - GRKit's `claude/dev` was 81 commits ahead of its `main` that day, and the last push to either is what the site shows. It is merged into `main` first, and from the switch
   on only `main` publishes.
 - New labs may still be added meanwhile, in files of their own. They join in the last batch.
-- Record how things are, for comparison later: a still of every picture of every lab in both styles, every reading at three times with a fixed seed, the work per frame, and
-  the list of all addresses that work.
+- Record how things are, for comparison later: a still or normalized SVG of every picture in both styles, every reading at three explicit times with a fixed seed, units, viewport, work per frame, and the list of all addresses that work. Record exact source, dependency pins, test results and verification limits. Include eligible additional kits in their own access-controlled baseline and preview.
 
 **Test:** the tests of each kit pass on the commit that the run starts from, and a second recording is the same as the first.
 **Undo:** nothing to undo.
@@ -60,6 +59,8 @@ go on working. After that the contract only grows.
 | Documentation | the builder for the kits' documentation and the explanation pages, with companions and LaTeX, and the stylesheet that the Lean libraries take too | 6, 10, 20 |
 | Tests | the browser test, the test of the controls, the test of the work per frame, the test on real devices, comparison with stage 0 | 18 |
 
+Scientific Graphics and claim evidence are part of Stage 1: the Drawing owner implements [GRAPHICS.md](GRAPHICS.md) without a parallel renderer; Documentation owns [CLAIMS.md](CLAIMS.md), and the Tests owner independently checks both. A source migration does not prove the backend. No new physics or proofs here.
+
 Controls, Colour and Drawing meet in the contract, and Page and Address in the names of the settings in an address, which are fixed in 1b too.
 
 **Test:** the tests of the parts, and all labs of all three kits still open, draw and compute the numbers of stage 0, though none has been changed yet. New stills are compared by a session
@@ -78,6 +79,8 @@ One session for each, in parallel. Only their declarations change. Together they
 | GRKit `merger` | Pictures of its own with WebGL and WebGPU, the heaviest lab of all, natural and real units, its own way of getting finer |
 
 Each gets every field of the contract, its explanation page and its related labs.
+
+Additional pilot: paired apparatus/chart view with per-lab layout, phase timeline, meaningful coordinate/units mapping, and the standalone/slide adapter. Include the scientific graphics gallery and representative claim mapping fixture. Expand the public/shared inputs only after the tests in GRAPHICS.md and CLAIMS.md pass.
 
 **Test:** by tests and by a review session that built none of it: each lab in dark, light and high contrast, at 390, 820 and 1,440 pixels wide, with every control moved, by keyboard alone, with the panel hidden, in full screen, with reduced motion,
 through a shared link and back, in natural units and in SI, offline, on every graphics level, and against its limit of work per frame. The readings are those of stage 0.
@@ -122,7 +125,7 @@ into what the explanation page needs, groups where there are more than eight set
 
 ## Stage 4: the look and the switch
 
-1. The three sites and the Physics Kits page are built from the side branches and put where only someone with the address finds them, beside the live ones.
+1. The kit sites and the Physics Kits page are built from isolated side branches and previewed at commit-pinned private staging locations. Additional kits may stay owner-private; an unlisted public preview is never used for private code or data. Preserve standalone/offline exports.
 2. A review session goes through all sites once more as a visitor, old addresses included.
 3. A session on a Mac runs the device test (18 in the plan) over all labs, on that Mac and on the phones and tablets connected to it. What the shared code can mend is mended, and a lab that still misses goes on its list.
    The computers that nothing can drive open the page that runs all labs by itself.
@@ -134,7 +137,7 @@ into what the explanation page needs, groups where there are more than eight set
 | QMKit `hydrogen` | a phone | One finger turns the cloud, and two tip it and zoom |
 | QMKit's headset scene `sculptor` | a headset | It opens, and a hand takes hold of the cloud |
 
-5. On his yes the coordinating session merges the side branches into `main`, all three kits and this repository in one go, and checks every live site.
+5. On his explicit yes the coordinating session merges each approved side branch into its release branch in a coordinated switch and checks every live site. Private kits require a separate publication decision.
 
 **Test:** the browser test against the live addresses, and every address of stage 0 still leads somewhere.
 **Undo:** one revert of one merge in each repository, and the old site is published again. The pins point to fixed commits, so nothing that happens on this branch later can change a site.
@@ -154,7 +157,7 @@ the labs are then mended kit by kit, outside this run.
 
 ## Before the start
 
-Tony says when. Until then nothing in the kits or on a live site changes. These need him:
+Stage 0 preparation is authorized. Until explicit release approval, nothing on a live site changes. These still need him:
 
 - **A word on one merge**, since stage 0 can't end without it: GRKit's `claude/dev` into its `main`. That GRKit then publishes from `main` only is settled as a plan, and is no yes to the merge.
 - **Each device prepared once:**
@@ -170,6 +173,6 @@ These have a default, which is taken if he says nothing else:
 4. **The Lean libraries' documentation:** it keeps its own builder and takes the shared stylesheet after the switch, `physlib_ColdAtoms` first. The other four get the builder later (10 in the plan).
 5. **Formulas:** Temml in the kits, KaTeX in the Lean libraries.
 6. **Companions:** for the explanation pages of the labs, and not for the kits' guides.
-7. **The preview:** public, at an address that nothing links to. Phones and tablets need it, because WebGPU works only at a secure address.
+7. **The preview:** commit-pinned, private HTTPS staging for review. Test browsers/devices separately where hosting restrictions differ. Never expose private sources using an unlisted public address.
 
 Drafted by Claude Duet for Tony

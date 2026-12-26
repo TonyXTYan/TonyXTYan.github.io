@@ -1,6 +1,6 @@
 # Plan: one shared base for the lab pages
 
-Status: a plan, on hold. Nothing here is built, and building starts when Tony says so.
+Status: Tony authorized Stage 0 baseline preparation on isolated branches. No live-site switch or irreversible reconciliation is authorized by this status.
 
 It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all of it is to be built together, in the stages of [BUILD.md](BUILD.md). A session that knows nothing else can
 build from these files:
@@ -9,9 +9,15 @@ build from these files:
 - [BUILD.md](BUILD.md): stages, who changes which file, tests, undo, and what is still to be decided.
 - [LABS.md](LABS.md): the area, level, tags, theme and related labs proposed for every lab.
 - [AUDIT.md](AUDIT.md): what was checked in the labs as they are, and what was found.
+- [GRAPHICS.md](GRAPHICS.md): shared scientific diagram primitives, semantic tokens, export and tests.
+- [CLAIMS.md](CLAIMS.md): links from scientific claims to implementation, documentation, formal proofs and numerical checks.
 - [handoff/](handoff/QMKit.md): for each kit, the labs that need work inside after the overhaul.
 
 What stands here without a mark is settled. "Leaning" marks what is likely, and "Suggestion" what is proposed and not confirmed by Tony. "To choose then" is for the session that builds.
+
+## Participation and privacy
+
+The three public kits are the initial source set. Additional kits may adopt the same pinned contracts, with an isolated kit-owned adapter for paired apparatus/chart views, local unit bases, phase or step clocks, existing deep links, standalone files and slide components. The coordinator keeps any private kit inventory, source and previews access-restricted, not in this public branch. Keep publication of each kit separately gated; an unlisted public URL is not private.
 
 ## The scope: the pages, and not the labs
 
@@ -240,7 +246,7 @@ Lean companion went through both without an error. The difference is what comes 
 - Some choices are more than another factor: where a well starts moves the axis and changes signs, and where the 2π of a Fourier transform stands
   changes the function. The kits translate those too, and a lab that offers such a choice has to draw it.
 - A lab opens in the usual units of its field, geometric units in GRKit for example, and the page remembers what a visitor chooses instead.
-- **Every lab has the switch, natural units among its choices.** It is never hidden for want of a scale. A lab whose numbers have no size of their own lets a visitor choose one, such as an electron in a box of 1 nm, and
+- **Every lab has the units switch.** Natural units are offered only with a declared meaningful conversion for that lab. Distinguish total, molar and specific quantities, physical dimensions and dimensionless/phase clocks. It is never hidden merely for want of a scale. A lab whose numbers have no size of their own lets a visitor choose one, such as an electron in a box of 1 nm, and
   its values in SI follow from that. QMKit's `scaled` in `docs/units.md` does this from a mass and a length.
 - The declaration of such a lab offers a few scales that make sense for it. To choose then: which ones. Until a visitor picks one, the first of them stands beside the values.
 - Units can also be left off altogether.
@@ -444,6 +450,10 @@ Reading every lab for touch showed that much of what is wrong is the same everyw
 - Films are made with the browser's own encoder, or recorded where it has none.
 - Suggestion: the last two versions of Chrome, Edge, Firefox and Safari are tested, on a desktop, a phone and a tablet, and older ones are not turned away but told what is missing.
 - Only GRKit is tried in real browsers by its CI today, in Chromium and WebKit. The shared browser test does it for all.
+
+## 25. Scientific graphics and evidence
+
+[GRAPHICS.md](GRAPHICS.md) defines the shared graphics vocabulary and regression gate before pilot migration. [CLAIMS.md](CLAIMS.md) defines a version-pinned mapping between lab, solver/API, documentation, formal theorem and numerical tests, preserving the scope and assumptions of each. These are additive contracts: retain the existing rendering and documentation builders and do not change physics or proofs in the UI run.
 
 ## Later
 
