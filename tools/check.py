@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 NEEDED = ["README.md", "PLAN.md", "tools/check.py", ".github/workflows/check.yml"]
 KINDS = {".md", ".py", ".yml"}  # add .css and .js once there is something to share
-PUBLIC = {"SRKit", "GRKit", "QMKit", "TonyXTYan.github.io"}  # repositories that may be linked
+PUBLIC = {"SRKit", "GRKit", "QMKit", "TonyXTYan.github.io", "Better-Timetable-for-AIP-2026", "TeXCast"}  # repositories that may be linked
 PRIVATE = {
     "an email address": r"[\w.+-]+@[\w-]+\.\w[\w.-]*",
     "a path on a computer": r"/(?:Users|home|root|mnt|private)/|\b[A-Z]:\\",

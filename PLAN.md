@@ -179,11 +179,73 @@ It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all
 - Speed: a rented machine has no graphics card and is not equally fast from run to run. So the test doesn't measure frames a second. It measures the time
   that a lab takes to work out a frame, against a fixed piece of arithmetic timed in the same run, and fails when a lab goes past its limit.
 - Leaning: a lab declares that it is heavy, and only then may it go past the limit for the oldest computer.
-- That leaves out the drawing. A browser slowed down on purpose can show that a page has become much slower than it was, but whether a lab reaches 15
+- Tests like these catch most errors. Devices are for the rest: graphics cards and real speed.
+- The limit leaves out the drawing. A browser slowed down on purpose can show that a page has become much slower than it was, but whether a lab reaches 15
   or 120 frames a second is measured on real devices.
 - The tests also cover what is new here: every lab has its tags, its related labs lead somewhere, a shared link opens the same settings again,
   every theme can be told apart by the colour-blind, and the keyboard reaches every control.
 - Runs stay light: a change to one lab tests that lab in browsers, and a change to the shared code tests them all.
+
+## 19. Offline
+
+- A lab that has been opened once works again without a network, for a lecture hall with poor Wi-Fi for example.
+- The start is what Tony's timetable for the AIP congress does, in the public repository `Better-Timetable-for-AIP-2026`, file `src/service-worker.js`:
+  - It keeps a complete snapshot of one release. A new release takes over only once every part of it has arrived, so old and new files never mix.
+  - Files with a hash in their name are kept from one release to the next and not fetched again.
+  - It deletes only stores with its own prefix, because all sites on https://tonyxtyan.github.io/ share one storage.
+- For the kits: one worker for each kit, registered in the kit's own folder, so that it answers for that folder alone, with a prefix of its own.
+- To choose then: what is saved. Leaning: the shared code and the labs that have been opened, with a button that saves the whole kit. The code of all labs of
+  a kit is small. QMKit's recorded thumbnails are about 40 MB, so they stay out and the still pictures stand in for them.
+- A lab inside another page, and a kit's headset scenes, are left out at first.
+- The commit in the line for citing (17) also says which version is being shown offline.
+
+## 20. LaTeX and TeXCast
+
+- Formulas are written in LaTeX in the documentation, on the explanation pages and in the notes and words of the labs.
+- QMKit's documentation has the way already: `tools/docs/build.mjs` turns LaTeX into MathML with Temml when the site is built, so a page needs no script and
+  no font for it. Leaning: that renderer goes into the shared code, for the documentation of all kits and for the pages of the labs. No lab uses LaTeX today.
+- Formulas that change with a slider can't be made ahead. Leaning: the formula is built once with places for its numbers, and only those change. Formulas
+  drawn inside a picture stay as they are.
+- TeXCast is Tony's program for slides, papers and pages from LaTeX. QMKit's labs are already components for its slides, by `demos/texcast.js`, with a button that
+  copies the line for a slide. SRKit and GRKit leave both out. With the shared code all three have them.
+- On a slide a lab follows the slide: its style, its size and its steps. The slide gives settings, units, conventions and theme the same names as the shared link (12),
+  so that one text does for both.
+- A slide that is printed gets the still picture, as now.
+
+## Where it starts: the kits on 26 December 2026
+
+What a session that builds this needs to know, from reading the code of all three kits. Check it again then, because the kits move on.
+
+- **How many:** QMKit has 67 labs, a page that compares processors, and 3 scenes for headsets. SRKit has 22 labs and GRKit 6.
+- **A shared kit is there already.** QMKit's `demos/kit`, with `page.js`, `open.js`, `main.js`, `embed.js`, `apart.js`, `style.css` and a few tools, is copied into
+  `labs/` of SRKit and GRKit by their `labs/tools/from_qmkit.mjs`. That script also changes some lines, writes `labs/qmkit.json` with the commit and a hash
+  of every file, and their CI checks the hashes. Both have QMKit's commit `661d0044`. QMKit has moved on in nine of those files since.
+- **What differs from kit to kit on purpose:** `kit/brand.js` (the name and the address), `kit/backends.js`, `tools/pages.mjs`, which writes the pages and exists in
+  three versions, and the build scripts. In GRKit also `kit/advanced.js` and `kit/mount.js`, by a few lines that make a still picture finer.
+- **A lab is a declaration already:** `define()` in `kit/define.js` takes its name, words, settings, presets, readings, clock and pictures. `kit/controls.js` builds the
+  controls from the settings, and they work live. It has no place yet for tags, level, related labs, assumptions, limits, the kind of a
+  quantity, or a colour theme. `kind` holds one kind only, and games and sandboxes are one kind.
+- **What the declaration doesn't cover:** controls that a lab builds itself through `tools()`, in five labs of QMKit (`universe`, `cooling-arcade`, `periodic`, `standard-model`,
+  `superposed-bragg`), and pictures that a hand draws, throws or drags on, in about half of all labs.
+- **Tabs:** the row of links is written by `page()` in each `tools/pages.mjs`, styled by `.tabs` in `style.css`, and scrolled into place at the end of `page.js`.
+- **Scrolling:** from 1,000 px wide the picture stays and the settings scroll beside it, below that the picture stays on top. In labs with `modes` the same choice stands on the
+  picture and among the settings. In labs with `groups` the settings of a group scroll in a box of their own, which gets low on a laptop's screen.
+- **The address:** `kit/given.js` reads settings from it, but only `embed.js` uses that. The pages of the labs keep their settings in `sessionStorage` and don't look at
+  the address. An address should win over what is kept. `kit/advanced.js` writes such a list of settings for its copy buttons.
+- **Names that are taken in the address:** `theme`, `time`, `seed`, `picture`, `play`, `points`, `yaw` and `pitch` by the kit, and by single labs `filter`, `view`, `size`, `layout` and
+  `colours`. `filter` and `group` are only for the list of labs, so they don't clash.
+- **Speed:** `kit/mount.js` draws at whatever rate the screen has, with no more than 2 pixels to a point, so a phone with 3 doesn't get its full resolution. Nothing
+  measures the rate, lowers the quality of an ordinary lab or says that a computer is too weak. Labs marked `heavy` run in a worker.
+  Working out a frame takes less than 8 ms for all but six labs on one core of a server, which leaves the drawing out.
+- **Explanations:** every lab has `words` and `notes` on its page, and many of the notes name their limits. QMKit and SRKit link each lab to their documentation on the site,
+  GRKit to Markdown on GitHub.
+- **Documentation:** QMKit builds it with `tools/docs/build.mjs` and a style of its own, SRKit with `tools/build_docs.py` and another, and GRKit has none on its site.
+- **Pins:** `main` of this repository pins its pictures with `assets-only.lock` and `tools/site_assets.py`. GRKit has the same way for its own. That is the model for
+  `labs-shared.lock`.
+- **This branch's own check** lets in only `.md`, `.py` and `.yml` files. It needs `.js`, `.mjs` and `.css` once there is code.
+
+An order that lets each kit go on working: first move the shared files here as they are and let QMKit pin them, then SRKit and GRKit in place of their copies, then
+change things here, one point at a time, with each kit moving its pin when its own tests pass.
 
 ## Later
 
