@@ -107,6 +107,7 @@ What the shared code can do for all labs, and what is left for later in some of 
 
 ## 9. The page that lists the labs
 
+- **Kit-owned introduction.** The shared catalogue shell provides an optional, bounded introductory region above the common search/filter/list controls. Each kit owns its title, short explanatory copy and optional featured experiment, interactive illustration or animation. Existing distinctive landing artwork (such as GRKit's introductory animation) can be retained; no kit is required to use another kit's hero or to have animated artwork at all. Declare the slot through the shared page contract, with a static accessible fallback, pausable/reduced-motion behavior, theme-aware surrounding UI, offscreen suspension, keyboard/touch support and a responsive height budget so the catalogue stays discoverable. The kit owns the content and scientific rendering; the shared shell owns layout, navigation, appearance, controls, and lifecycle. The overarching Physics Kits catalogue may have its own introduction without overriding individual kit pages.
 - A search box.
 - Visitors choose how the labs are shown: as a list, or as thumbnails, with a choice of size. It opens with medium thumbnails, grouped by physics area.
 - Leaning: the page remembers the choice, and the address can set it, as with `filter` and `group`.
