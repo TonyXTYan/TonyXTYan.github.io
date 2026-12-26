@@ -23,7 +23,7 @@ It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all
 - One way back, to all the labs.
 - Related labs are linked at the very bottom of the page, in every kit. The double slit, for example, links to tunnelling and to the Aharonov–Bohm effect,
   the decoherence of qubits to the other labs about qubits, and the quantum field to the Standard Model.
-- Still open: whether these links also lead from one kit to another.
+- Such links also lead from one kit to another where that is relevant.
 
 ## 4. Little scrolling
 
