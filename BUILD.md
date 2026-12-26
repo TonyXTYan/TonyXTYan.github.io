@@ -145,14 +145,13 @@ Some labs take code from another lab's file, `bowling` from `tunnelling` for exa
 
 So that the run needn't stop. Each has what is done if nobody says otherwise.
 
-1. **Which accent for each kit?** One is decided for each kit, and the colours are still to be chosen.
-2. **Areas, levels and related labs:** the proposed table is taken as it is, with Tony's corrections.
-3. **Which labs may say that a computer is too weak?** `merger` and `trip` in GRKit and `quantum-fluid` in QMKit. All others have to run, at a lower quality if need be.
-4. **Units where a lab has no scale of its own:** natural units only. SI is offered where the lab has a mass and a length.
-5. **Labs inside other pages:** they stay dark unless the page says otherwise.
-6. **The list of the other kits:** pinned with the shared code, so that a front page needs nothing from another site.
-7. **The Lean libraries' documentation:** the shared design is made to fit it, and it moves over after the switch.
-8. **A preview at an address that nobody links to:** yes, for the test on devices.
-9. **GRKit publishes from `main` only, once `claude/dev` is merged:** yes.
+1. **Areas, levels and related labs:** the proposed table is taken as it is, with Tony's corrections.
+2. **Which labs may say that a computer is too weak?** `merger` and `trip` in GRKit and `quantum-fluid` in QMKit. All others have to run, at a lower quality if need be.
+3. **Units where a lab has no scale of its own:** natural units only. SI is offered where the lab has a mass and a length.
+4. **Labs inside other pages:** they stay dark unless the page says otherwise.
+5. **The list of the other kits:** pinned with the shared code, so that a front page needs nothing from another site.
+6. **The Lean libraries' documentation:** the shared design is made to fit it, and it moves over after the switch.
+7. **A preview at an address that nobody links to:** yes, for the test on devices.
+8. **GRKit publishes from `main` only, once `claude/dev` is merged:** yes.
 
 Drafted by Claude Duet for Tony

@@ -21,6 +21,7 @@ It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all
 
 - No row of tabs on a lab's page.
 - One way back, to all the labs.
+- Every address of a lab and every embedded lab that works today goes on working.
 - Related labs are linked at the very bottom of the page, in every kit. The double slit, for example, links to tunnelling and to the Aharonov–Bohm effect,
   the decoherence of qubits to the other labs about qubits, and the quantum field to the Standard Model.
 - Such links also lead from one kit to another where that is relevant.
@@ -33,6 +34,7 @@ It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all
 
 - Oldest computer to support: a fourth-generation Intel processor with no graphics card. 15 frames a second at low quality is enough there.
 - Every simple lab should run on it. A lab with a very heavy simulation may say instead that the computer is too weak.
+- On a slow computer the quality goes down by itself, and a small note says so.
 - Modern laptops, phones and tablets: 120 frames a second at the screen's full resolution, where the screen can show that many, unless
   the simulation is very heavy.
 - To be tested on real devices: Apple silicon laptops, a phone and tablets.
@@ -41,6 +43,7 @@ It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all
 
 - What the lab is for, which algorithms it uses, what it assumes and where its limits are.
 - Links to the documentation, and to other helpful explanations.
+- The lab's own page keeps one line of text above the lab. Everything else that explains it moves here.
 
 ## 7. An audit of the labs
 
@@ -103,18 +106,20 @@ It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all
 - Leaning: a theme for spacetime, from redshift to blueshift. SRKit has one in `labs/parts/doppler.js`.
 - Leaning: black-body colour only for what is hot enough to glow, and the heat map for the rest. The heat map is a single scale that gets steadily
   lighter, such as cividis.
-- Leaning: every theme comes in a dark, a light and a colour-blind-safe version, so that no lab has to see to that itself.
+- The standard themes are safe for the colour-blind wherever that is possible, so that few people need the switch in 14. Where it isn't possible, a theme has a safe
+  version beside it. Every theme comes in dark and light, so that no lab has to see to any of this itself.
 - To choose then: which colour stands for an atom with several lines, and what stands in for lines outside the visible.
 - These are apart from the page's style, which is dark or light and more or less contrast. The kits' code and their addresses already call that `theme`,
   so a physics theme needs another name there.
 - All kits share one design, and each has an accent colour of its own. The accent is for the page, such as the kit's name and what is selected, and never
   goes into a picture, where a hue means something in the physics. The page is otherwise in greys, as QMKit's is now.
-- To choose then: the three accents. They must be told apart by the colour-blind, and from the reds and blues that stand for redshift and blueshift.
+- The accents are violet for QMKit, blue for SRKit and amber for GRKit. SRKit's pictures use blue for blueshift, which is one more reason to keep the accent
+  out of them.
 
 ## 14. Accessibility
 
 - Dark or light, contrast and reduced motion follow the visitor's device, and each has a switch that overrides it.
-- Browsers don't report colour blindness, so the colour-blind-safe colours have a switch that starts off.
+- Browsers don't report colour blindness, so the versions made safe for the colour-blind have a switch that starts off.
 - Every control works from the keyboard.
 - What there is today: the sliders are the browser's own, so the arrow keys move them. A lab starts paused, and the thumbnails on the front pages stay
   still, where the device asks for less motion. Dark is the default whatever the device says. There is no high-contrast style.
