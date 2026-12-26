@@ -7,6 +7,7 @@ It is for the lab pages of SRKit, GRKit and QMKit. "Leaning" marks what is likel
 ## 1. Shared styles and page code
 
 - The styles, and the code that every lab page needs, live on this branch, and every kit takes them from here.
+- The start is what QMKit has already, in its `demos/kit`: it is the furthest along.
 - Each kit pins a version, so a change here reaches a kit only when that kit moves its pin.
 - Each kit keeps its own physics and numerics.
 
@@ -61,5 +62,13 @@ It is for the lab pages of SRKit, GRKit and QMKit. "Leaning" marks what is likel
 - A search box.
 - Visitors choose how the labs are shown: as a list, or as thumbnails, with a choice of size.
 - Leaning: the page remembers the choice, and the address can set it, as with `filter` and `group`.
+
+## 10. Documentation in the same design
+
+- The kits' documentation pages share one design, from this branch, as the lab pages do.
+
+## 11. A page called Physics Kits
+
+- A page on https://tonyxtyan.github.io/ that lists the public physics repositories with a summary of each, beginning with SRKit, GRKit and QMKit.
 
 Drafted by Claude Duet for Tony
