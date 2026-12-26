@@ -201,6 +201,20 @@ It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all
   or 120 frames a second is measured on real devices.
 - The tests also cover what is new here: every lab has its tags, its related labs lead somewhere, a shared link opens the same settings again,
   every theme can be told apart by the colour-blind, and the keyboard reaches every control.
+- **On real devices too, one command does it all**, so that a Claude Code session on a Mac can run it and read what comes out.
+  - It opens every lab on every device and browser that it finds, one after another, lets each run for some seconds on automatic and on each level, moves its controls, and goes on after a lab fails.
+  - Chrome is driven the way GRKit's browser test drives its browsers, and Safari by Apple's own `safaridriver`. An iPhone or iPad is driven from the Mac by the same `safaridriver`.
+    [Apple asks](https://webkit.org/blog/9395/webdriver-is-coming-to-safari-in-ios-13/) that it hangs on a cable, trusts the Mac, has Remote Automation switched on and is unlocked at the start.
+  - It writes one file, a line for each lab, device, browser and level: the way it calculates and draws, the pixels, the screen's rate, the times between frames (middle and slowest twentieth), the
+    work per frame, errors, and the name of a still. The program ends with an error if a line misses its limit.
+  - The limits: 15 frames a second on the oldest computer. On a fast one, the rate that the browser allows, in 95 of 100 frames, but for labs that say they are heavy.
+  - Safari [holds pages near 60 frames a second](https://www.idownloadblog.com/2026/05/04/120fps-browsing-safari/) unless somebody switches off its flag "Prefer Page Rendering Updates near 60fps". So 120 is for Chrome on
+    a Mac with such a screen, and in Safari only for those who switched it off. The test first measures the rate on an empty page and records it.
+  - The results come back through the driver, to the Mac. Nothing is published, and the file stays out of the repositories.
+  - A Mac serves the labs to itself. A phone needs a secure address for WebGPU, so phones and tablets open the preview.
+  - Where nothing can drive a device, such as a headset or a computer too old for this, one page of the preview runs all labs by itself and offers the same file to save.
+  - None of this has been tried yet. The trial labs are the first to go through it, on every device, so that what doesn't work shows early.
+- What a program can't judge: whether HDR looks right, how a finger feels on a control, and a headset.
 - Runs stay light: a change to one lab tests that lab in browsers, and a change to the shared code tests them all.
 
 ## 19. Offline
@@ -320,6 +334,9 @@ Proposals for the labs with the most settings:
 - **A heavy lab tests itself when it is first opened**, behind a progress bar, while its files load.
   - It tries the ways that it has to calculate and to draw, such as WebGPU, WebGL and the processor, for a quarter to half a second each, and keeps the best one and its level.
   - Each try skips its first frames, because shaders are compiled and things warm up then. All tries together take two seconds at most, the likeliest first, and what hasn't been tried by then is left out.
+  - A line of physics goes with the bar and changes every two seconds or so: "Crunching the physics", "Deriving the equations", "Crossing out terms by hand", "Assuming a spherical cow", "Losing a minus
+    sign, finding it again". The shared list holds what suits all kits, and each kit adds its own, such as "Synchronising clocks" in SRKit, "Asking the cat" in QMKit and "Parallel transporting a vector" in GRKit.
+  - The lines are only for fun. What is really happening stands beside the bar in small type. A screen reader gets the progress and not the lines, and with less motion one line stays.
   - The bar moves with real steps: files loaded, shaders ready, each try done. A press skips the rest. A try that hangs is given up after one second, and the lab opens with the safest way.
   - The result is kept, so later visits go straight in. Automatic goes on adjusting from there.
   - Heavy are the labs that have more than one way to calculate or need more than half of a frame at 120 a second for it: in QMKit `tunnelling`, `double-slit`, `aharonov-bohm`, `quantum-field`,
