@@ -14,7 +14,8 @@ It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all
 ## 2. Labs declare, the page builds
 
 - A lab declares what it simulates and which parameters can be changed.
-- The controls are built from that declaration, the same way in every kit, so no lab builds an interface of its own.
+- The controls are built from that declaration, the same way in every kit, so no lab has to build an interface of its own. A lab that has a better way to present
+  its settings says so (21).
 - Leaning: the picture follows live while a parameter changes.
 
 ## 3. Getting around
@@ -259,6 +260,37 @@ What a session that builds this needs to know, from reading the code of all thre
 
 An order that lets each kit go on working: first move the shared files here as they are and let QMKit pin them, then SRKit and GRKit in place of their copies, then
 change things here, one point at a time, with each kit moving its pin when its own tests pass.
+
+## 21. Presenting the settings, and full screen
+
+- There is no fixed number of settings on show. Each lab decides how its settings are presented, as intuitively and fittingly as it can, the games above all.
+- The shared code gives a default: a panel made from the declaration, with its groups. A lab can rearrange it, or put settings elsewhere:
+  - on the picture, where the thing is that they change
+  - only while they matter, in one mode or after a part has been picked
+  - in a drawer, for what is needed rarely
+- However a setting is presented, it is still the declared one. So its units, the shared link, the keyboard, the words for a screen reader and the limits work without
+  the lab doing anything. A setting that is hidden just now can always be reached in the full list.
+- A button hides the panel and gives the picture its place, and a second one goes to full screen. Both stay in a corner of the picture, and fade while nothing moves.
+- With the panel hidden, one small button brings it back, and so does the key `S`. `F` goes to full screen, and `Esc` leaves it and then brings the panel back. No key is
+  taken from a lab that uses it. A game shows its goal and its score on the picture, since it is played without the panel.
+- On an iPhone browsers have kept full screen to films, and tables of support still call it partial in December 2026. So the button asks the browser, and where that
+  fails the lab fills the window instead, up to the edges that the phone leaves free. From the home screen (19) it opens without the bars of the browser.
+- The shared link can open a lab with its panel hidden. It can't start full screen, because browsers want a press for that.
+- "Pop out", which moves the panel to a window of its own, stays.
+
+Proposals for the labs with the most settings:
+
+| Lab | Settings | How |
+| --- | --- | --- |
+| `quantum-fluid` | 46 | Starts from a list of experiments. Stirring and pushing are done on the picture. The full panel in groups is a drawer, as a research lab needs all of it |
+| `laser` | 29 | On the bench: a press on a part shows the settings of that part beside it. The panel keeps the readings |
+| `perturbation` | 28 | First the system, then only its settings. Levels and couplings are dragged on the chart |
+| `symmetry` | 25 | One chapter at a time, with the settings of that chapter under the picture |
+| `standard-model` | 23 | The board and its palette on the picture, the goal above it, and in each view only what belongs to it |
+| `reference-frames` | 22 | Two labs in one page: the choice between them first, then the settings of one |
+| `noether` | 19 | As `symmetry` |
+| `polarisers` | 18 | A press on a filter, the lamp or the detector shows its settings there. Turning a filter stays a drag |
+| `spdc` | 18 | As a bench: pump, crystal and camera each have their settings where they stand |
 
 ## Later
 

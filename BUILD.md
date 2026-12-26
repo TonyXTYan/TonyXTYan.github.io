@@ -47,8 +47,8 @@ go on working. After that the contract only grows.
 
 | Part | Files that it owns | Points of the plan |
 | --- | --- | --- |
-| Page | `page.js`, `open.js`, `apart.js`, `style.css`, the one `pages.mjs` that replaces three, the list of labs | 3, 4, 8, 9, 11 |
-| Controls | `define.js`, `controls.js`, `panel.js`, units and conventions | 2, 16 |
+| Page | `page.js`, `open.js`, `apart.js`, `style.css`, the one `pages.mjs` that replaces three, the list of labs, hiding the panel, full screen | 3, 4, 8, 9, 11, 21 |
+| Controls | `define.js`, `controls.js`, `panel.js`, units and conventions, how a lab rearranges its settings | 2, 16, 21 |
 | Address | `given.js`, `advanced.js`, `saving.js`, `embed.js`, the slide component | 12, 17, 20 |
 | Colour | `style.js`, `colour.js`, `maps.js`, the physics themes, high contrast | 13, 14 |
 | Drawing | `mount.js`, `pictures.js`, `run.js`, `draw.js`, the last step for HDR, the quality of a slow computer | 5, 14, 15 |
@@ -69,12 +69,12 @@ One session for each, in parallel. Together they need nearly everything that is 
 | --- | --- |
 | SRKit `twins` | The plain case: a 2D picture, a few settings, presets, sound, a thing to drag, real units, the spacetime theme |
 | QMKit `quantum-fluid` | WebGPU, a worker, heat maps and phase, 46 settings in groups, a research lab with limits to state |
-| QMKit `standard-model` | Tools of its own that a declaration doesn't cover, the particle themes, a sandbox, formulas |
+| QMKit `standard-model` | Tools of its own that a declaration doesn't cover, settings that it presents itself, played full screen, the particle themes, formulas |
 | GRKit `merger` | Pictures of its own with WebGL and WebGPU, the heaviest lab of all, natural and real units, its own way of getting finer |
 
 Each gets every field of the contract, its explanation page and its related labs, and loses what the page now does for it.
 
-**Test:** by tests and by a review session that built none of it: each lab in dark, light and high contrast, at 390, 820 and 1,440 pixels wide, with every control moved, by keyboard alone, with reduced motion,
+**Test:** by tests and by a review session that built none of it: each lab in dark, light and high contrast, at 390, 820 and 1,440 pixels wide, with every control moved, by keyboard alone, with the panel hidden, in full screen, with reduced motion,
 through a shared link and back, in natural units and in SI, offline, and against its limit of work per frame. The readings are those of stage 0.
 **If the contract has to change,** it changes now. After this stage it is frozen.
 **Undo:** the lab's files go back to stage 0. The shared code runs labs without the new fields.
@@ -123,7 +123,7 @@ Some labs take code from another lab's file, `bowling` from `tunnelling` for exa
 | --- | --- | --- |
 | QMKit `tunnelling` | the oldest computer | It moves, however coarse, and the sliders answer |
 | QMKit `quantum-fluid` | the fastest laptop | Smooth and sharp |
-| QMKit `laser` | a phone and a tablet with HDR | Parts drag with a finger. The beam is brighter than the white of the page |
+| QMKit `laser` | a phone and a tablet with HDR | In full screen, parts drag with a finger, and the panel comes back. The beam is brighter than the white of the page |
 | QMKit `hydrogen` | a phone | The cloud turns under a finger and is sharp when it stands |
 | GRKit `merger` | the oldest computer and a phone | It says that it is too much for the first, and gets sharp on the second |
 | QMKit's headset scene `sculptor` | a headset | It opens, and a hand takes hold of the cloud |
