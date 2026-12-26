@@ -4,7 +4,7 @@
 
 ## Reuse existing systems
 
-QMKit has `lean/coverage.md`, `docs/proofs.md`, bridge numerical comparison, syntactic coverage checks and generated documentation. The PhysLib Lean repositories retain their proof sources, compiled statement/assumption metadata, documentation generator and doc-gen4 pages. Adopt shared style/navigation and additive backlinks without replacing their builder. A declaration or proof link is not evidence that the shipping numerical implementation is formally verified.
+QMKit has `lean/coverage.md`, `docs/proofs.md`, bridge numerical comparison, syntactic coverage checks and generated documentation. The PhysLib Lean repositories retain their proof sources, compiled statement/assumption metadata, documentation generator and generated reference pages (including the current PhysLib custom `scripts/AgentDocs.lean` outputs). Adopt shared style/navigation and additive backlinks without replacing their builder. A declaration or proof link is not evidence that the shipping numerical implementation is formally verified.
 
 ## Minimal machine-readable claim map
 
@@ -22,7 +22,7 @@ Pin external public evidence via a small `claims.lock.json` (full immutable comm
 
 ## Generated documentation
 
-Render a concise “Model and evidence” section beside a lab's explanation and cross-link API docs, numerical checks and theorem/topic indexes. Use existing declarations, code/proof docstrings and optional Markdown companions; preserve richer explanations instead of replacing them with badges. Keep the Lean documentation builder, doc-gen4 links and compiled theorem names/hypotheses. The shared layer consumes and styles its metadata, with explicit backlink hooks.
+Render a concise “Model and evidence” section beside a lab's explanation and cross-link API docs, numerical checks and theorem/topic indexes. Use existing declarations, code/proof docstrings and optional Markdown companions; preserve richer explanations instead of replacing them with badges. Keep each existing Lean documentation builder and its actual generated links, compiled theorem names/signatures and hypotheses; the current six PhysLib siblings use `AgentDocs.lean`, not doc-gen4. The full signature is authoritative for structure-carried assumptions. The shared layer consumes and styles its metadata, with explicit backlink hooks.
 
 Validate a fully qualified theorem against a pinned compiled declarations index and emitted statement/hypothesis metadata; a syntactic regex is not semantic proof. If compiler/runtime is unavailable, show “reference checked, proof compile not rerun” rather than assert proof verification. Existing bridge comparisons and Lean checks retain separate provenance. Numerical equivalence requires appropriate independent reference and error/tolerance checks; no new proof claims on the basis of UI migration.
 
