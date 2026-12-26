@@ -317,7 +317,14 @@ Proposals for the labs with the most settings:
   - What it settles on is kept for each lab.
 - **The benchmark** takes some seconds and measures drawing and calculating apart, on a small fixed scene and a small fixed simulation, without and with WebGPU where there is one. It proposes a level that can be
   overridden. QMKit's page that compares processors is a start for it.
-- The three heavy labs ask the benchmark's result, or measure themselves for a moment, before they say that a computer is too weak. They always offer to try anyway.
+- **A heavy lab tests itself when it is first opened**, behind a progress bar, while its files load.
+  - It tries the ways that it has to calculate and to draw, such as WebGPU, WebGL and the processor, for a quarter to half a second each, and keeps the best one and its level.
+  - Each try skips its first frames, because shaders are compiled and things warm up then. All tries together take two seconds at most, the likeliest first, and what hasn't been tried by then is left out.
+  - The bar moves with real steps: files loaded, shaders ready, each try done. A press skips the rest. A try that hangs is given up after one second, and the lab opens with the safest way.
+  - The result is kept, so later visits go straight in. Automatic goes on adjusting from there.
+  - Heavy are the labs that have more than one way to calculate or need more than half of a frame at 120 a second for it: in QMKit `tunnelling`, `double-slit`, `aharonov-bohm`, `quantum-field`,
+    `spdc`, `quantum-fluid`, `catch`, `interferometer`, `bowling`, `fourier-flight`, `condensate` and `fermi-sea`, and in GRKit `merger` and `trip`. All others open straight away.
+- The three labs that may refuse ask the benchmark's result, or measure themselves for a moment, before they say that a computer is too weak. They always offer to try anyway.
 - The setting is kept in the browser's storage. All kits share it, because their sites have the same origin, https://tonyxtyan.github.io/. Kept with it are the browser's version and the
   name of the graphics card where the browser gives one. If one of them has changed, what was learned is thrown away and the benchmark is offered again.
 - Where storage is blocked, and in a lab inside a page of another site, nothing is kept and nothing fails: automatic starts from its guess each time. The setting is not in the shared link, because it is
