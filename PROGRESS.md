@@ -70,3 +70,11 @@ Four independent hands-on reviews informed this iteration. The following is a **
 | 5 | Refresh and hand off each kit's unresolved lab issues, separately from the UI overhaul. | Not started. Record validated lab-specific follow-ups now, including quantum-fluid spectral label overlap, without treating them as fixed. |
 
 The sequence has deliberately been supplemented by a quick, reversible prototype and catalogue design exploration before completing Stages 0–1. This reduces the risk of extracting or migrating into an unwanted interface; it does **not** replace or reorder the production acceptance gates. Once Tony agrees on the final design direction, return to the first incomplete baseline/extraction gate, verify the missing original trials, and use the unchanged stage dependencies for migration.
+
+## V22 — catalogue overlay/compositing and grid polish
+
+Screenshot feedback identified the stale pixels as lingering from the **catalogue View options**, not the lab menu. The prototype now shares an isolated top-layer/fixed popover controller between catalogue and lab menus; catalogue hover information also uses the top layer. While View options is open, animated preview media is paused and hidden, with static posters retained. On dismissal animation is allowed to resume after two animation frames only for the current close generation; rapid reopening invalidates stale resume work. A user's disabled-motion preference is preserved. Grid cards use full-width, normally wrapped titles with aligned secondary actions; migration/preview explanatory boilerplate is moved into About.
+
+**Verification:** four palette/theme combinations tested in a browser. With the pilot filter active, opening the catalogue menu left zero visible moving preview layers and nine posters; closing it left no panel rectangle, hid the popover and resumed animation only where enabled. Escape dismissal and theme switching were exercised. The placement tests passed 360 fixtures, alongside rapid-reopen gate tests.
+
+**Outstanding:** re-test the screenshot defect on a physical Mac/WebKit; the browser evidence establishes the expected state transitions, not that the original Mac compositor artifact has been eliminated. No production migration, live publication, or change to the original staged acceptance gates.
