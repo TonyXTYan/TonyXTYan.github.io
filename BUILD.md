@@ -10,7 +10,12 @@ Tony looks once, at the end, at what only an eye or a hand can judge. Every othe
 - **No live site changes before the switch.** Work goes on side branches named `labs-shared-build`, one in each kit, and never on a branch that a kit publishes.
   GRKit publishes both `main` and `claude/dev`, and QMKit and SRKit publish `main`.
 - **One owner for each file at a time.** The tables below say who. Someone who needs a change in a file of somebody else asks the owner for it and doesn't make it.
-- **Physics stays.** No formula, number or method of a lab changes in this run. If one looks wrong, write it down and go on.
+- **Pages, and not labs.** In a lab's own file only its declaration changes: fields, labels, notes and groups. What it draws, computes and does with a hand stays. No formula, number or method
+  changes. If one looks wrong, write it down and go on.
+- **One attempt.** A lab that breaks gets one attempt, by one session, in the shared code or in its declaration. If that fails, its declaration says `fixing: "why"`, the page shows its still picture with a short note,
+  and it goes on the list of its kit in `handoff/`: what broke, how to see it, the commit, what was tried. The run goes on.
+  - Broken means: an error, an empty picture, a control that does nothing or a reading that has changed. Ugly or awkward isn't broken, and is only written on the list.
+  - If the same thing breaks three labs or more, the shared code is at fault, and that is mended before anything goes on.
 - **One session coordinates.** It alone merges into `labs-shared` and moves the pins of the kits. It keeps `PROGRESS.md` on this branch: the stage, what each batch
   has done, what is open. A session that has to take over starts there.
 - **A stage begins when the one before it has passed its test.** Where a test fails, the same stage goes on. Tony is asked only if something can't be
@@ -47,11 +52,11 @@ go on working. After that the contract only grows.
 
 | Part | Files that it owns | Points of the plan |
 | --- | --- | --- |
-| Page | `page.js`, `open.js`, `apart.js`, `style.css`, the one `pages.mjs` that replaces three, the list of labs, hiding the panel, full screen | 3, 4, 8, 9, 11, 21 |
-| Controls | `define.js`, `controls.js`, `panel.js`, units and conventions, how a lab rearranges its settings | 2, 16, 21 |
-| Address | `given.js`, `advanced.js`, `saving.js`, `embed.js`, the slide component | 12, 17, 20 |
+| Page | `page.js`, `open.js`, `apart.js`, `style.css`, the one `pages.mjs` that replaces three, the list of labs, hiding the panel, full screen, the note for a lab that is being fixed | 3, 4, 8, 9, 11, 21, 23 |
+| Controls | `define.js`, `controls.js`, `panel.js`, units and conventions, how a lab rearranges its settings, starting over, steps | 2, 16, 21, 23 |
+| Address | `given.js`, `advanced.js`, `saving.js`, `embed.js` with its switches, the slide component | 12, 14, 17, 20 |
 | Colour | `style.js`, `colour.js`, `maps.js`, the physics themes, high contrast | 13, 14 |
-| Drawing | `mount.js`, `pictures.js`, `run.js`, `draw.js`, the last step for HDR, the graphics setting and its benchmark | 5, 14, 15, 22 |
+| Drawing | `mount.js`, `pictures.js`, `run.js`, `draw.js`, the last step for HDR, the graphics setting, its benchmark and the loading bar, scrolling and hints on pictures, two fingers | 5, 15, 22, 23, 24 |
 | Documentation | the builder for documentation and explanation pages, LaTeX | 6, 10, 20 |
 | Tests | the browser test, the test of the controls, the test of the work per frame, the test on real devices, comparison with stage 0 | 18 |
 
@@ -63,42 +68,41 @@ that did none of the work, which accepts a difference only if the plan asks for 
 
 ## Stage 2: four labs on trial
 
-One session for each, in parallel. Together they need nearly everything that is new:
+One session for each, in parallel. Only their declarations change. Together they need nearly everything that is new:
 
 | Lab | Why this one |
 | --- | --- |
 | SRKit `twins` | The plain case: a 2D picture, a few settings, presets, sound, a thing to drag, real units, the spacetime theme |
-| QMKit `quantum-fluid` | WebGPU, a worker, heat maps and phase, 46 settings in groups, a research lab with limits to state |
-| QMKit `standard-model` | Tools of its own that a declaration doesn't cover, settings that it presents itself, played full screen, the particle themes, formulas |
+| QMKit `quantum-fluid` | WebGPU, a worker, the quick test, heat maps and phase, 46 settings in groups, a research lab with limits to state |
+| QMKit `standard-model` | Tools of its own that a declaration doesn't cover, played full screen, the particle themes, formulas |
 | GRKit `merger` | Pictures of its own with WebGL and WebGPU, the heaviest lab of all, natural and real units, its own way of getting finer |
 
-Each gets every field of the contract, its explanation page and its related labs, and loses what the page now does for it.
+Each gets every field of the contract, its explanation page and its related labs.
 
 **Test:** by tests and by a review session that built none of it: each lab in dark, light and high contrast, at 390, 820 and 1,440 pixels wide, with every control moved, by keyboard alone, with the panel hidden, in full screen, with reduced motion,
 through a shared link and back, in natural units and in SI, offline, on every graphics level, and against its limit of work per frame. The readings are those of stage 0.
 A session on a Mac then runs the device test on the four, on every device that is to hand.
 **If the contract has to change,** it changes now. After this stage it is frozen.
+One small piece of work inside a lab is done here too, as the example for all others: QMKit's `laser` says that its beam glows, so that the last step for HDR has something to show.
 **Undo:** the lab's files go back to stage 0. The shared code runs labs without the new fields.
 
 ## Stage 3: all the rest, in parallel
 
-**The labs, in ten batches.** A batch changes the files of its labs and the parts that it owns, and no others. Batches were cut so that labs with parts in common are together. What
-more than one batch uses is not changed in this stage: `parts/sim.js` in QMKit, and `parts/draw.js` in SRKit.
+**The labs, in ten batches.** A batch changes the declarations of its labs and no other file: the fields of the contract with the values of [LABS.md](LABS.md), the kind of quantity of every setting and reading, the notes sorted
+into what the explanation page needs, groups where there are more than eight settings, and the labels and notes that `handoff/` asks for.
 
-| Batch | Labs | Shared parts it owns |
-| --- | --- | --- |
-| Q1 | tunnelling, carpet, cat, feedback-cooling, jaynes-cummings, qubit-decoherence, squeezing, decoherence, gate-noughts, noughts | phase-space, decay, spin-ball, noughts-rules |
-| Q2 | sandbox, catch, golf, bowling, pool, galton, collapse, scars, eigenstates | table, billiard, shapes |
-| Q3 | double-slit, aharonov-bohm, interpretations, path-integral, eraser, hofstadter, bloch-oscillations, topological-conveyor, fourier-flight | slits |
-| Q4 | noether, symmetry, perturbation, universe, quantum-field | phase-field, phase-law, glide, law-sheet, lift, pair-view, steps, and what `standard-model` left |
-| Q5 | hydrogen, sculptor, periodic, starlight, cooling-arcade, spdc, laser, laser-amplifier, ghost, hong-ou-mandel, hanbury-brown-twiss | spectra, laser, laser-view, lasing |
-| Q6 | bragg, superposed-bragg, interferometer, reference-frames, gravity-entanglement, condensate, fermi-sea, calm-condensate | helium |
-| Q7 | bloch, stern-gerlach, zeno, polarisers, epr, bell, teleportation, grover, shor, ion-gate, stirap-courier, density-matrix, number-states | |
-| S1 | SRKit without gravity: flyby, barn, train, clock, bell, diagram, speeds, turn, horizon, sky, jets, muons, ring, billiards, hail | slice, doppler |
-| S2 | SRKit with gravity: bend, lens, radar, orbiter, orbit, laplace | trust, exact, gravity |
-| G1 | GRKit: orbits, lens, trip, message, generator | lens-view, sky, shades, card |
-
-Some labs take code from another lab's file, `bowling` from `tunnelling` for example. They read it and leave it as it is.
+| Batch | Labs |
+| --- | --- |
+| Q1 | tunnelling, carpet, cat, feedback-cooling, jaynes-cummings, qubit-decoherence, squeezing, decoherence, gate-noughts, noughts |
+| Q2 | sandbox, catch, golf, bowling, pool, galton, collapse, scars, eigenstates |
+| Q3 | double-slit, aharonov-bohm, interpretations, path-integral, eraser, hofstadter, bloch-oscillations, topological-conveyor, fourier-flight |
+| Q4 | noether, symmetry, perturbation, universe, quantum-field |
+| Q5 | hydrogen, sculptor, periodic, starlight, cooling-arcade, spdc, laser, laser-amplifier, ghost, hong-ou-mandel, hanbury-brown-twiss |
+| Q6 | bragg, superposed-bragg, interferometer, reference-frames, gravity-entanglement, condensate, fermi-sea, calm-condensate |
+| Q7 | bloch, stern-gerlach, zeno, polarisers, epr, bell, teleportation, grover, shor, ion-gate, stirap-courier, density-matrix, number-states |
+| S1 | SRKit without gravity: flyby, barn, train, clock, bell, diagram, speeds, turn, horizon, sky, jets, muons, ring, billiards, hail |
+| S2 | SRKit with gravity: bend, lens, radar, orbiter, orbit, laplace |
+| G1 | GRKit: orbits, lens, trip, message, generator |
 
 **Beside them, in parallel:**
 
@@ -111,6 +115,7 @@ Some labs take code from another lab's file, `bowling` from `tunnelling` for exa
 | Tests of the whole | every lab has its fields, every link leads somewhere, every theme is safe for the colour-blind |
 
 **Test for each batch:** what stage 2 asks of a lab, by the automated tests for all, and by a review session for every lab at one width of each kind. The readings are those of stage 0.
+**Lists:** each batch strikes from `handoff/` what is mended and adds what broke. That is how the lists are ready at the end.
 **Test for the stage:** each kit's site is built whole from its side branch, and the browser test goes through all of it.
 **Undo:** batch by batch, since no two share a file.
 
@@ -118,14 +123,14 @@ Some labs take code from another lab's file, `bowling` from `tunnelling` for exa
 
 1. The three sites and the Physics Kits page are built from the side branches and put where only someone with the address finds them, beside the live ones.
 2. A review session goes through all sites once more as a visitor, old addresses included.
-3. A session on a Mac runs the device test (18 in the plan) over all labs, on that Mac and on the phones and tablets connected to it, and faults are fixed until it passes. The computers that nothing can drive
-   open the page that runs all labs by itself.
-4. Tony tries these, and nothing else:
+3. A session on a Mac runs the device test (18 in the plan) over all labs, on that Mac and on the phones and tablets connected to it. What the shared code can mend is mended, and a lab that still misses goes on its list.
+   The computers that nothing can drive open the page that runs all labs by itself.
+4. Tony tries these, his one check:
 
 | Try | On | Look at |
 | --- | --- | --- |
-| QMKit `laser` | a phone and a tablet with HDR | The beam is brighter than the white of the page. In full screen, parts drag with a finger, and the panel comes back |
-| QMKit `hydrogen` | a phone | The cloud turns easily under a finger |
+| QMKit `laser` | a phone and a tablet with HDR | The beam is brighter than the white of the page. In full screen the panel hides and comes back |
+| QMKit `hydrogen` | a phone | One finger turns the cloud, and two tip it and zoom |
 | QMKit's headset scene `sculptor` | a headset | It opens, and a hand takes hold of the cloud |
 
 5. On his yes the coordinating session merges the side branches into `main`, all three kits and this repository in one go, and checks every live site.
@@ -133,30 +138,35 @@ Some labs take code from another lab's file, `bowling` from `tunnelling` for exa
 **Test:** the browser test against the live addresses, and every address of stage 0 still leads somewhere.
 **Undo:** one revert of one merge in each repository, and the old site is published again. The pins point to fixed commits, so nothing that happens on this branch later can change a site.
 
+## Stage 5: the lists go out
+
+The lists in `handoff/` are brought up to date: what the overhaul has mended goes, what it broke comes first. One goes to whoever looks after QMKit, and those of SRKit and GRKit go together. Sending them waits for Tony's word, and
+the labs are then mended kit by kit, outside this run.
+
 ## What waits for what
 
 - 1a waits for stage 0, 1b for 1a, and the seven parts of 1c for 1b.
 - The trial waits for all parts of 1c but the documentation of the kits and offline.
 - The batches wait for the trial. They don't wait for each other.
 - The documentation design can start with 1b, and Physics Kits any time after the Page part.
-- The switch waits for everything.
+- The switch waits for everything but the labs that are on a list.
 
-## To be decided before the start
+## Before the start
 
-Tony prepares each device once, before the run:
+Tony says when. Until then nothing in the kits or on a live site changes. These need him:
 
-- On each Mac: `safaridriver --enable` in a terminal, with the password of an administrator.
-- On each phone and tablet: Remote Automation switched on in Safari's advanced settings, a cable to the Mac, and "Trust". It has to be unlocked when a test starts.
-- To see 120 frames a second in Safari: its flag "Prefer Page Rendering Updates near 60fps" switched off.
+- **A word on two merges**, since stage 0 can't end without them: QMKit's `claude/last-six` and GRKit's `claude/dev` into their `main`. That GRKit then publishes from `main` only is settled as a plan, and is no yes to the merge.
+- **Each device prepared once:**
+  - On each Mac: `safaridriver --enable` in a terminal, with the password of an administrator.
+  - On each phone and tablet: Remote Automation switched on in Safari's advanced settings, a cable to the Mac, and "Trust". It has to be unlocked when a test starts.
+  - To see 120 frames a second in Safari: its flag "Prefer Page Rendering Updates near 60fps" switched off.
 
-These need an answer, so that the run needn't stop. Each has what is done if nobody says otherwise.
+These have a default, which is taken if he says nothing else:
 
-1. **Areas, levels and related labs:** the proposed table is taken as it is, with Tony's corrections.
-2. **Units where a lab has no scale of its own:** natural units only. SI is offered where the lab has a mass and a length.
-3. **Labs inside other pages:** they stay dark unless the page says otherwise.
-4. **The list of the other kits:** pinned with the shared code, so that a front page needs nothing from another site.
-5. **The Lean libraries' documentation:** the shared design is made to fit it, and it moves over after the switch.
-6. **A preview at an address that nobody links to:** yes. Phones and tablets need it, because WebGPU works only at a secure address.
-7. **GRKit publishes from `main` only, once `claude/dev` is merged:** yes.
+1. **Areas, levels, tags and related labs:** as in [LABS.md](LABS.md).
+2. **One attempt for a lab that breaks,** then the note "This lab is being fixed".
+3. **The list of the other kits:** pinned with the shared code, so that a front page needs nothing from another site.
+4. **The Lean libraries' documentation:** the shared design is made to fit it, and it moves over after the switch.
+5. **The preview:** public, at an address that nothing links to. Phones and tablets need it, because WebGPU works only at a secure address.
 
 Drafted by Claude Duet for Tony

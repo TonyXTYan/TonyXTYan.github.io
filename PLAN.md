@@ -2,7 +2,38 @@
 
 Status: a plan, on hold. Nothing here is built, and building starts when Tony says so.
 
-It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all of it is to be built together, in the stages of [BUILD.md](BUILD.md). "Leaning" marks what is likely but not settled.
+It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all of it is to be built together, in the stages of [BUILD.md](BUILD.md). A session that knows nothing else can
+build from these files:
+
+- This page: what is wanted, and what each point starts from.
+- [BUILD.md](BUILD.md): stages, who changes which file, tests, undo, and what is still to be decided.
+- [LABS.md](LABS.md): the area, level, tags, theme and related labs proposed for every lab.
+- [AUDIT.md](AUDIT.md): what was checked in the labs as they are, and what was found.
+- [handoff/](handoff/QMKit.md): for each kit, the labs that need work inside after the overhaul.
+
+What stands here without a mark is settled. "Leaning" marks what is likely, and "Suggestion" what is proposed and not confirmed by Tony. "To choose then" is for the session that builds.
+
+## The scope: the pages, and not the labs
+
+- This is an overhaul of the pages around the labs. The labs themselves are mostly left alone, and no physics changes.
+- In the run: the shared page code and styles, and in a lab only its declaration, which is its fields, labels, notes and groups.
+- Not in the run: what a lab draws, how it computes, and what a hand does in its picture. That goes on the list of its kit in `handoff/`, unless it is small.
+- If the overhaul breaks a lab, the run makes one attempt to mend it, in the shared code or in the lab's declaration. If that fails, the lab goes on the list with what broke, how to
+  see it, the commit and what was tried. Tony wants little effort spent there. That it is one attempt is a suggestion.
+- Suggestion: a broken lab shows its still picture and a short note, "This lab is being fixed", until then. No old page is kept beside a new one, as there are few visitors yet.
+- Old links and embeds go on working all the same.
+
+What the shared code can do for all labs, and what is left for later in some of them:
+
+| Point | In the run, for all labs | Later, inside a lab |
+| --- | --- | --- |
+| Settings (21) | The panel, its groups, hiding it, full screen | Settings on the picture, and the proposals in 21 |
+| Units (16) | Sliders, readings, and what is typed | Axes and words that a lab draws into its picture. Until then the picture says which units it uses |
+| Themes (13, 14) | Every colour that a lab takes from the shared code | Colours that a lab mixes for itself |
+| HDR (15) | The last step that shows a frame brighter than white, and one lab as an example: `laser` | Saying what glows, in every other lab that has something |
+| Slow computers (5, 22) | Fewer pixels, simpler drawing, the grids and ways to calculate that a lab has already, the quick test | Coarser grids and further ways to calculate |
+| Touch (23) | Scrolling, hints, tipping and zooming, room for the buttons | What a finger does in the picture |
+| Keyboard (14) | Every control of the page | Keys for the pictures that have none |
 
 ## 1. Shared styles and page code
 
@@ -49,7 +80,8 @@ It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all
 ## 7. An audit of the labs
 
 - For every lab: whether its controls make sense, and whether anything behaves strangely and needs fixing.
-- Faults in the layout are fixed in the same run as all this. The physics is not touched.
+- It has been done: [AUDIT.md](AUDIT.md), with a list for each kit in `handoff/`. Every lab was also read for how clear its controls are and for touch.
+- What the shared page or a declaration can mend is mended in the run. The rest waits for the kits' own sessions, after the overhaul.
 
 ## 8. Tags for QMKit's labs, and filters for every kit
 
@@ -132,8 +164,11 @@ It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all
 - Colours to change, from a simulation of the common kinds of colour blindness: charged leptons against the Higgs, and in the light style neutrinos
   against gluons. On the phase wheel some phases nearly a quarter turn apart look the same, because all of them are equally bright, so the safe version
   has to vary in brightness too.
-- To choose then: whether a lab inside another page follows the device as well. Today it is dark unless that page asks for light, and pages
-  may count on that.
+- **A lab inside another page has the same switches** as the full page: dark or light, high contrast, reduced motion, animation on or off, and units.
+  - A small button in the footer of the frame opens them, and the link of the frame can set each one. Such a link can also hide the button.
+  - Frames that are on other pages today look as they do now: dark unless their link says light, and playing unless it says not to or the device asks for less motion. A link can say that
+    the frame follows the device.
+  - What a visitor switches there holds for that visit, since many browsers don't let a frame on another site keep anything.
 
 ## 15. HDR
 
@@ -151,6 +186,7 @@ It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all
 - Support is found by trying and not from the browser's name: ask for extended output, read back what the canvas was given, and fall back
   to normal colours with the reason shown. A browser may accept the setting without showing it, and tables of browser support differ from what
   has been seen on real devices, so a test ramp from black to several times white belongs in it too, as those demos have.
+- A lab has to say what in its picture glows, or everything would get brighter. That is work inside the lab, so the run does it for `laser` alone.
 - Labs on a 2D canvas need a check of their own.
 - The extra copy costs time in every frame. It is to be measured against the targets in 5, and left out where HDR is off.
 
@@ -158,7 +194,7 @@ It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all
 
 - A switch for the units, such as SI, atomic and natural units, and one for the conventions. Both are shared by all labs: chosen once, they hold in every lab.
 - The units switch is in plain sight in each lab. Natural units are one of its choices in the labs on quantum mechanics and on relativity.
-- Leaning: it changes the sliders, the readings and the axes on the spot, and never what is being simulated.
+- It changes the sliders and the readings on the spot, in time also the axes, and never what is being simulated.
 - "Natural" is not one system: ħ = m = 1 for a particle, ħ = c = 1 for fields, c = 1 for special relativity, G = c = 1 for black holes. So the switch
   says what is set to 1.
 - The kits have the conversions already, and labs use those and no new code:
@@ -172,9 +208,12 @@ It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all
 - Some choices are more than another factor: where a well starts moves the axis and changes signs, and where the 2π of a Fourier transform stands
   changes the function. The kits translate those too, and a lab that offers such a choice has to draw it.
 - A lab opens in the usual units of its field, geometric units in GRKit for example, and the page remembers what a visitor chooses instead.
-- Leaning: a lab shows only the choices that matter to it.
-- To choose then: what a lab without a scale of its own does in SI. It could need a mass and a length first, as QMKit's `scaled` does, or not offer SI.
-- Leaning: the link to exactly this (12) has both choices.
+- **Every lab has the switch, natural units among its choices.** It is never hidden for want of a scale. A lab whose numbers have no size of their own lets a visitor choose one, such as an electron in a box of 1 nm, and
+  its values in SI follow from that. QMKit's `scaled` in `docs/units.md` does this from a mass and a length.
+- The declaration of such a lab offers a few scales that make sense for it. To choose then: which ones. Until a visitor picks one, the first of them stands beside the values.
+- Units can also be left off altogether.
+- Leaning: of the conventions, a lab shows only those that matter to it.
+- The link to exactly this (12) has the units, the scale and the conventions.
 
 ## 17. Cite this
 
@@ -225,7 +264,7 @@ It is for the lab pages and the documentation of SRKit, GRKit and QMKit, and all
   - Files with a hash in their name are kept from one release to the next and not fetched again.
   - It deletes only stores with its own prefix, because all sites on https://tonyxtyan.github.io/ share one storage.
 - For the kits: one worker for each kit, registered in the kit's own folder, so that it answers for that folder alone, with a prefix of its own.
-- To choose then: what is saved. Leaning: the shared code and the labs that have been opened, with a button that saves the whole kit. The code of all labs of
+- What is saved: the shared code and the labs that have been opened, and a button saves the whole kit. The code of all labs of
   a kit is small. QMKit's recorded thumbnails are about 40 MB, so they stay out and the still pictures stand in for them.
 - A lab inside another page, and a kit's headset scenes, are left out at first.
 - The commit in the line for citing (17) also says which version is being shown offline.
@@ -295,7 +334,7 @@ change things here, one point at a time, with each kit moving its pin when its o
 - The shared link can open a lab with its panel hidden. It can't start full screen, because browsers want a press for that.
 - "Pop out", which moves the panel to a window of its own, stays.
 
-Proposals for the labs with the most settings:
+Proposals for the labs with the most settings. In the run they get groups that open and close, and the rest of each proposal goes to `handoff/`:
 
 | Lab | Settings | How |
 | --- | --- | --- |
@@ -347,8 +386,34 @@ Proposals for the labs with the most settings:
 - Where storage is blocked, and in a lab inside a page of another site, nothing is kept and nothing fails: automatic starts from its guess each time. The setting is not in the shared link, because it is
   about the computer and not about the lab.
 
+## 23. Touch
+
+Reading every lab for touch showed that much of what is wrong is the same everywhere and is mended here once:
+
+- **Scrolling:** a picture that takes a finger blocks the scrolling of the page over all of it, unless the lab says `scroll`. The default becomes `scroll: "free"`, where the page scrolls until the lab has taken hold.
+- **Holding near a mark:** a helper for pictures where a press sets a point. A finger near the point drags it, a tap elsewhere sets it, and a stroke elsewhere scrolls. Labs take it up one by one.
+- **Buttons on the picture:** room is kept for one row, and on a phone there are often two or three, which cover the picture. The page keeps the room that they really take.
+- **Hints:** a lab names what can be dragged or pressed, and the page writes it on the picture until it has been done once.
+- **Pictures with depth:** one finger turns them, and can't tip them, because up and down scrolls the page. Two fingers tip and zoom.
+- **Time:** in a picture where a press picks the time, a finger can also drag along it sideways.
+- **Choices on the picture** have their question before them, as "The electrons: real, no repulsion, no exclusion".
+- **Starting over:** a button brings all settings and the scene back, and choosing the same preset again works.
+- **Steps:** a slider for whole numbers has a button for one up and one down.
+- **Settings that don't count just now** are hidden and not grey, and "Stay at" moves under the advanced ones.
+- What is held is shown beside the finger and not under it, by a helper that labs can use.
+
+## 24. Browsers
+
+- Today, from the code and not tried: the pages need WebGL 2 for pictures with depth, worker scripts that are modules, and units such as `svh` in the styles, so about Chrome and Edge 108, Firefox 121 and Safari 15.4 or
+  later. Without WebGL 2 a lab with depth says that its graphics didn't start.
+- WebGPU is only ever an extra. It is in Safari from version 26 on macOS 26, iOS 26 and iPadOS 26 on, and `tunnelling`, `double-slit`, `aharonov-bohm`, `quantum-field`, `spdc`, `quantum-fluid` and GRKit's `merger` can use it.
+- Films are made with the browser's own encoder, or recorded where it has none.
+- Suggestion: the last two versions of Chrome, Edge, Firefox and Safari are tested, on a desktop, a phone and a tablet, and older ones are not turned away but told what is missing.
+- Only GRKit is tried in real browsers by its CI today, in Chromium and WebKit. The shared browser test does it for all.
+
 ## Later
 
 - A DOI for every release, so that papers have a lasting reference.
+- Simple statistics without cookies, to see which labs are used. GoatCounter is one example, and nothing is chosen. It needs an account and a script on the pages, so it is not part of this run.
 
 Drafted by Claude Duet for Tony
