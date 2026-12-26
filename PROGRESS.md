@@ -43,3 +43,30 @@ Freeze the Stage 0 evidence and resolve external merge/release gates. Then extra
 2. Freeze the baseline and shared contracts, then turn the prototype components into tested and pinned kit adapters. Preserve current models, declarations, deep links and embeds. Reconcile external source branches separately.
 3. Migrate the remaining 86 public labs in independent batches, with invariant numerical checks, graphics/claims and documentation mapping, device and accessibility verification. Additional eligible kits adopt the same contracts independently; this public inventory does not enumerate private material.
 4. Keep implementation, proof/reference checking, and release approval separate. Nothing here authorizes a main-branch merge or a live-site switch. See [BUILD.md](BUILD.md), [GRAPHICS.md](GRAPHICS.md) and [CLAIMS.md](CLAIMS.md) for gates.
+
+## V21 — independent interaction review and corrections
+
+Four independent hands-on reviews informed this iteration. The following is a **prototype checkpoint**, not a claim that the full Stage 2 gate has passed.
+
+- Tested all nine mounted pilot labs in both Modern and Academic: **18 popup/stage geometry passes**. View/export popovers are isolated from the native viewport; opening or closing these controls did not change stage geometry, and there were zero renderer resizes while paused in the tested paths. The first-screen canvas fits beneath the actual introduction rather than requiring removal of its explanatory context.
+- Narrative readouts are presented separately from their numerical counterparts. Theme pilots are visibly identified; the catalogue information panel opens near its control and empty results offer local recovery. Docking settings preserve URL and focus behavior. The merger's model-scope note remains visible.
+- The placement suite passed 120 fixtures alongside the existing local automated suites. These are geometry, component and interaction checks, not an independent rerun of each physical model or a guarantee of device-level performance.
+- **Open native-renderer issue:** spectral annotations in the quantum-fluid chart can still overlap in certain narrow-chart conditions. This is a lab rendering issue for a dedicated follow-up; document the context and verify the correction in that chart, rather than globally shrinking labels or changing physical values. Cloud browser timings are noisy; a physical Mac check remains outstanding.
+- No public rollout, final theme acceptance, production migration or release approval is asserted. The inventory remains nine pilots and 86 frozen originals.
+
+### How the prototype relates to the original plan
+
+[PLAN.md](PLAN.md) defines the target; [BUILD.md](BUILD.md) defines the actual dependency order. Retain the original stage gates:
+
+| Stage | Original order and deliverable | Current status and remaining gate |
+| --- | --- | --- |
+| 0 | Resolve overlapping work and GRKit dev/main reconciliation; exact pinned baselines, stills/readings, route and performance capture; deterministic repeat. | Candidate snapshots and prototype inputs recorded. The complete repeatable all-lab baseline and reconciliation are not yet signed off. |
+| 1a | Extract QMKit shared code unchanged and switch QMKit, SRKit, GRKit to pinned copies; every baseline still and reading unchanged. | Prototype uses frozen sources and adapters; extraction into the shared production layer and consumer pins remain to be completed, with regression evidence. |
+| 1b | Define the additive lab declaration contract (freeze after Stage 2). | Prototype tests exercise existing declarations and settings links. The common schema and backwards-compatible metadata must still be finalized. |
+| 1c | Parallel Page, Controls, Address, Colour, Drawing, Documentation and Tests workstreams; independent all-lab numerical and visual checks. | Many Page, Controls, Address and Colour concepts are working in the preview. Complete shared implementation, scientific graphics and evidence contracts, documentation, numerical/unit, accessibility, performance and compatibility gates are outstanding. |
+| 2 | Original four trials: SRKit twins, QMKit quantum-fluid, QMKit standard-model, GRKit merger; additional paired apparatus/chart and slide adapter; HDR example in QMKit laser. All prescribed widths, themes, keyboard/touch, offline, graphics levels and unit systems; physical devices; then freeze the contract. | The nine current pilots include three of the original four, not the Standard Model; the extra six demonstrate broader UX. The original missing/extended trials and full test matrix are still required. Prototype usability review is not the gate. |
+| 3 | Ten non-overlapping migration batches (Q1–Q7, S1–S2, G1), plus docs, Lean stylesheet trial, Physics Kits landing page, offline, processor/headset and system tests. | The landing catalogue and several examples have been explored early. No production batch is considered migrated by exploring its labs in the prototype; recalculate the batch inventory against the final public baseline before assigning. |
+| 4 | Private staging, independent visitor audit, physical Mac/phone/tablet tests, Tony's HDR/touch/headset review and explicit release approval; only then coordinated switch. | Early staging and independent prototype reviews inform design; production switch is not approved. |
+| 5 | Refresh and hand off each kit's unresolved lab issues, separately from the UI overhaul. | Not started. Record validated lab-specific follow-ups now, including quantum-fluid spectral label overlap, without treating them as fixed. |
+
+The sequence has deliberately been supplemented by a quick, reversible prototype and catalogue design exploration before completing Stages 0–1. This reduces the risk of extracting or migrating into an unwanted interface; it does **not** replace or reorder the production acceptance gates. Once Tony agrees on the final design direction, return to the first incomplete baseline/extraction gate, verify the missing original trials, and use the unchanged stage dependencies for migration.
