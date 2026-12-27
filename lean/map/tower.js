@@ -257,6 +257,7 @@ function towerLayout(){
 function towerBlock(id){return towerView.blocks.find(b=>b.id===id)}
 function towerLive(){return towerView.blocks.filter(b=>b.state!=='gone')}
 function towerStanding(){return towerView.blocks.filter(b=>b.state==='stack'||b.state==='settle'||b.state==='pull')}
+function towerTarget(){return towerView.hover>=0?towerView.hover:towerView.focus}
 function towerChain(id){
  const set=new Set([id]);
  const walk=(start,rel)=>{
@@ -334,12 +335,13 @@ function towerPaintChrome(){
  }).join('');
  const modes=[['sandbox','Sandbox'],['jenga','Keep the boss'],['max','One-pull max']].map(([k,label])=>
   `<button type="button" class="towermode" data-tower-mode="${k}" aria-pressed="${towerView.mode===k}">${label}</button>`).join('');
- const focus=nodes[towerView.hover]||nodes[towerView.focus];
+ const target=towerTarget();
+ const focus=nodes[target];
  pick.innerHTML=`<div class="towerbar">
   <div class="towermodes" role="group" aria-label="Tower mode">${modes}</div>
   <div class="toweracts">
-   <button type="button" data-tower-act="inspect" ${towerView.focus<0&&towerView.hover<0?'disabled':''}>Read statement</button>
-   <button type="button" data-tower-act="pull" ${towerView.focus<0&&towerView.hover<0||!towerRunOpen(towerView.mode,towerView.remaining,towerView.boss)?'disabled':''}>Pull block</button>
+   <button type="button" data-tower-act="inspect" ${target<0?'disabled':''}>Read statement</button>
+   <button type="button" data-tower-act="pull" ${target<0||!towerRunOpen(towerView.mode,towerView.remaining,towerView.boss)?'disabled':''}>Pull block</button>
    <button type="button" data-tower-act="undo" ${towerView.history.length?'':'disabled'}>Undo</button>
    <button type="button" data-tower-act="reset" ${boss?'':'disabled'}>Reset</button>
    ${towerView.mode==='max'?`<button type="button" data-tower-act="reveal">Reveal</button>`:''}
@@ -380,8 +382,8 @@ function towerStatus(){
  return 'One-pull max: choose the single lemma that drops the most results, then pull it.'
 }
 function towerAct(act){
- if(act==='inspect'){const id=towerView.hover>=0?towerView.hover:towerView.focus;if(id>=0)inspect(id)}
- else if(act==='pull')towerPull(towerView.focus>=0?towerView.focus:towerView.hover);
+ if(act==='inspect'){const id=towerTarget();if(id>=0)inspect(id)}
+ else if(act==='pull')towerPull(towerTarget());
  else if(act==='undo')towerUndo();
  else if(act==='reset')towerReset();
  else if(act==='reveal'){towerView.revealed=true;towerPaintChrome();towerPaint()}
@@ -389,7 +391,7 @@ function towerAct(act){
 function towerReset(){
  if(towerView.boss<0)return;
  towerStop();towerRebuild();towerView.history=[];towerView.pulledSafe=0;towerView.guess=null;towerView.revealed=false;towerView.impact='';
- towerView.focus=towerView.boss;
+ towerView.focus=towerView.boss;towerView.hover=-1;
  if(state.sel>=0&&towerView.boss>=0)inspect(towerView.boss,false);
  towerPaintChrome();towerPaint()
 }
@@ -398,7 +400,7 @@ function towerUndo(){
  if(!prev)return;
  towerStop();
  towerView.remaining=prev.remaining;towerView.fallen=prev.fallen;towerView.pulledSafe=prev.pulledSafe;towerView.guess=prev.guess;
- towerView.focus=towerView.remaining.includes(towerView.boss)?towerView.boss:towerView.remaining[0]??-1;
+ towerView.focus=towerView.remaining.includes(towerView.boss)?towerView.boss:towerView.remaining[0]??-1;towerView.hover=-1;
  if(state.sel>=0&&towerView.focus>=0)inspect(towerView.focus,false);
  towerLayout();towerPaintChrome();towerPaint()
 }
@@ -684,10 +686,10 @@ function towerKey(e){
   towerPaintChrome();towerPaint();return
  }
  if(e.key==='Enter'||e.key==='p'||e.key==='P'||e.key===' '){
-  e.preventDefault();towerPull(towerView.focus>=0?towerView.focus:live[towerView.cursor]?.id);return
+  e.preventDefault();towerPull(towerTarget()>=0?towerTarget():live[towerView.cursor]?.id);return
  }
  if(e.key==='i'||e.key==='I'){
-  const id=towerView.focus>=0?towerView.focus:live[towerView.cursor]?.id;
+  const id=towerTarget()>=0?towerTarget():live[towerView.cursor]?.id;
   if(id>=0){e.preventDefault();inspect(id)}
   return
  }
@@ -705,6 +707,6 @@ if(typeof globalThis!=='undefined'){
  Object.assign(globalThis,{
   TOWER_FLAGSHIPS,towerCone,towerDepends,towerUsersIn,towerSample,towerSampledDepth,
   towerCollapse,towerSafe,towerRunOpen,towerMaxDamage,towerImpactText,towerGuestIds,towerIsGuest,isTower,towerView,towerShow,towerHide,
-  towerSetRoot,towerLaunch,towerPull
+  towerSetRoot,towerLaunch,towerPull,towerTarget
  })
 }

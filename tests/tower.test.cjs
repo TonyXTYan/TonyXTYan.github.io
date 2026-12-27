@@ -24,7 +24,7 @@ function graphFromSnapshot() {
 const context = { console, Set, Map, Math };
 vm.runInNewContext(read('tower.js'), context);
 const {
-  TOWER_FLAGSHIPS, towerCone, towerDepends, towerSample, towerCollapse, towerSafe, towerRunOpen, towerMaxDamage, towerImpactText, towerIsGuest
+  TOWER_FLAGSHIPS, towerCone, towerDepends, towerSample, towerCollapse, towerSafe, towerRunOpen, towerMaxDamage, towerImpactText, towerIsGuest, towerTarget, towerView
 } = context;
 const nodes = graphFromSnapshot();
 const byName = new Map(nodes.map(n => [n.name, n]));
@@ -39,6 +39,32 @@ test('the map page loads the tower module beside the existing views', () => {
   assert.match(read('tower.js'), /towerPull\(id\)/);
   assert.match(read('tower.js'), /Read statement/);
   assert.match(read('app.js'), /Click a block to pull it/);
+  assert.match(read('tower.js'), /function towerTarget\(\)\{return towerView\.hover>=0\?towerView\.hover:towerView\.focus\}/);
+  assert.match(read('tower.js'), /act==='inspect'\)\{const id=towerTarget\(\)/);
+  assert.match(read('tower.js'), /act==='pull'\)towerPull\(towerTarget\(\)\)/);
+});
+
+test('Pull block uses the same hovered target as the preview and Read statement', () => {
+  const graph = [
+    { i: 0, name: 'A', kind: 'theorem', module: 'M', out: [], inc: [], depth: 2 },
+    { i: 1, name: 'B', kind: 'theorem', module: 'M', out: [], inc: [], depth: 1 },
+    { i: 2, name: 'C', kind: 'def', module: 'M', out: [], inc: [], depth: 0 },
+    { i: 3, name: 'D', kind: 'def', module: 'M', out: [], inc: [], depth: 0 },
+    { i: 4, name: 'E', kind: 'theorem', module: 'M', out: [], inc: [], depth: 0 }
+  ];
+  const link = (a, b) => { graph[a].out.push(graph[b]); graph[b].inc.push(graph[a]); };
+  link(0, 1); link(0, 2); link(1, 3);
+  const remaining = towerSample(graph, 0);
+  assert.equal(towerSafe(graph, remaining, 4, 0), true);
+  towerView.hover = 4;
+  towerView.focus = 0;
+  assert.equal(towerTarget(), 4);
+  assert.equal(towerCollapse(graph, remaining, towerTarget()).includes(0), false);
+  towerView.hover = -1;
+  assert.equal(towerTarget(), 0);
+  towerView.hover = 4;
+  towerView.focus = 4;
+  assert.equal(towerTarget(), 4);
 });
 
 test('flagship theorems are in the snapshot and raise a readable tower', () => {
