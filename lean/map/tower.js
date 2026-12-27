@@ -2,14 +2,14 @@
 // Proof-dependency towers. Logic is DOM-free so Node tests can load this file
 // in a vm. The view draws a light 2D stack and plays DAG-truthful collapses.
 const TOWER_FLAGSHIPS=[
- ['PhyslibQuantumMechanics.CHSH.bell_chsh','CHSH / Bell inequality'],
- ['PhyslibQuantumOptics.hom_visibility','Hong–Ou–Mandel visibility'],
  ['PhyslibColdAtoms.DiluteGas.dilute_gas_energy','Dilute gas energy'],
  ['PhyslibColdAtoms.HarmonicTrap.tendsto_condensedFraction','Condensed fraction'],
- ['PhysLibRelativity.SR.boost_mul_boost_ne_comm','Boosts do not commute'],
+ ['PhyslibQuantumMechanics.ManyParticles.Fock.tendsto_g2_fermi','Fermion dip'],
+ ['PhyslibQuantumOptics.chsh_bragg','Multi-pair CHSH'],
+ ['PhyslibQuantumOptics.hom_visibility','Hong–Ou–Mandel visibility'],
+ ['PhysLibRelativity.GR.RayFate.absorbed_super','Light falls into the black hole'],
  ['PhyslibStatisticalMechanics.PhotonMode.minimum','Gibbs free-energy minimum'],
- ['PhyslibElectromagnetism.Interop.ChargedBox.cube','Charged box current'],
- ['PhyslibElectromagnetism.integral_laplacian_mul_coulombPotential','Coulomb Poisson equation']
+ ['PhyslibElectromagnetism.Interop.ChargedBox.cube','Charged box current']
 ];
 const TOWER_LIB_COLORS=['#e0a21a','#2bb3c9','#e05a4f','#3d9a62','#c084d6','#4d86e0','#8b97a8'];
 const TOWER_MAX=42,TOWER_MIN=15;
@@ -205,6 +205,11 @@ function towerBlock(id){return towerView.blocks.find(b=>b.id===id)}
 function towerLive(){return towerView.blocks.filter(b=>b.state!=='gone')}
 function towerStanding(){return towerView.blocks.filter(b=>b.state==='stack'||b.state==='settle'||b.state==='pull')}
 function towerTarget(){return towerView.hover>=0?towerView.hover:towerView.focus}
+function towerNodeDepth(n){
+ if(!n)return 0;
+ if(n.depth!=null)return n.depth;
+ return n.depth=n.out.reduce((m,d)=>Math.max(m,towerNodeDepth(d)+1),0)
+}
 function towerChain(id){
  const set=new Set([id]);
  const walk=(start,rel)=>{
@@ -261,6 +266,7 @@ function towerHide(){
  if(el('towercanvas'))el('towercanvas').hidden=true;
  if(el('towerhud'))el('towerhud').hidden=true;
  if(el('towerpick'))el('towerpick').hidden=true;
+ if(el('q'))el('q').placeholder='Search by topic or Lean name';
  if(el('graph'))el('graph').hidden=false;
  if(el('overlay'))el('overlay').hidden=false;
  if(el('labels'))el('labels').hidden=false;
@@ -278,11 +284,12 @@ function towerPaintChrome(){
  const hud=el('towerhud'),pick=el('towerpick');
   const flags=TOWER_FLAGSHIPS.filter(([name])=>idx.has(name)).map(([name,title])=>{
   const n=nodes[idx.get(name)];
-  return `<button type="button" class="towerflag${state.towerRoot===name?' on':''}" data-tower-root="${esc(name)}" title="${esc(name)}">${dot(n.lib)}<span><b>${esc(title)}</b><small>${esc(short(n))}</small></span></button>`
+  return `<button type="button" class="towerflag${state.towerRoot===name?' on':''}" data-tower-root="${esc(name)}" title="${esc(name)}">${dot(n.lib)}<span><b>${esc(title)}</b><small>${esc(short(n))} · cone ${fmt(towerCone(nodes,n.i).size)} · depth ${fmt(towerNodeDepth(n))}</small></span></button>`
  }).join('');
  const target=towerTarget();
  const focus=nodes[target];
  pick.innerHTML=`<div class="towerbar">
+  <button type="button" class="towersearch" data-tower-act="search">Search any theorem</button>
   <div class="toweracts">
    <button type="button" data-tower-act="inspect" ${target<0?'disabled':''}>Read statement</button>
    <button type="button" data-tower-act="pull" ${target<0?'disabled':''}>Pull block</button>
@@ -303,11 +310,20 @@ function towerPaintChrome(){
  el('zoom').textContent=Math.round(towerView.zoom*100)+'%'
 }
 function towerStatus(){
- if(towerView.boss<0)return 'Search for any result, or choose a flagship theorem.';
+ if(towerView.boss<0)return 'Search any theorem, or choose a flagship tower.';
  return 'Pull any block. Undo and Reset restore the stack.'
 }
+function towerSearchAny(){
+ const q=typeof el==='function'?el('q'):null;
+ if(!q)return;
+ q.placeholder='Search any theorem to raise its tower';
+ q.focus();
+ if(typeof search==='function')search();
+ (typeof el==='function'?el('lookup'):null)?.scrollIntoView({block:'nearest'});
+}
 function towerAct(act){
- if(act==='inspect'){const id=towerTarget();if(id>=0)inspect(id)}
+ if(act==='search')towerSearchAny();
+ else if(act==='inspect'){const id=towerTarget();if(id>=0)inspect(id)}
  else if(act==='pull')towerPull(towerTarget());
  else if(act==='undo')towerUndo();
  else if(act==='reset')towerReset();

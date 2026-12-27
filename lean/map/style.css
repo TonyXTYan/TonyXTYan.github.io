@@ -607,6 +607,7 @@ button.flow-end:enabled:hover { background:none; color:#0000ee; text-decoration:
 #towerpick .towerbar { display:flex; flex-wrap:wrap; gap:8px 14px; justify-content:space-between; align-items:center }
 .towerbar { display:flex; flex-wrap:wrap; gap:8px 14px; justify-content:space-between; align-items:center }
 .toweracts { display:flex; flex-wrap:wrap; gap:6px }
+.towersearch { font-weight:bold }
 .towerflag.on { background:#e8eefc; box-shadow:inset 3px 0 #26489b }
 .towerflags { display:flex; flex-wrap:wrap; gap:6px; padding:8px 0 0 }
 .towerflag { display:flex; align-items:center; gap:8px; text-align:left; min-height:38px }

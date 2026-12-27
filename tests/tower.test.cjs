@@ -86,11 +86,15 @@ test('Pull block uses the same hovered target as the preview and Read statement'
 
 test('flagship theorems are in the snapshot and raise a readable tower', () => {
   assert.equal(TOWER_FLAGSHIPS.length >= 6, true);
+  const libs = new Set();
   for (const [name] of TOWER_FLAGSHIPS) {
     const boss = byName.get(name);
     assert.ok(boss, name);
+    libs.add(boss.lib);
     const cone = towerCone(nodes, boss.i);
     const sample = towerSample(nodes, boss.i);
+    assert.ok(cone.size >= 20, name + ' cone ' + cone.size);
+    assert.ok(boss.depth >= 4, name + ' depth ' + boss.depth);
     assert.ok(cone.has(boss.i), name);
     assert.ok(sample.includes(boss.i), name);
     assert.ok(sample.length <= 42, name + ' sample ' + sample.length);
@@ -100,6 +104,10 @@ test('flagship theorems are in the snapshot and raise a readable tower', () => {
       assert.equal(id === boss.i || towerDepends(nodes, boss.i, id), true, name + ' kept a non-dependency');
     }
   }
+  assert.deepEqual([...libs].sort((a, b) => a - b), [0, 1, 2, 3, 4, 5]);
+  assert.ok(TOWER_FLAGSHIPS.some(([name]) => name.includes('.GR.')), 'flagships include a general-relativity theorem');
+  assert.match(read('tower.js'), /Search any theorem/);
+  assert.match(read('tower.js'), /cone \$\{fmt\(towerCone\(nodes,n\.i\)\.size\)\} · depth/);
 });
 
 test('pulling a lemma drops exactly the remaining results that depend on it', () => {
