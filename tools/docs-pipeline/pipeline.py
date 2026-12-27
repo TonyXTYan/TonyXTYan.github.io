@@ -197,7 +197,7 @@ def _build(name,root,out,config=None,mount_prefix=None,preview_native_links=Fals
   anchors=set(doc.xpath('.//*[@id]/@id')); require(len(anchors)==len(doc.xpath('.//*[@id]/@id')),'Duplicate IDs remain')
   explicit=explicit_ids_outside_fences(md)
   require(len(explicit)==len(set(explicit)) and set(explicit)<=anchors,'Explicit anchor disappeared or duplicated in '+path)
-  titles=doc.xpath('.//h1');title=plain(titles[0]) if titles else path
+  titles=doc.xpath('.//h1');title=plain(titles[0]) if titles else ('Lensing comparison tables' if path=='docs/lensing-vs-patch/tables.md' else path)
   entry=dict(path=path,route=route,raw=copy_raw(path,data,generated is not None),data=data,doc=doc,anchors=anchors,explicit=explicit,title=title,generated=generated)
   source_routes[path]=entry;pages.append(entry)
  for path,route in p['pages'].items():register(path,route,read(path))
@@ -269,11 +269,40 @@ def _build(name,root,out,config=None,mount_prefix=None,preview_native_links=Fals
   require(k is not None,'Missing relative source path '+href+' from '+e['path']+' (resolved '+dest+')')
   require(not is_img,'Unexpected image source')
   return source_url(repo,rev,dest,k)+('?' + u.query if u.query else '')+('#'+quote(frag,safe='-_.') if frag else ''),dict(kind='pinned-source',href=href,target_key=source_key(repo,rev,dest,frag))
- entries=[]
+ entries=[];search=[]
+ def link(e,route,label,**attrs):
+  href=relative(e['route'],route)
+  return '<a href="'+esc.escape(href,quote=True)+'"'+''.join(' '+k.replace('_','-')+'="'+esc.escape(v,quote=True)+'"' for k,v in attrs.items())+'>'+esc.escape(label)+'</a>'
+ def native(e,route,label):
+  require(route in p['native_link_targets'],'Unexpected shell native route')
+  public_url='https://tonyxtyan.github.io'+native_prefix+route
+  dependencies[route]=dict(route=route,kind='native-builder',status='delegated-not-generated',public_url=public_url,preview_link='external-live' if preview_native_links else 'native-relative')
+  return '<a href="'+esc.escape(public_url if preview_native_links else relative(e['route'],route),quote=True)+'">'+esc.escape(label)+'</a>'
  def shell(e,body):
-  nav=' '.join('<a href="'+esc.escape(relative(e['route'],x['route']),quote=True)+'">'+esc.escape(x['title'])+'</a>' for x in pages if x['route'] in ('docs/index.html','docs/labs.html','docs/conventions.html','docs/measured.html','docs/python.html','docs/evidence/lean.html'))
+  groups={}
+  for x in pages:
+   route=x['route'];group='Examples' if '/examples/' in route else 'Verification' if '/evidence/' in route else 'Reference' if '/reference/' in route or route.endswith('/python.html') else 'Guides'
+   groups.setdefault(group,[]).append(x)
+  nav=''
+  for group in ('Guides','Examples','Reference','Verification'):
+   if group not in groups:continue
+   nav+='<p class="nav-group">'+group+'</p><ul>'
+   for x in groups[group]:
+    label={'docs/index.html':'Overview','docs/reference/repository.html':'Repository README','docs/python.html':'Python API','docs/reference/site-build.html':'Site build','docs/demo-lensing/tables.html':'Demo lensing comparison tables'}.get(x['route'],x['title'])
+    nav+='<li>'+link(e,x['route'],label,**({'aria_current':'page'} if x is e else {}))+'</li>'
+   nav+='</ul>'
+  local=[]
+  for el in e['doc'].xpath('.//h2|.//h3|.//h4|.//h5|.//h6'):
+   local.append('<li class="level-'+el.tag[1]+'"><a href="#'+quote(el.get('id'),safe='-_.')+'">'+esc.escape(plain(el))+'</a></li>')
+  toc='<aside class="page-toc" aria-label="On this page"><details open><summary>On this page</summary><ul>'+''.join(local)+'</ul></details></aside>' if local else ''
   doclink=source_url(repo,rev,e['generated']['generator'] if e['generated'] else e['path'])
-  return '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc.escape(e['title'])+' · '+name+'</title><link rel="stylesheet" href="'+relative(e['route'],'docs/pipeline.css')+'"></head><body data-kit="'+name+'" data-source-sha="'+digest(e['data'])+'"><nav aria-label="Documentation">'+nav+'</nav><main><article>'+body+'</article><footer><a href="'+relative(e['route'],e['raw'])+'">Markdown source</a> · <a href="'+doclink+'">Pinned source</a> · <a href="'+relative(e['route'],'docs/agent-index.json')+'">Agent index</a> · <code>'+rev+'</code></footer></main></body></html>\n'
+  github='https://github.com/'+repo
+  native_api=''.join('<li>'+native(e,r,l)+'</li>' for r,l in [('docs/rust/srkit_core/index.html','Rust API'),('docs/js/index.html','JavaScript API')] if r in p['native_link_targets'])
+  kit_home=native(e,'index.html','Kit home') if 'index.html' in p['native_link_targets'] else link(e,'docs/index.html','Kit home')
+  return ('<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc.escape(e['title'])+' · '+name+'</title><link rel="stylesheet" href="'+relative(e['route'],'docs/pipeline.css')+'"><script defer src="'+relative(e['route'],'docs/pipeline.js')+'"></script></head>'
+   '<body data-kit="'+name+'" data-source-sha="'+digest(e['data'])+'"><header class="site-header"><div class="brand">'+link(e,'docs/index.html',name+' documentation')+'</div><div class="header-links">'+kit_home+'<a href="'+github+'">GitHub</a></div></header>'
+   '<div class="docs-layout"><aside class="sidebar"><details class="index-panel" open><summary>Documentation index</summary><form class="docs-search" role="search" action="'+relative(e['route'],'docs/index.html')+'"><label>Search documentation<input type="search" name="q" placeholder="Search pages and sections" autocomplete="off"></label><button type="submit">Search</button><p class="search-status" aria-live="polite"></p><ol class="search-results" hidden></ol></form><nav aria-label="Documentation">'+nav+('<p class="nav-group">Native APIs</p><ul>'+native_api+'</ul>' if native_api else '')+'</nav></details></aside>'
+   '<main><article>'+body+'</article><footer><div class="footer-links">'+kit_home+'<a href="'+github+'">GitHub repository</a><a href="'+github+'/issues">Issues</a><a href="'+github+'/tree/'+rev+'">Pinned revision</a></div><div class="footer-links"><a href="'+relative(e['route'],e['raw'])+'">Markdown source</a><a href="'+doclink+'">Pinned source</a><a href="'+relative(e['route'],'docs/agent-index.json')+'">Agent index</a></div><p class="revision">Source revision <code>'+rev+'</code></p></footer></main>'+toc+'</div></body></html>\n')
  for e in pages:
   doc=e['doc'];links=[]
   for el in doc.xpath('.//a[@href]|.//img[@src]'):
@@ -290,9 +319,12 @@ def _build(name,root,out,config=None,mount_prefix=None,preview_native_links=Fals
    sections.append(dict(key=source_key(repo,rev,e['path'],a),anchor=a,heading=plain(el),level=int(el.tag[1]),route=prefix+e['route']+'#'+quote(a,safe='-_.'),source_path=e['path'],source_sha256=digest(e['data'])))
   entry=dict(key=source_key(repo,rev,e['path']),source_path=e['path'],source_sha256=digest(e['data']),source_blob=(meta[e['path']][2] if not e['generated'] else None),source_route=prefix+e['raw'],human_route=prefix+e['route'],title=e['title'],generated=e['generated'],anchors=sorted(e['anchors']),explicit_anchors=e['explicit'],sections=sections,links=links)
   body=(doc.text or '')+''.join(html.tostring(x,encoding='unicode',method='html') for x in doc)
+  search.append(dict(title=e['title'],route=e['route'].removeprefix('docs/'),text=plain(doc),sections=[dict(title=x['heading'],anchor=x['anchor']) for x in sections]))
   artifact=shell(e,body).encode();write(safe_under(out,e['route']),artifact);entry['html_sha256']=digest(artifact);entries.append(entry)
  write(out/'docs/pipeline.css',(HERE/'pipeline.css').read_bytes())
- dump(out/'docs/agent-index.json',dict(**SETTINGS,kit=name,repository=repo,revision=rev,branch_context=p['branch_context'],visibility='public',prefix=prefix,native_prefix=native_prefix,preview_native_links=preview_native_links,pages=entries,files=[files[k] for k in sorted(files)],native_dependencies=[dependencies[k] for k in sorted(dependencies)],stylesheet_sha256=digest((HERE/'pipeline.css').read_bytes()),render_tools=dict(lxml=lxml_version,pandoc=run(['pandoc','--version']).decode().splitlines()[0],python='.'.join(map(str,sys.version_info[:3])))))
+ write(out/'docs/pipeline.js',(HERE/'pipeline.js').read_bytes())
+ dump(out/'docs/search-index.json',search)
+ dump(out/'docs/agent-index.json',dict(**SETTINGS,kit=name,repository=repo,revision=rev,branch_context=p['branch_context'],visibility='public',prefix=prefix,native_prefix=native_prefix,preview_native_links=preview_native_links,pages=entries,files=[files[k] for k in sorted(files)],native_dependencies=[dependencies[k] for k in sorted(dependencies)],stylesheet_sha256=digest((HERE/'pipeline.css').read_bytes()),navigation_script_sha256=digest((HERE/'pipeline.js').read_bytes()),search_index_sha256=digest((out/'docs/search-index.json').read_bytes()),render_tools=dict(lxml=lxml_version,pandoc=run(['pandoc','--version']).decode().splitlines()[0],python='.'.join(map(str,sys.version_info[:3])))))
  print(f'{name}: {len(pages)} pages; {sum(len(x["sections"]) for x in entries)} headings; {sum(len(x["links"]) for x in entries)} links; {len(dependencies)} delegated native routes')
  return out
 

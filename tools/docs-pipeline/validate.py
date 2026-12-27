@@ -36,6 +36,8 @@ def validate(kit,root,out,config=None):
  deps={d['route'] for d in manifest['native_dependencies']}
  check(deps<=set(profile['native_link_targets']),'unexpected delegated dependencies')
  check((out/'docs/pipeline.css').read_bytes()==(Path(__file__).parent/'pipeline.css').read_bytes() and sha(out/'docs/pipeline.css')==manifest['stylesheet_sha256'],'editable stylesheet drift')
+ check(sha(out/'docs/pipeline.js')==manifest['navigation_script_sha256'] and (out/'docs/pipeline.js').read_bytes()==(Path(__file__).parent/'pipeline.js').read_bytes(),'trusted navigation script drift')
+ check(sha(out/'docs/search-index.json')==manifest['search_index_sha256'],'search index drift')
  keys=set()
  for f in manifest['files']:
   p=out/f['route'];check(p.is_file() and sha(p)==f['sha256'],'file hash mismatch '+f['route'])
@@ -56,6 +58,10 @@ def validate(kit,root,out,config=None):
   for s in p['sections']:
    check(s['key']==source_key(profile['repository'],profile['revision'],p['source_path'],s['anchor']) and s['source_sha256']==p['source_sha256'],'heading identity mismatch')
    check(s['route'].startswith(prefix) and s['anchor'] in anchors[route],'heading route mismatch')
+ search=json.loads((out/'docs/search-index.json').read_text());check(len(search)==len(manifest['pages']),'search page inventory')
+ for row in search:
+  route='docs/'+row['route'];check(route in anchors,'unresolved search route')
+  check(all(x['anchor'] in anchors[route] for x in row['sections']),'unresolved search anchor')
  for p in manifest['pages']:
   for link in p['links']:
    if link['kind'] in ('human-document','local-anchor'):
@@ -64,7 +70,11 @@ def validate(kit,root,out,config=None):
   check(all(l.get('kind')!='proof-verified' for l in p['links']),'inferred proof join')
  for route,doc in docs.items():
   math+=len(doc.xpath('//*[local-name()="math"]'));code+=len(doc.xpath('//pre'))
-  check(not doc.xpath('//script|//iframe|//object|//embed'),'untrusted authored active content')
+  scripts=doc.xpath('//script');check(len(scripts)==1 and scripts[0].get('src') and not scripts[0].text and not doc.xpath('//article//script|//iframe|//object|//embed'),'untrusted authored active content')
+  check(urlsplit(urljoin('https://fixture.invalid'+prefix+route,scripts[0].get('src'))).path==prefix+'docs/pipeline.js','unexpected script')
+  check(len(doc.xpath('//nav[@aria-label="Documentation"]//a[@aria-current="page"]'))==1,'missing current sidebar page')
+  check(len(doc.xpath('//form[@role="search"]//input[@type="search"]'))==1,'missing documentation search')
+  check(doc.xpath('//footer//a[@href=$u]',u='https://github.com/'+profile['repository']),'missing repository footer link')
   for el in doc.xpath('//*[@href]|//*[@src]'):
    val=el.get('href') or el.get('src');u=urlsplit(val)
    if u.scheme or u.netloc:

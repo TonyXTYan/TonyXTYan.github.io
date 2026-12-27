@@ -159,3 +159,7 @@ Documentation task clarified separately: [DOCUMENTATION.md](DOCUMENTATION.md) de
 
 - Compiler fixes: parsed Markdown AST distinguishes actual anchors from literal examples; nested math preserved; strict passive resource policy rejects unsupported HTML attributes and unsafe SVG; native/delegated links and figures retain query/fragment, and same-repository links pin exact existing targets. Agent index exposed in every footer.
 - Validator now independently rebuilds pinned sources before comparing the complete artifact inventory, hashes and manifest, then checks routes, anchors and typed graph edges. 12/12 tests passed, including deterministic SR/GR builds, negative fixtures, native and preview prefixes. SRKit 16 pages/195 headings; GRKit 13 pages/93 headings. No new scientific certification, no native builder or production changes.
+
+### Documentation shell follow-up (V35)
+
+The compact standalone compiler output now carries the same documentation navigation expectation as the richer review: persistent grouped left index, full-text/page/section search, current-page highlighting, local contents, responsive collapsible navigation, repository/issue/source/Agent index footer, and native API links. The compiler owns its local script and deterministic search index, and validates both against a pinned rebuild. Native production pages are unchanged; exact snapshot and browser verification recorded separately.

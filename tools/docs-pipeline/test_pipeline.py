@@ -132,6 +132,23 @@ class Gates(unittest.TestCase):
    self.assertIn('/tree/'+rev+'/docs',b)
    self.assertIn('target not verified at this pinned revision',b)
    self.assertIn('href="agent-index.json">Agent index</a>',b)
+ def test_documentation_shell_and_search(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   src,out,c=self.fixture(tmp,'## Searchable heading\n\nUnique corpus phrase and `literal code`.\n\n<script>bad()</script>')
+   build('GRKit',src,out,c);validate('GRKit',src,out,c)
+   from lxml import html
+   doc=html.parse(str(out/'docs/index.html'))
+   self.assertEqual(doc.xpath('//nav//a[@aria-current="page"]/text()'),['Overview'])
+   self.assertTrue(doc.xpath('//form[@role="search"]//input[@type="search"]'))
+   self.assertEqual(doc.xpath('//script/@src'),['pipeline.js'])
+   self.assertFalse(doc.xpath('//article//script'))
+   self.assertTrue(doc.xpath('//footer//a[@href="https://github.com/TonyXTYan/GRKit/issues"]'))
+   rows=json.loads((out/'docs/search-index.json').read_text())
+   self.assertEqual(rows[0]['route'],'index.html')
+   self.assertIn('Unique corpus phrase',rows[0]['text'])
+   self.assertTrue(any(x['anchor']=='searchable-heading' for x in rows[0]['sections']))
+   (out/'docs/pipeline.js').write_text('alert(1)')
+   with self.assertRaisesRegex(AssertionError,'artifact differs'):validate('GRKit',src,out,c)
  def test_standalone_private_subprefix(self):
   with tempfile.TemporaryDirectory(dir=HERE) as tmp:
    d=Path(tmp)/'SRKit'
