@@ -38,6 +38,10 @@ def validate(kit,root,out,config=None):
  check((out/'docs/pipeline.css').read_bytes()==(Path(__file__).parent/'pipeline.css').read_bytes() and sha(out/'docs/pipeline.css')==manifest['stylesheet_sha256'],'editable stylesheet drift')
  check(sha(out/'docs/pipeline.js')==manifest['navigation_script_sha256'] and (out/'docs/pipeline.js').read_bytes()==(Path(__file__).parent/'pipeline.js').read_bytes(),'trusted navigation script drift')
  check(sha(out/'docs/search-index.json')==manifest['search_index_sha256'],'search index drift')
+ check((out/'docs/documentation-theme.css').read_bytes()==(Path(__file__).parent/'documentation-theme.css').read_bytes() and sha(out/'docs/documentation-theme.css')==manifest['theme_stylesheet_sha256'],'documentation theme stylesheet drift')
+ check(len(manifest['text_font_assets'])==10,'reading font bundle inventory')
+ for f in manifest['text_font_assets']:
+  path=out/f['route'];check(path.is_file() and sha(path)==f['sha256'],'reading font hash drift')
  check(len(manifest['math_font_assets'])==5,'math font bundle inventory')
  for f in manifest['math_font_assets']:
   path=out/f['route'];check(path.is_file() and sha(path)==f['sha256'],'math font hash drift')
