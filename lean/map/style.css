@@ -606,8 +606,8 @@ button.flow-end:enabled:hover { background:none; color:#0000ee; text-decoration:
 #towerpick { margin:8px 0 0; padding:8px 0 10px; background:#fff; border-bottom:1px solid var(--hair) }
 #towerpick .towerbar { display:flex; flex-wrap:wrap; gap:8px 14px; justify-content:space-between; align-items:center }
 .towerbar { display:flex; flex-wrap:wrap; gap:8px 14px; justify-content:space-between; align-items:center }
-.towermodes,.toweracts { display:flex; flex-wrap:wrap; gap:6px }
-.towermode[aria-pressed=true],.towerflag.on { background:#e8eefc; box-shadow:inset 3px 0 #26489b }
+.toweracts { display:flex; flex-wrap:wrap; gap:6px }
+.towerflag.on { background:#e8eefc; box-shadow:inset 3px 0 #26489b }
 .towerflags { display:flex; flex-wrap:wrap; gap:6px; padding:8px 0 0 }
 .towerflag { display:flex; align-items:center; gap:8px; text-align:left; min-height:38px }
 .towerflag small { display:block; color:var(--soft); font-size:.78rem }
@@ -616,7 +616,6 @@ button.flow-end:enabled:hover { background:none; color:#0000ee; text-decoration:
 .towerlegend span { display:flex; align-items:center; gap:7px }
 .towerlegend i { width:11px; height:11px; border-radius:2px; display:inline-block; border:1px solid #455469 }
 .towerlegend i.boss { background:#fff8e8 }
-.towerlegend i.guest { background:#f4f7fb; border-style:dashed }
 .towerstatus { max-width:36rem; text-align:right; font-size:.86rem; color:var(--soft) }
 .towerpop { position:absolute; right:12px; top:12px; width:min(280px,42%); background:#fff; border:1px solid var(--rule); padding:8px 11px; line-height:1.32 }
 .towerpop .overline,.towerpop small { display:block; color:var(--soft); font-size:.88rem }
