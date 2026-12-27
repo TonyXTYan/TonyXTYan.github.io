@@ -66,19 +66,51 @@ function towerScore(graph,n,cone,bossId){
  if(n.depth===0)s+=6;
  return s
 }
+function towerGuestIds(graph,bossId,cone=towerCone(graph,bossId)){
+ const boss=graph[bossId];
+ if(!boss)return [];
+ const seen=new Set(),out=[];
+ const add=id=>{
+  if(id==null||id===bossId||cone.has(id)||seen.has(id)||!graph[id])return;
+  seen.add(id);out.push(id)
+ };
+ for(const u of boss.inc||[])add(u.i??u);
+ const neighbors=[];
+ for(const n of graph){
+  if(!n||n.i===bossId||cone.has(n.i))continue;
+  if(boss.module&&n.module===boss.module)neighbors.push(n)
+ }
+ neighbors.sort((a,b)=>(b.kind==='theorem')-(a.kind==='theorem')||(b.inc?.length||0)-(a.inc?.length||0)||a.i-b.i);
+ for(const n of neighbors)add(n.i);
+ return out
+}
+function towerIsGuest(graph,bossId,id){
+ return id!==bossId&&!towerDepends(graph,bossId,id)
+}
 function towerSample(graph,bossId,limit=TOWER_MAX){
- if(limit===TOWER_MAX&&towerCone(graph,bossId).size>TOWER_MAX)limit=30;
  const cone=towerCone(graph,bossId);
+ const guests=towerGuestIds(graph,bossId,cone);
+ const guestTake=Math.min(6,guests.length);
+ let coneLimit=limit;
+ if(limit===TOWER_MAX&&cone.size>TOWER_MAX)coneLimit=Math.max(TOWER_MIN,30-guestTake);
+ else if(limit===TOWER_MAX)coneLimit=Math.max(cone.size,Math.min(limit,42-guestTake));
  const ids=[...cone];
- if(ids.length<=limit)return ids.sort((a,b)=>a-b);
- const ranked=ids.map(i=>graph[i]).filter(Boolean).sort((a,b)=>towerScore(graph,b,cone,bossId)-towerScore(graph,a,cone,bossId)||a.i-b.i);
  const keep=new Set([bossId]);
- const take=n=>{if(keep.size<limit)keep.add(n.i)};
- for(const n of ranked)if(n.kind==='theorem'&&!n.ext)take(n);
- for(const n of ranked)if(n.depth===0||n.out.length===0)take(n);
- for(const n of ranked)take(n);
- if(keep.size<Math.min(TOWER_MIN,cone.size)){
-  for(const n of ranked){keep.add(n.i);if(keep.size>=Math.min(TOWER_MIN,cone.size))break}
+ if(ids.length<=coneLimit)for(const id of ids)keep.add(id);
+ else{
+  const ranked=ids.map(i=>graph[i]).filter(Boolean).sort((a,b)=>towerScore(graph,b,cone,bossId)-towerScore(graph,a,cone,bossId)||a.i-b.i);
+  const take=n=>{if(keep.size<coneLimit)keep.add(n.i)};
+  for(const n of ranked)if(n.kind==='theorem'&&!n.ext)take(n);
+  for(const n of ranked)if(n.depth===0||n.out.length===0)take(n);
+  for(const n of ranked)take(n);
+  if(keep.size<Math.min(TOWER_MIN,cone.size)){
+   for(const n of ranked){keep.add(n.i);if(keep.size>=Math.min(TOWER_MIN,cone.size))break}
+  }
+ }
+ const guestCap=Math.min(42,keep.size+guestTake);
+ for(const id of guests){
+  if(keep.size>=guestCap)break;
+  keep.add(id)
  }
  return [...keep].sort((a,b)=>a-b)
 }
@@ -111,11 +143,11 @@ function towerSafe(graph,remaining,pulledId,bossId){
 function towerMaxDamage(graph,remaining,bossId){
  let best=null,score=-1;
  for(const id of remaining){
-  if(id===bossId)continue;
+  if(id===bossId||!towerDepends(graph,bossId,id))continue;
   const n=towerCollapse(graph,remaining,id).length;
   if(n>score||n===score&&id<best){best=id;score=n}
  }
- return {id:best,drops:score}
+ return {id:best,drops:best==null?0:score}
 }
 function towerImpactText(fallen,graph,bossId){
  const names=fallen.map(id=>graph[id]).filter(Boolean);
@@ -148,6 +180,7 @@ function towerRootName(){
  return state.towerRoot||''
 }
 function towerSetRoot(name,push=false){
+ towerStop();
  state.towerRoot=name||'';
  towerView.boss=name&&idx.has(name)?idx.get(name):-1;
  towerView.history=[];towerView.pulledSafe=0;towerView.guess=null;towerView.revealed=false;
@@ -155,6 +188,7 @@ function towerSetRoot(name,push=false){
  if(towerView.boss>=0)towerRebuild();
  else{towerView.remaining=[];towerView.blocks=[]}
  towerView.cursor=0;towerView.hover=-1;towerView.focus=-1;towerView.chain=new Set();
+ if(typeof closeInspector==='function'&&state.sel>=0&&state.sel!==towerView.boss)closeInspector(false);
  if(isTower()){towerPaintChrome();towerView.resize();if(push)updateURL(true)}
 }
 function towerRebuild(){
@@ -165,11 +199,23 @@ function towerRebuild(){
  towerView.fallen=[];
  towerLayout();
 }
+function towerPlace(blocks,graph,id,boss,x,y,w,h,depth,layer){
+ blocks.push({
+  id,n:graph[id],boss:id===boss,layer,
+  x,y:y+h/2,z:0,w,h,d:depth,
+  ox:x,oy:y+h/2,oz:0,
+  rx:0,ry:0,rz:0,
+  vx:0,vy:0,vz:0,wx:0,wy:0,wz:0,
+  state:'stack',pull:0,alpha:1
+ })
+}
 function towerLayout(){
  const graph=nodes,ids=towerView.remaining,boss=towerView.boss;
- const depths=towerSampledDepth(graph,ids);
+ const support=ids.filter(id=>id===boss||towerDepends(graph,boss,id));
+ const guests=ids.filter(id=>!support.includes(id));
+ const depths=towerSampledDepth(graph,support);
  const layers=new Map();
- for(const id of ids){
+ for(const id of support){
   const d=depths.get(id)||0;
   if(!layers.has(d))layers.set(d,[]);
   layers.get(d).push(id)
@@ -179,31 +225,27 @@ function towerLayout(){
  let y=0;
  for(let d=0;d<=maxD;d++){
   const row=(layers.get(d)||[]).slice().sort((a,b)=>short(graph[a]).localeCompare(short(graph[b])));
-  const chunks=[],per=ids.length>30?2:3;
+  const chunks=[],per=support.length>24?2:3;
   for(let i=0;i<row.length;i+=per)chunks.push(row.slice(i,i+per));
   chunks.forEach(chunk=>{
    const span=chunk.length;
    chunk.forEach((id,k)=>{
-    const n=graph[id],bossBlock=id===boss;
+    const bossBlock=id===boss;
     const w=bossBlock?3.15:span===1?2.55:span===2?1.48:1.12;
     const h=bossBlock?.56:.44;
     const depth=bossBlock?1.18:.92;
     const x=(k-(span-1)/2)*(w+.06);
-    const z=0;
-    blocks.push({
-     id,n,boss:bossBlock,layer:d,
-     x,y:y+h/2,z,w,h,d:depth,
-     ox:x,oy:y+h/2,oz:z,
-     rx:0,ry:0,rz:0,
-     vx:0,vy:0,vz:0,wx:0,wy:0,wz:0,
-     state:'stack',pull:0,alpha:1
-    })
+    towerPlace(blocks,graph,id,boss,x,y,w,h,depth,d)
    });
    y+=(chunk.some(id=>id===boss)?.56:.44)+.05
   })
  }
+ guests.slice().sort((a,b)=>short(graph[a]).localeCompare(short(graph[b]))).forEach((id,k)=>{
+  const col=k%2,row=Math.floor(k/2);
+  towerPlace(blocks,graph,id,boss,2.55+col*1.28,row*.5,1.18,.42,.86,-1)
+ });
  towerView.blocks=blocks;
- towerView.top=y;
+ towerView.top=Math.max(y,Math.ceil(guests.length/2)*.5);
 }
 function towerBlock(id){return towerView.blocks.find(b=>b.id===id)}
 function towerLive(){return towerView.blocks.filter(b=>b.state!=='gone')}
@@ -295,7 +337,7 @@ function towerPaintChrome(){
   </div>
  </div>
  <div class="towerflags">${flags}</div>`;
- hud.innerHTML=`<aside class="towerlegend" aria-label="Library colours">${repos.slice(0,6).map((r,i)=>`<span><i style="background:${TOWER_LIB_COLORS[i]}"></i>${esc(r.name)}</span>`).join('')}<span><i class="boss"></i>Boss theorem</span></aside>
+ hud.innerHTML=`<aside class="towerlegend" aria-label="Library colours">${repos.slice(0,6).map((r,i)=>`<span><i style="background:${TOWER_LIB_COLORS[i]}"></i>${esc(r.name)}</span>`).join('')}<span><i class="boss"></i>Boss theorem</span><span><i class="guest"></i>Nearby, does not support the boss</span></aside>
  <div class="towerstatus" role="status">${towerStatus()}</div>
  ${focus?`<div class="towerpop"><div class="overline">${esc(repos[focus.lib].name)} · ${kindLabel(focus.kind)}</div><b>${esc(short(focus))}</b>${focus.summary?`<p>${esc(focus.summary)}</p>`:''}<small>${fmt(focus.out.length)} used · ${fmt(focus.inc.length)} users</small></div>`:''}
  <div class="towerimpact" ${towerView.impact?'':'hidden'}><b>${esc(towerView.impact)}</b></div>
@@ -310,10 +352,14 @@ function towerStatus(){
  if(towerView.mode==='sandbox')return 'Sandbox: pull any supporting block. Undo and Reset restore the stack.';
  if(towerView.mode==='jenga'){
   const bossGone=!towerView.remaining.includes(towerView.boss);
-  return bossGone?'The boss fell. Reset to try again.':'Keep the boss: '+towerView.pulledSafe+' safe pull'+(towerView.pulledSafe===1?'':'s')+'. A pull that the boss depends on ends the run.'
+  if(bossGone)return 'The boss fell. Reset to try again.';
+  const safe=towerView.remaining.filter(id=>towerSafe(nodes,towerView.remaining,id,towerView.boss));
+  if(!safe.length)return 'Keep the boss: '+towerView.pulledSafe+' safe pull'+(towerView.pulledSafe===1?'':'s')+'. No safe pulls remain.';
+  return 'Keep the boss: '+towerView.pulledSafe+' safe pull'+(towerView.pulledSafe===1?'':'s')+'. Nearby grey blocks do not support the boss. A pull that the boss depends on ends the run.'
  }
  if(towerView.revealed){
   const best=towerMaxDamage(nodes,towerSample(nodes,towerView.boss),towerView.boss);
+  if(best.id==null)return 'This tower has no supporting lemma to rank.';
   return 'Most load-bearing: '+short(nodes[best.id])+' drops '+best.drops+' blocks.'
  }
  if(towerView.guess!=null)return 'Your pull dropped '+towerView.guess+' block'+(towerView.guess===1?'':'s')+'. Reveal the strongest lemma, or Reset.';
@@ -516,7 +562,8 @@ function towerDrawBlock(c,b,reflect){
   {idx:[0,3,7,4],k:.68},
   {idx:[1,2,6,5],k:.92}
  ];
- const color=b.boss?'#f3efe4':TOWER_LIB_COLORS[b.n.lib]||'#8b97a8';
+  const guest=!b.boss&&towerView.boss>=0&&towerIsGuest(nodes,towerView.boss,b.id);
+  const color=b.boss?'#f3efe4':guest?'#9aa7b5':TOWER_LIB_COLORS[b.n.lib]||'#8b97a8';
  const selected=b.id===towerView.focus||b.id===state.sel;
  const hover=b.id===towerView.hover;
  const chain=towerView.chain.has(b.id);
@@ -548,9 +595,15 @@ function towerDrawBlock(c,b,reflect){
    for(let i=1;i<front.length;i++)c.lineTo(front[i].x,front[i].y);
    c.closePath();c.stroke()
   }
+  if(guest){
+   c.strokeStyle='rgba(232,238,244,.7)';c.lineWidth=1.4;c.setLineDash([4,3]);
+   c.beginPath();c.moveTo(front[0].x,front[0].y);
+   for(let i=1;i<front.length;i++)c.lineTo(front[i].x,front[i].y);
+   c.closePath();c.stroke();c.setLineDash([])
+  }
   if(towerView.mode==='max'&&towerView.revealed){
    const best=towerMaxDamage(nodes,towerSample(nodes,towerView.boss),towerView.boss);
-   if(b.id===best.id){
+   if(best.id!=null&&b.id===best.id){
     c.strokeStyle='#ffd24a';c.lineWidth=3;c.stroke()
    }
   }
@@ -693,7 +746,7 @@ function towerLaunch(name,push=true){
 if(typeof globalThis!=='undefined'){
  Object.assign(globalThis,{
   TOWER_FLAGSHIPS,towerCone,towerDepends,towerUsersIn,towerSample,towerSampledDepth,
-  towerCollapse,towerSafe,towerMaxDamage,towerImpactText,isTower,towerView,towerShow,towerHide,
+  towerCollapse,towerSafe,towerMaxDamage,towerImpactText,towerGuestIds,towerIsGuest,isTower,towerView,towerShow,towerHide,
   towerSetRoot,towerLaunch,towerPull
  })
 }

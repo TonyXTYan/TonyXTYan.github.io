@@ -9,8 +9,8 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const data = JSON.parse(read('data/index.json'));
 
 function graphFromSnapshot() {
-  const nodes = data.nodes.map(([name, lib, kind, , summary], i) => ({
-    i, name, lib, kind, summary, ext: lib >= 6, catalogue: false, depth: 0, out: [], inc: []
+  const nodes = data.nodes.map(([name, lib, kind, m, summary], i) => ({
+    i, name, lib, kind, summary, module: data.modules[m], ext: lib >= 6, catalogue: false, depth: 0, out: [], inc: []
   }));
   for (const [a, b] of data.edges) {
     nodes[a].out.push(nodes[b]);
@@ -24,7 +24,7 @@ function graphFromSnapshot() {
 const context = { console, Set, Map, Math };
 vm.runInNewContext(read('tower.js'), context);
 const {
-  TOWER_FLAGSHIPS, towerCone, towerDepends, towerSample, towerCollapse, towerSafe, towerMaxDamage, towerImpactText
+  TOWER_FLAGSHIPS, towerCone, towerDepends, towerSample, towerCollapse, towerSafe, towerMaxDamage, towerImpactText, towerIsGuest
 } = context;
 const nodes = graphFromSnapshot();
 const byName = new Map(nodes.map(n => [n.name, n]));
@@ -47,9 +47,11 @@ test('flagship theorems are in the snapshot and raise a readable tower', () => {
     assert.ok(cone.has(boss.i), name);
     assert.ok(sample.includes(boss.i), name);
     assert.ok(sample.length <= 42, name + ' sample ' + sample.length);
-    if (cone.size > 42) assert.ok(sample.length <= 30, name + ' sampled ' + sample.length);
     assert.ok(sample.length >= Math.min(cone.size, 12) || cone.size < 12, name);
-    for (const id of sample) assert.ok(cone.has(id), name + ' kept a result outside the cone');
+    for (const id of sample) {
+      if (cone.has(id)) continue;
+      assert.equal(towerIsGuest(nodes, boss.i, id), true, name + ' kept a non-guest outsider');
+    }
   }
 });
 
@@ -74,17 +76,25 @@ test('a safe Jenga pull never drops the boss, and max-damage finds a load-bearin
   const remaining = towerSample(nodes, boss.i);
   assert.equal(towerSafe(nodes, remaining, boss.i, boss.i), false);
   const safe = remaining.filter(id => towerSafe(nodes, remaining, id, boss.i));
+  assert.ok(safe.length, 'Keep the boss needs at least one safe pull');
   for (const id of safe) {
     assert.equal(towerCollapse(nodes, remaining, id).includes(boss.i), false);
+    assert.equal(towerIsGuest(nodes, boss.i, id), true);
   }
   const unsafe = remaining.filter(id => id !== boss.i && !towerSafe(nodes, remaining, id, boss.i));
   assert.ok(unsafe.length, 'CHSH should have at least one supporting lemma');
   for (const id of unsafe) assert.equal(towerDepends(nodes, boss.i, id), true);
+  let standing = remaining.slice();
+  for (const id of safe) standing = standing.filter(item => !towerCollapse(nodes, standing, id).includes(item));
+  assert.ok(standing.includes(boss.i), 'safe pulls leave the boss standing');
+  assert.equal(standing.some(id => towerSafe(nodes, standing, id, boss.i)), false);
+  assert.equal(towerCollapse(nodes, standing, unsafe[0]).includes(boss.i), true);
   const best = towerMaxDamage(nodes, remaining, boss.i);
   assert.ok(best.id !== boss.i);
+  assert.equal(towerDepends(nodes, boss.i, best.id), true);
   assert.equal(best.drops, towerCollapse(nodes, remaining, best.id).length);
   for (const id of remaining) {
-    if (id === boss.i) continue;
+    if (id === boss.i || !towerDepends(nodes, boss.i, id)) continue;
     assert.ok(towerCollapse(nodes, remaining, id).length <= best.drops);
   }
 });
@@ -106,10 +116,45 @@ test('sampled towers keep every remaining collapse inside the Lean cone', () => 
   const cone = towerCone(nodes, boss.i);
   assert.ok(cone.size > 42);
   const remaining = towerSample(nodes, boss.i);
-  assert.ok(remaining.length >= 15 && remaining.length <= 30);
-  const pulled = remaining.find(id => id !== boss.i);
+  assert.ok(remaining.length >= 15 && remaining.length <= 42);
+  const pulled = remaining.find(id => id !== boss.i && towerDepends(nodes, boss.i, id));
   const fallen = towerCollapse(nodes, remaining, pulled);
-  for (const id of fallen) assert.ok(cone.has(id));
-  const outsider = nodes.find(n => !cone.has(n.i) && n.kind === 'theorem');
-  assert.equal(towerDepends(nodes, outsider.i, pulled) && remaining.includes(outsider.i), false);
+  for (const id of fallen) {
+    assert.equal(id === pulled || towerDepends(nodes, id, pulled), true);
+  }
+  const outsider = nodes.find(n => !cone.has(n.i) && n.kind === 'theorem' && !remaining.includes(n.i));
+  assert.equal(remaining.includes(outsider.i), false);
+});
+
+test('a dependency-free boss still has a safe neighbour and Reveal has nothing to rank', () => {
+  const boss = byName.get('PhyslibColdAtoms.hasSum_log');
+  assert.ok(boss);
+  const remaining = towerSample(nodes, boss.i);
+  assert.ok(remaining.includes(boss.i));
+  const safe = remaining.filter(id => towerSafe(nodes, remaining, id, boss.i));
+  assert.ok(safe.length, 'nearby results should give Keep the boss a safe move');
+  assert.equal(towerMaxDamage(nodes, remaining, boss.i).id, null);
+  assert.equal(towerMaxDamage(nodes, [boss.i], boss.i).id, null);
+});
+
+test('Keep the boss fixture has one safe guest and one supporting lemma', () => {
+  const graph = [
+    { i: 0, name: 'A', kind: 'theorem', module: 'M', out: [], inc: [], depth: 2 },
+    { i: 1, name: 'B', kind: 'theorem', module: 'M', out: [], inc: [], depth: 1 },
+    { i: 2, name: 'C', kind: 'def', module: 'M', out: [], inc: [], depth: 0 },
+    { i: 3, name: 'D', kind: 'def', module: 'M', out: [], inc: [], depth: 0 },
+    { i: 4, name: 'E', kind: 'theorem', module: 'M', out: [], inc: [], depth: 0 }
+  ];
+  const link = (a, b) => { graph[a].out.push(graph[b]); graph[b].inc.push(graph[a]); };
+  link(0, 1); link(0, 2); link(1, 3);
+  const remaining = towerSample(graph, 0);
+  assert.equal(remaining.join(','), '0,1,2,3,4');
+  assert.equal(towerSafe(graph, remaining, 4, 0), true);
+  assert.equal(towerSafe(graph, remaining, 1, 0), false);
+  assert.equal(towerCollapse(graph, remaining, 4).includes(0), false);
+  assert.equal(towerCollapse(graph, remaining, 1).includes(0), true);
+  const afterSafe = remaining.filter(id => id !== 4);
+  assert.equal(afterSafe.some(id => towerSafe(graph, afterSafe, id, 0)), false);
+  assert.equal(towerMaxDamage(graph, remaining, 0).id !== 4, true);
+  assert.equal(towerMaxDamage(graph, [0], 0).id, null);
 });

@@ -542,7 +542,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='/'){e.preventDefault();(el('find').hidden?el('listquery'):el('q'))?.focus();return}
  if(e.key==='?')dialog('about');
   if(!el('board').hidden){
-  if(state.layout==='tower'&&['p','P','u','U','r','R',' ','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter'].includes(e.key)&&e.target!==el('towercanvas')){
+  if(state.layout==='tower'&&['p','P','u','U','r','R',' ','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter'].includes(e.key)&&e.target!==el('towercanvas')&&!e.target.closest?.('button,a,input,select,textarea,summary')){
    towerKey(e);return
   }
   const a={'+':'in','=':'in','-':'out',f:'fit'}[e.key.toLowerCase()];
