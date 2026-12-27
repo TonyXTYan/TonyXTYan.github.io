@@ -26,10 +26,11 @@ const traceLink=(i,text='See these results on the grid')=>`<a data-trace="${i}" 
 const pathLink=()=>'<a data-layout="paths" href="#map/paths">Proof paths</a>';
 function layoutNav(){
  el('viewlinks').hidden=state.view!=='map'||state.method==='list';
- const options=[['grid','Grid'],['network','Network'],['paths','Proof paths'],['foundations','Foundations']];
+ const options=[['grid','Grid'],['network','Network'],['tower','Tower'],['paths','Proof paths'],['foundations','Foundations']];
  el('viewlinks').innerHTML=options.map(([k,label])=>{
   const text=(k==='paths'?forkIcon():'')+label;
-  return k===state.layout&&state.trace<0?`<b aria-current="page">${text}</b>`:`<a href="#map${k==='grid'?'':'/'+k}" data-layout="${k}">${text}</a>`
+  const href=k==='tower'&&state.towerRoot?'#map/tower?root='+encodeURIComponent(state.towerRoot):'#map'+(k==='grid'?'':'/'+k);
+  return k===state.layout&&state.trace<0?`<b aria-current="page">${text}</b>`:`<a href="${href}" data-layout="${k}">${text}</a>`
  }).join('');
  const t=proofGroups[state.trace];el('tracebar').hidden=!t||here()!=='map';
  if(t&&here()==='map'){
@@ -38,15 +39,19 @@ function layoutNav(){
 }
 function showLayout(mode,trace=-1,push=true){
  if(mode==='foundations')return flow.open(null,push);
- if(!['grid','network','paths'].includes(mode))mode='grid';
+ if(!['grid','network','paths','tower'].includes(mode))mode='grid';
  const wasMap=state.view==='map'&&state.method!=='list',old=foundations.active()?nodes[idx.get(foundations.root)]:nodes[state.sel];
  if(!wasMap||state.trace>=0||trace>=0||foundations.active()&&old&&!old.visible)resetFilters();
  closeInspector(false);closeSearch();returnTo=null;
  state.view='map';state.method='graph';state.layout=mode;state.trace=trace;
  state.area=null;graph.hover=null;graph.cursor=-1;graph.z=graph.gridScale=1;graph.x=graph.y=0;
  document.body.classList.remove('expanded');el('expand').textContent='Expand map';
+ if(mode==='tower'&&old&&!state.towerRoot)state.towerRoot=old.name;
  render();
- if(old&&wasMap&&mode!=='paths'&&old.visible&&trace<0)inspect(old.i,false);
+ if(mode==='tower'){
+  if(state.towerRoot)towerSetRoot(state.towerRoot);
+  if(old&&wasMap)inspect(old.i,false);
+ }else if(old&&wasMap&&mode!=='paths'&&old.visible&&trace<0)inspect(old.i,false);
  else if(push)el('viewlinks').scrollIntoView({block:'nearest'});
  if(push)updateURL(true)
 }

@@ -11,7 +11,7 @@ const nameEnd=s=>s.split('.').pop(),short=n=>nameEnd(n.name);
 let nodes=[],edges=[],repos=[],pairs=[],idx=new Map(),graph,cache={},delay,ready=false,historyTrail=[],trailPos=-1,activeItem=0,searchItems=[],returnTo=null;
 let saved=new Set();
 try{saved=new Set(JSON.parse(localStorage.getItem('physics-lean-saved')||'[]'))}catch{}
-const state={view:'map',sel:-1,tab:'overview',libs:allLibs(),kinds:new Set([0,1,2]),labels:true,external:true,method:'graph',layout:'grid',trace:-1,area:null,source:-1,compare:0,query:'',limit:45,sort:'used',catalogue:false};
+const state={view:'map',sel:-1,tab:'overview',libs:allLibs(),kinds:new Set([0,1,2]),labels:true,external:true,method:'graph',layout:'grid',trace:-1,area:null,source:-1,compare:0,query:'',limit:45,sort:'used',catalogue:false,towerRoot:''};
 const typeNames=['Theorems','Definitions','Structures and instances'];
 const repoURL=r=>'https://github.com/'+r.repo;
 const link=(u,label)=>`<a href="${esc(u)}">${label}</a>`;
@@ -39,6 +39,7 @@ function menu(){
  const check=(label,attr,on)=>`<label><input type="checkbox" ${attr} ${on?'checked':''}> ${label}</label>`;
  el('filters').hidden=!['map','list','saved'].includes(here())||state.layout==='paths'||foundations.active()||state.trace>=0;
  el('motionfield').hidden=here()!=='map'||!motion.media;
+ if(state.layout==='tower'){el('filters').hidden=false;el('side').hidden=true}else el('side').hidden=false;
  const off=(6-state.libs.size)+(3-state.kinds.size)+Number(!state.external);
  el('filtercount').textContent=off?' ('+off+' hidden)':'';
  el('side').innerHTML=`<div class="options">${repos.slice(0,6).map((r,i)=>check(dot(i)+esc(r.name)+' ('+fmt(r.count)+')','data-libs="'+i+'"',state.libs.has(i))).join('')}${action('toggleLibs',state.libs.size===6?'Hide all libraries':'Show all libraries')}</div>
@@ -71,7 +72,7 @@ function render(){
  const title=nav.find(n=>n[0]===(connectionsPage()?'sources':here()))[1];
  el('title').textContent=title;document.title=title+' | Physics in Lean';
  const intro={
-  map:foundations.active()?(foundations.root?'Trace a result through Physlib, Mathlib and Lean core. Use Find a result to change the starting point.':'Choose a band or library to see which declarations connect it to our work. The repository directory includes versions, licences and separately checked projects.'):state.layout==='paths'?'Follow two proofs to the same result, or see where two names share a single proof.':state.layout==='grid'?`Columns show dependency depth from left to right. <b>Pick a dot</b> to see <b class="below">what it uses</b> and <b class="above">what uses it</b>.`:`Each dot is a result from one of six physics libraries or an external source. <b>Pick a dot</b> to see <b class="below">what it uses</b> and <b class="above">what uses it</b>. Pick a library name to zoom in.`,
+  map:foundations.active()?(foundations.root?'Trace a result through Physlib, Mathlib and Lean core. Use Find a result to change the starting point.':'Choose a band or library to see which declarations connect it to our work. The repository directory includes versions, licences and separately checked projects.'):state.layout==='paths'?'Follow two proofs to the same result, or see where two names share a single proof.':state.layout==='tower'?'Stack a theorem on the results it uses. Pull a supporting block to drop exactly the proofs that depend on it.':state.layout==='grid'?`Columns show dependency depth from left to right. <b>Pick a dot</b> to see <b class="below">what it uses</b> and <b class="above">what uses it</b>.`:`Each dot is a result from one of six physics libraries or an external source. <b>Pick a dot</b> to see <b class="below">what it uses</b> and <b class="above">what uses it</b>. Pick a library name to zoom in.`,
   list:'Browse the declarations on the map. The catalogue filter selects the 51 entries reviewed for reuse across libraries.',
   compare:state.compare>=4?'These declarations have the same type in Lean. Inspect their names, proof terms and sources.':'Each example proves one Lean statement in two ways. Choose a path to follow its steps.',
   sources:'Browse the upstream proofs and definitions indexed here. Each link points to the revision used in this snapshot.',
@@ -93,7 +94,8 @@ function render(){
   el('key').innerHTML=state.trace>=0?traceKey():isGrid()?gridKey():'';
   el('board').classList.toggle('tracing',state.trace>=0);
   el('expand').hidden=isGrid();
-  graph.resize()
+  if(state.layout==='tower')towerShow();
+  else{towerHide();graph.resize()}
  }else if(foundations.active())foundations.render(page);
  else if(state.view==='map'&&state.layout==='paths')page.innerHTML=pathsHTML();
  else if(state.view==='compare')page.innerHTML=state.compare>=4?implementationHTML(proofGroups[state.compare]):compareHTML(pairs[state.compare]);
@@ -120,7 +122,12 @@ function routeKey(){
 function updateURL(push=false){
  let route=routeKey();
  if(foundations.active())route+=foundations.query();
- else if(state.sel>=0)route+='?result='+encodeURIComponent(nodes[state.sel].name);
+ else{
+  const q=new URLSearchParams();
+  if(state.layout==='tower'&&state.towerRoot)q.set('root',state.towerRoot);
+  if(state.sel>=0)q.set('result',nodes[state.sel].name);
+  const s=q.toString();if(s)route+='?'+s
+ }
  const path='#'+route;if(location.hash!==path)history[push?'pushState':'replaceState'](null,'',path)
 }
 function navigate(view,param=null,historyChange=true,layout='grid',trace=-1){
@@ -171,8 +178,13 @@ function route(){
    updateURL();return
   }
  }
- const layout=view==='map'&&['network','paths'].includes(id)?id:'grid';
+ const layout=view==='map'&&['network','paths','tower'].includes(id)?id:'grid';
+ if(layout==='tower')state.towerRoot=search.get('root')||'';
  navigate(['map','compare','sources','saved'].includes(view)?view:'map',param,false,layout,view==='map'&&id==='trace'&&proofGroups[+trace]?+trace:-1);
+ if(layout==='tower'){
+  if(state.towerRoot&&idx.has(state.towerRoot))towerSetRoot(state.towerRoot);
+  else if(idx.has(name))towerSetRoot(name);
+ }
  if(idx.has(name))inspect(idx.get(name),false,true);
  if(view==='sources'&&!id)updateURL()
 }
@@ -263,10 +275,14 @@ function inspect(i,saveHistory=true,tracking=true){
  inspector(n);
  if(!el('board').hidden){
   if(!n.visible){state.trace=-1;resetFilters();render()}
-  if(graph.focus>=0)graph.setFocus(i);
-  if(!isGrid())graph.revealOnPaint=i;
-  graph.clearHover();graph.resize();graph.draw();
-  if(!isGrid()&&graph.focus<0&&graph.z>1.2&&(!n.active||n.x<32||n.x>graph.w-35||n.y<87||n.y>graph.h-53))graph.centre(i)
+  if(state.layout==='tower'){
+   towerView.focus=i;towerView.chain=towerChain(i);towerPaintChrome();towerPaint()
+  }else{
+   if(graph.focus>=0)graph.setFocus(i);
+   if(!isGrid())graph.revealOnPaint=i;
+   graph.clearHover();graph.resize();graph.draw();
+   if(!isGrid()&&graph.focus<0&&graph.z>1.2&&(!n.active||n.x<32||n.x>graph.w-35||n.y<87||n.y>graph.h-53))graph.centre(i)
+  }
  }
  if(saveHistory)updateURL(tracking);
  el('inspector').focus?.({preventScroll:true});
@@ -290,6 +306,7 @@ function locationLinks(n){
  const links=[];
  if(!onMap||!isGrid()||state.trace>=0)links.push(`<a data-locate="grid" href="#map${suffix}">Find on grid</a>`);
  if(!onMap||isGrid()||graph.focus>=0)links.push(`<a data-locate="network" href="#map/network${suffix}">View in network</a>`);
+ if(state.layout!=='tower'||state.towerRoot!==n.name)links.push(`<a data-locate="tower" href="#map/tower?root=${encodeURIComponent(n.name)}">Build tower</a>`);
  links.push(foundations.link(n.name,'Foundations'));
  return links.length?`<p class="locations">${links.join(' · ')}</p>`:''
 }
@@ -359,6 +376,7 @@ function chooseHit(n){
  returnTo=null;closeSearch();
  if(foundations.active())return foundations.open(n.name);
  if(graph.focus>=0)graph.setFocus(-1);
+ if(state.layout==='tower'){towerLaunch(n.name);return}
  if(here()!=='map'||state.layout==='paths'||!n.visible){resetFilters();navigate('map','graph')}
  inspect(n.i);if(!isGrid())graph.centre(n.i)
 }
@@ -378,6 +396,7 @@ function dialog(type){
  <p>Blue lines lead to the results a declaration uses. Orange lines lead to its users. Larger dots have more connections. The overview draws a selection of the links. Focus shows every direct connection and resets the library filters.</p>
  <p>Foundations and External repositories open the same diagram. The directory below it links to map entries, licences and pinned revisions. Pick a band or a grid cell, then a result to see one shortest path. The distance counts links between displayed declarations. The grid’s depth counts the longest chain in its smaller index.</p>
  <p>When the map rearranges, a ring and name follow the selected result. In Filters, set Map motion to Slow to follow the moves more closely or Off for instant changes. The map respects your device’s reduced motion setting.</p>
+ <p>The Tower view stacks one theorem on the results it uses. Pull a block to drop exactly the proofs that depend on it. Use Sandbox to explore, Keep the boss to pull only safe blocks, or One-pull max to find the most load-bearing lemma. Arrow keys move between blocks, Enter inspects, and P pulls.</p>
  <p>The list and search box work with the keyboard. Use <kbd>/</kbd> for search, <kbd>+</kbd> and <kbd>−</kbd> to zoom, <kbd>F</kbd> to fit the graph and <kbd>Esc</kbd> to close a selection.</p>`;
  d.innerHTML=`<div class="dialoghead"><button data-do="closedialog">Close</button><h2>${type==='code'?p.title:type==='data'?'Coverage and licences':'How to use the map'}</h2></div>${text}`;if(!d.open)d.showModal();d.scrollTop=0
 }
@@ -406,9 +425,9 @@ function handleAction(a,b){
  case 'catalogue':state.catalogue=!state.catalogue;state.limit=45;listResults();break;
  case 'more':state.limit+=60;listResults();break;
  case 'save':save(Number(b.dataset.book));break;
- case 'in':graph.zoom(1.32);break;
- case 'out':graph.zoom(1/1.32);break;
- case 'fit':graph.fit();break;
+ case 'in':if(state.layout==='tower')towerView.zoomBy(1.12);else graph.zoom(1.32);break;
+ case 'out':if(state.layout==='tower')towerView.zoomBy(1/1.12);else graph.zoom(1/1.32);break;
+ case 'fit':if(state.layout==='tower')towerView.fit();else graph.fit();break;
  case 'expand':{
   let expanded=document.body.classList.toggle('expanded');
   b.textContent=expanded?'Exit expanded map':'Expand map';
@@ -477,7 +496,9 @@ function activate(b,d){
  }
  if('hit'in d){chooseHit(searchItems[+d.hit]);return}
  if(d.locate){
-  const i=state.sel;resetFilters();navigate('map','graph',false,d.locate);
+  const i=state.sel;resetFilters();
+  if(d.locate==='tower'){state.towerRoot=nodes[i].name;navigate('map','graph',false,'tower');towerSetRoot(nodes[i].name);inspect(i);updateURL(true);return}
+  navigate('map','graph',false,d.locate);
   inspect(i);if(!isGrid())graph.centre(i);return
  }
  if('layout'in d){showLayout(d.layout);return}
@@ -520,7 +541,10 @@ document.addEventListener('keydown',e=>{
  if(e.target.matches('input,select,textarea'))return;
  if(e.key==='/'){e.preventDefault();(el('find').hidden?el('listquery'):el('q'))?.focus();return}
  if(e.key==='?')dialog('about');
- if(!el('board').hidden){
+  if(!el('board').hidden){
+  if(state.layout==='tower'&&['p','P','u','U','r','R',' ','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter'].includes(e.key)&&e.target!==el('towercanvas')){
+   towerKey(e);return
+  }
   const a={'+':'in','=':'in','-':'out',f:'fit'}[e.key.toLowerCase()];
   if(a)motion.move(()=>handleAction(a))
  }

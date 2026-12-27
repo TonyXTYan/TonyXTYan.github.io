@@ -78,6 +78,7 @@ class ExplorerGraph {
   this.el.style.cursor=isGrid()?'default':'grab';
   el('axis').hidden=!isGrid();
   if(isGrid()){gridLayout(this,w);return}
+  if(state.layout==='tower'){s.classList.remove('depth-grid');this.el.tabIndex=-1;towerView.resize();return}
   el('jump').hidden=true;el('less').disabled=false;el('more').disabled=false;
   el('zoom').title='Reset network position and zoom (F)';
   s.style.height='';
@@ -119,7 +120,7 @@ class ExplorerGraph {
  }
  fit(){
   this.z=1;this.x=this.y=0;this.clearHover();
-  if(isGrid()){this.scaleGrid(1)}else this.draw()
+  if(isGrid()){this.scaleGrid(1)}else if(state.layout==='tower')towerView.fit();else this.draw()
  }
  scaleGrid(scale){
   const next=Math.max(.75,Math.min(this.grid?.maxScale||2.3,scale));
@@ -135,6 +136,7 @@ class ExplorerGraph {
   if(isGrid()){
    this.scaleGrid(this.gridScale*f);return
   }
+  if(state.layout==='tower'){towerView.zoomBy(f);return}
   let z=Math.max(.45,Math.min(16,this.z*f));this.x=(x-this.cx)-(x-this.cx-this.x)*z/this.z;this.y=(y-this.cy)-(y-this.cy-this.y)*z/this.z;
   this.z=z;this.clearHover();this.draw();
  }
@@ -181,6 +183,7 @@ class ExplorerGraph {
  paint(){
   if(!this.w||el('board').hidden)return;
   if(isGrid()){gridPaint(this);return}
+  if(state.layout==='tower'){towerView.resize();return}
   const c=this.c,z=this.z,w=this.w,h=this.h;
   c.clearRect(0,0,w,h);this.shown=[];
   let focus=this.focus>=0,shown=this.shown;

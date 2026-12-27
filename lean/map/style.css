@@ -595,3 +595,38 @@ button.flow-end:enabled:hover { background:none; color:#0000ee; text-decoration:
  .flow-end::after { width:4px }
  .flow-options select { font-size:.9rem }
 }
+
+/* Proof-dependency tower: a studio stack of Lean results. */
+#board.tower-mode #stage { height:clamp(560px,72vh,860px); background:#071018; border:1px solid #1b3344 }
+#board.tower-mode #graph,#board.tower-mode #overlay,#board.tower-mode #labels,#board.tower-mode #tip,#board.tower-mode #axis { display:none !important }
+#towercanvas { cursor:grab; touch-action:none; z-index:1 }
+#towerhud { position:absolute; inset:0; z-index:2; pointer-events:none; color:#e8eef4; font-family:Georgia, "Times New Roman", serif }
+#towerhud button,#towerhud a { pointer-events:auto }
+.towerbar { display:flex; flex-wrap:wrap; gap:8px 14px; justify-content:space-between; align-items:center; padding:10px 12px 0 }
+.towermodes,.toweracts { display:flex; flex-wrap:wrap; gap:6px }
+.towermode,.toweracts button,.towerflag { background:rgba(8,18,26,.78); color:#e8eef4; border:1px solid #3d5a6e; min-height:34px; padding:4px 10px }
+.towermode[aria-pressed=true],.towerflag.on { background:#1d4e6b; border-color:#8ec4e0 }
+.toweracts button:disabled { opacity:.45 }
+.towerflags { display:flex; flex-wrap:wrap; gap:6px; padding:8px 12px 0; max-width:min(100%,52rem) }
+.towerflag { display:flex; align-items:center; gap:8px; text-align:left; min-height:42px }
+.towerflag small { display:block; color:#b7c6d2; font-size:.78rem }
+.towerflag .swatch { box-shadow:0 0 0 1px rgba(255,255,255,.25) }
+.towerlegend { position:absolute; left:12px; bottom:42px; display:flex; flex-direction:column; gap:4px; font-size:.82rem; color:#d5e0e8; background:rgba(7,16,24,.62); padding:8px 10px }
+.towerlegend span { display:flex; align-items:center; gap:7px }
+.towerlegend i { width:11px; height:11px; border-radius:2px; display:inline-block }
+.towerlegend i.boss { background:#f3efe4; box-shadow:0 0 0 1px #cfc6b0 }
+.towerstatus { position:absolute; right:12px; bottom:42px; max-width:min(46%,22rem); text-align:right; font-size:.86rem; color:#d5e0e8; background:rgba(7,16,24,.62); padding:8px 10px }
+.towerpop { position:absolute; right:12px; top:108px; width:min(280px,42%); background:rgba(8,16,24,.88); border:1px solid #4d6d80; padding:10px 12px; line-height:1.3 }
+.towerpop .overline,.towerpop small { display:block; color:#b7c6d2; font-size:.8rem }
+.towerpop p { margin:.4em 0; font-size:.9rem }
+.towerimpact { position:absolute; left:50%; top:46%; transform:translate(-50%,-50%); text-align:center; pointer-events:none; text-shadow:0 3px 0 #1a1204, 0 0 18px rgba(0,0,0,.65) }
+.towerimpact b { display:block; font-size:clamp(1.6rem,4.4vw,3.1rem); color:#ffe14a; letter-spacing:-.03em; line-height:1.05 }
+.towerhelp { position:absolute; left:12px; right:12px; bottom:8px; margin:0; font-size:.78rem; color:#9eb0bd; text-align:center }
+#board.tower-mode .legendbar { color:#1a2430 }
+#board.tower-mode .towerkey { color:var(--soft); font-size:.92rem }
+@media (max-width:740px) {
+ #board.tower-mode #stage { height:clamp(520px,78dvh,760px) }
+ .towerpop { top:auto; bottom:118px; width:min(280px,70%) }
+ .towerlegend,.towerstatus { bottom:58px; max-width:46% }
+ .towerflags { max-height:7.4rem; overflow:auto; pointer-events:auto }
+}
