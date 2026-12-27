@@ -430,7 +430,7 @@ function towerBeginSettle(fallen){
  const targets=new Map(placed.blocks.map(b=>[b.id,b]));
  towerView.remaining=remaining;
  towerView.fallen=towerView.fallen.concat(fallen);
- towerView.top=placed.top;
+ towerView.topTo=placed.top;
  if(towerView.focus>=0&&gone.has(towerView.focus))towerView.focus=-1;
  if(towerView.hover>=0&&gone.has(towerView.hover))towerView.hover=-1;
  if(state.sel>=0&&gone.has(state.sel))closeInspector(false);
@@ -448,7 +448,7 @@ function towerBeginSettle(fallen){
   b.state='settle';
   b.vy=b.y>target.y+.02?Math.min(b.vy,-.35):0;
  }
- towerView.anim={kind:'settle',fallen,t:0,dur:1400*towerMotionScale(),phase:'settle'};
+ towerView.anim={kind:'settle',fallen,t:0,dur:1400*towerMotionScale(),phase:'settle',topTo:placed.top};
  towerPaintChrome()
 }
 function towerFinishPull(fallen){
@@ -459,7 +459,7 @@ function towerFinishPull(fallen){
  if(towerView.hover>=0&&gone.has(towerView.hover))towerView.hover=-1;
  if(state.sel>=0&&gone.has(state.sel))closeInspector(false);
  towerLayout();
- towerView.anim=null;
+ towerView.anim=null;towerView.topTo=null;
  towerPaintChrome();towerPaint()
 }
 function towerStop(){
@@ -491,6 +491,11 @@ function towerStep(dt,now){
  }
  if(anim.phase==='settle'){
   let moving=false;
+  if(anim.topTo!=null){
+   towerView.top+=(anim.topTo-towerView.top)*Math.min(1,dt*3.2);
+   if(Math.abs(towerView.top-anim.topTo)>.02)moving=true;
+   else towerView.top=anim.topTo
+  }
   for(const b of towerView.blocks){
    if(b.state==='debris'){
     b.vy-=18*dt;
@@ -524,6 +529,7 @@ function towerStep(dt,now){
   }
   if(!moving||anim.t>anim.dur*1.6){
    towerView.blocks=towerView.blocks.filter(b=>b.state!=='gone'&&b.state!=='debris');
+   if(anim.topTo!=null)towerView.top=anim.topTo;
    towerLayout();
    towerView.anim=null;
    towerPaintChrome();
@@ -566,7 +572,8 @@ function towerPaint(){
  c.fillStyle='#f7f9fc';c.fillRect(0,h*.9,w,h*.1);
  c.strokeStyle='#c7cfd9';c.lineWidth=1;
  c.beginPath();c.moveTo(16,h*.9);c.lineTo(w-16,h*.9);c.stroke();
- for(const b of towerLive())towerDrawBlock(c,b);
+ for(const b of towerLive())if(b.state==='debris'||b.state==='pull')towerDrawBlock(c,b);
+ for(const b of towerLive())if(b.state!=='debris'&&b.state!=='pull')towerDrawBlock(c,b);
  if(towerView.boss<0){
   c.fillStyle='#000';c.font='22px Georgia, "Times New Roman", serif';c.textAlign='center';
   c.fillText('Raise a proof tower',w/2,h*.42);
