@@ -56,6 +56,82 @@ class Gates(unittest.TestCase):
     out=d/f'bad-{i}'
     with self.assertRaisesRegex(BuildError,why):build('SRKit',src,out,c)
     self.assertFalse(out.exists())
+ def fixture(self,tmp,body,svg=None):
+  d=Path(tmp);src=d/'source';src.mkdir()
+  def git(*args):return subprocess.check_output(['git','-C',str(src),*args],stderr=subprocess.DEVNULL).decode().strip()
+  git('init','-q');git('config','user.email','test@example.invalid');git('config','user.name','Fixture');git('remote','add','origin','https://github.com/TonyXTYan/GRKit.git');(src/'docs').mkdir()
+  (src/'README.md').write_text('# Fixture\n\n'+body+'\n');(src/'index.html').write_text('<html>Native</html>')
+  if svg is not None:(src/'docs/a.svg').write_text(svg)
+  git('add','.');git('commit','-qm','fixture')
+  c=deepcopy(CONFIG);p=c['profiles']['GRKit'];p['revision']=git('rev-parse','HEAD');p['pages']={'README.md':'docs/index.html'};p['generated']={}
+  return src,d/'out',c
+ def test_literal_ids_and_nested_math(self):
+  md='''Literal `<a id="inline"></a>` and literal ``$`x^2`$``.
+
+    <a id="indented"></a>
+
+> ```html
+> <a id="quoted"></a>
+> ```
+
+<h2 id="same">Explicit</h2>
+
+## Same
+
+- item
+
+  ```math
+  E = m c^2
+  ```
+'''
+  self.assertEqual(explicit_ids_outside_fences(md),['same'])
+  doc=render(md);sanitize(doc)
+  self.assertEqual(doc.xpath('.//h2/@id'),['same','same-2'])
+  self.assertIn('$`x^2`$',doc.xpath('.//p/code')[1].text_content())
+  self.assertTrue(doc.xpath('.//li//*[local-name()="math"]'))
+  self.assertTrue(any('id="quoted"' in x.text_content() for x in doc.xpath('.//pre')))
+ def test_remote_resource_variants_and_svg(self):
+  safe='<svg xmlns="http://www.w3.org/2000/svg"><rect width="1" height="1"/></svg>'
+  cases=[
+   ('<img src="docs/a.svg" srcset="https://example.invalid/a.png 2x">',safe,'Unsupported HTML attribute'),
+   ('<video poster="https://example.invalid/a.png"></video>',safe,'Unsupported active'),
+   ('<svg xmlns="http://www.w3.org/2000/svg"><image href="https://example.invalid/a.png"/></svg>',safe,'Unsupported active'),
+   ('![figure](docs/a.svg)','<svg xmlns="http://www.w3.org/2000/svg"><image href="https://example.invalid/a.png"/></svg>','Unsupported active'),
+   ('[figure](docs/a.svg)','<svg xmlns="http://www.w3.org/2000/svg"><style>@import "https://example.invalid/x";</style></svg>','Unsupported SVG CSS'),
+  ]
+  for md,svg,error in cases:
+   with self.subTest(md=md,svg=svg),tempfile.TemporaryDirectory() as tmp:
+    src,out,c=self.fixture(tmp,md,svg)
+    with self.assertRaisesRegex(BuildError,error):build('GRKit',src,out,c)
+    self.assertFalse(out.exists())
+ def test_query_retention_and_exact_provenance(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   src,out,c=self.fixture(tmp,'[native](index.html?mode=demo#nav) and ![figure](docs/a.svg?size=2)','<svg xmlns="http://www.w3.org/2000/svg"><rect width="1" height="1"/></svg>')
+   build('GRKit',src,out,c);validate('GRKit',src,out,c)
+   body=(out/'docs/index.html').read_text()
+   self.assertIn('../index.html?mode=demo#nav',body);self.assertIn('a.svg?size=2',body)
+   m=out/'docs/agent-index.json';original=m.read_bytes()
+   corrupting=[
+    lambda d:d.update(repository='Elsewhere/Unrelated'),
+    lambda d:d['pages'][0].update(source_blob='deadbeef'),
+    lambda d:d['pages'][0]['sections'][0].update(heading='Not actual',route='/GRKit/fake#fixture'),
+    lambda d:d.update(files=[]),
+    lambda d:d['pages'][0].update(links=[]),
+   ]
+   for corrupt in corrupting:
+    d=json.loads(original);corrupt(d);m.write_text(json.dumps(d))
+    with self.assertRaises(AssertionError):validate('GRKit',src,out,c)
+   m.write_bytes(original);(out/'unlisted.html').write_text('extra')
+   with self.assertRaisesRegex(AssertionError,'inventory'):validate('GRKit',src,out,c)
+ def test_mutable_repo_links_and_agent_index(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   src,out,c=self.fixture(tmp,'[self](https://github.com/tonyxtyan/grkit/blob/main/README.md?plain=1#fixture) [missing](https://github.com/TonyXTYan/GRKit/blob/main/not-present.md) [tree](https://github.com/TonyXTYan/GRKit/tree/main/docs)', '<svg xmlns="http://www.w3.org/2000/svg"/>')
+   build('GRKit',src,out,c);validate('GRKit',src,out,c)
+   rev=c['profiles']['GRKit']['revision'];b=(out/'docs/index.html').read_text()
+   self.assertIn('/blob/'+rev+'/README.md?plain=1#fixture',b)
+   self.assertIn('/tree/'+rev+'/docs',b)
+   self.assertIn('target not verified at this pinned revision',b)
+   self.assertIn('href="agent-index.json">Agent index</a>',b)
  def test_standalone_private_subprefix(self):
   with tempfile.TemporaryDirectory(dir=HERE) as tmp:
    d=Path(tmp)/'SRKit'

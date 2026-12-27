@@ -3,13 +3,13 @@ from __future__ import annotations
 import argparse, fnmatch, hashlib, html as esc, json, os, pathlib, posixpath, re, shutil, subprocess, sys, tempfile
 from collections import Counter
 from urllib.parse import quote, unquote, urlsplit, urljoin
-from lxml import html, __version__ as lxml_version
+from lxml import html, etree, __version__ as lxml_version
 
 HERE=pathlib.Path(__file__).resolve().parent
 PROFILE=HERE/'profiles.json'
 VERSION='kitdocs-pilot/1'
 PUBLIC_ALLOWED={'SRKit':'TonyXTYan/SRKit','GRKit':'TonyXTYan/GRKit'}
-ENV={**os.environ,'GIT_NO_LAZY_FETCH':'1','GIT_TERMINAL_PROMPT':'0','LC_ALL':'C.UTF-8','PYTHONHASHSEED':'0'}
+ENV={**os.environ,'GIT_NO_LAZY_FETCH':'1','GIT_NO_REPLACE_OBJECTS':'1','GIT_TERMINAL_PROMPT':'0','LC_ALL':'C.UTF-8','PYTHONHASHSEED':'0'}
 SETTINGS=dict(schema_version=1,renderer=VERSION,proof_policy='No inferred graph joins; exact paths, anchors and revision only. Formal references are not proofs of executable code.')
 class BuildError(RuntimeError):pass
 def require(cond,msg):
@@ -57,46 +57,96 @@ def get_profile(name,config=None):
  return p
 
 def normalize_math(md):
- # Preserve literal contents of all other fenced code. GitHub math fences and
- # dollar/backtick math are translated only in Markdown context.
- out=[];fence=None;math=False
- for line in md.splitlines(keepends=True):
-  m=re.match(r'^\s{0,3}(`{3,}|~{3,})([^\n]*)',line)
-  if m:
-   token=m[1];tail=m[2].strip()
-   if fence is None:
-    fence=(token[0],len(token));math=tail=='math';out.append('$$\n' if math else line);continue
-   if token[0]==fence[0] and len(token)>=fence[1] and not tail:
-    out.append('$$\n' if math else line);fence=None;math=False;continue
-  if fence is None:line=re.sub(r'\$`([^\n]+?)`\$',lambda m:'$'+m[1]+'$',line)
-  out.append(line)
- return ''.join(out)
+ # Pandoc GFM already supports GitHub math fences and $`math`$ syntax.
+ # Do not rewrite bytes inside literal code or container blocks.
+ return md
+
+def markdown_ast(md):
+ p=subprocess.run(['pandoc','-f','gfm+tex_math_dollars','-t','json'],input=md.encode(),capture_output=True,env=ENV)
+ require(p.returncode==0 and not p.stderr.strip(),'Markdown parsing failed/warned: '+p.stderr.decode(errors='replace')[:500])
+ return json.loads(p.stdout)
+
+def nodes(value):
+ if isinstance(value,dict):
+  yield value
+  for v in value.values():yield from nodes(v)
+ elif isinstance(value,list):
+  for v in value:yield from nodes(v)
+
+def raw_ids(ast):
+ ids=[]
+ for n in nodes(ast):
+  if n.get('t') not in ('RawInline','RawBlock') or n['c'][0]!='html':continue
+  fragment=html.fragment_fromstring(n['c'][1],create_parent='div')
+  for el in fragment.xpath('.//*[@id]|.//a[@name]'):
+   ids.append(el.get('id') or el.get('name'))
+ return ids
+
+def explicit_ids_outside_fences(md):
+ # Historical API name: actual authored HTML IDs from Markdown AST, excluding
+ # literal inline/indented/fenced code and quoted code blocks.
+ return raw_ids(markdown_ast(md))
 
 def render(md):
- p=subprocess.run(['pandoc','-f','gfm+tex_math_dollars','-t','html5','--mathml','--wrap=none','--no-highlight'],input=normalize_math(md).encode(),capture_output=True,env=ENV)
+ ast=markdown_ast(md);explicit=raw_ids(ast)
+ require(len(explicit)==len(set(explicit)),'Duplicate anchor in authored HTML')
+ have=set(explicit)|{n['c'][1][0] for n in nodes(ast) if n.get('t')=='Header'}
+ used=set(explicit)
+ for n in nodes(ast):
+  if n.get('t')!='Header':continue
+  ident=n['c'][1][0]
+  if ident in used:
+   i=2;new=ident+'-'+str(i)
+   while new in have:i+=1;new=ident+'-'+str(i)
+   n['c'][1][0]=new;have.add(new);used.add(new)
+  else:used.add(ident)
+ p=subprocess.run(['pandoc','-f','json','-t','html5','--mathml','--wrap=none','--no-highlight'],input=json.dumps(ast).encode(),capture_output=True,env=ENV)
  require(p.returncode==0,'Markdown rendering failed: '+p.stderr.decode(errors='replace')[:500])
  require(not p.stderr.strip(),'Math/Markdown rendering warning: '+p.stderr.decode(errors='replace')[:500])
  return html.fragment_fromstring(p.stdout.decode(),create_parent='div')
 
 def plain(el):return ' '.join(el.text_content().split())
+HTML_TAGS=set('div p span a img h1 h2 h3 h4 h5 h6 ul ol li dl dt dd blockquote pre code em strong b i s del ins u sub sup small mark kbd samp var br hr table thead tbody tfoot tr th td caption colgroup col details summary section figure figcaption abbr q cite time'.split())
+MATH_TAGS=set('math semantics mrow mi mn mo mtext mspace msup msub msubsup mfrac msqrt mroot munder mover munderover mtable mtr mtd menclose mfenced mstyle mpadded mphantom mmultiscripts mprescripts none merror annotation'.split())
+GLOBAL_ATTRS=set('id class title role lang dir tabindex'.split())
+HTML_ATTRS={'a':{'href','name'},'img':{'src','alt','width','height'},'ol':{'start','type'},'li':{'value'},'td':{'colspan','rowspan','headers'},'th':{'colspan','rowspan','headers','scope'},'col':{'span'},'colgroup':{'span'},'details':{'open'},'time':{'datetime'}}
+MATH_ATTRS=set('xmlns display encoding mathvariant mathsize mathcolor mathbackground scriptlevel displaystyle stretchiness stretchy fence separator accent accentunder movablelimits form lspace rspace minsize maxsize largeop columnalign rowalign columnspacing rowspacing columnlines rowlines equalrows equalcolumns align width height depth voffset notation linethickness bevelled open close separators'.split())
 def sanitize(doc):
- # This projects repository content as documents, not as page instructions.
- # Keep anchors, MathML and figures; never execute authored raw HTML.
+ # Remove known active containers, then fail closed on unsupported elements
+ # and attributes. URL-bearing attributes are limited to a.href / img.src.
  for el in list(doc.xpath('.//script|.//iframe|.//object|.//embed|.//style|.//form|.//base|.//link|.//meta')):
   el.drop_tree()
  for el in doc.iter():
+  if not isinstance(el.tag,str):continue
+  require(el.tag in HTML_TAGS|MATH_TAGS,'Unsupported active or unknown HTML element: '+el.tag)
   for k in list(el.attrib):
-   if k.lower().startswith('on') or k.lower() in ('srcdoc','style'):el.attrib.pop(k)
-def explicit_ids_outside_fences(md):
- in_fence=None;ids=[]
- for line in md.splitlines():
-  m=re.match(r'^\s{0,3}(`{3,}|~{3,})(.*)$',line)
-  if m:
-   token=m[1]
-   if in_fence is None:in_fence=(token[0],len(token));continue
-   if token[0]==in_fence[0] and len(token)>=in_fence[1] and not m[2].strip():in_fence=None;continue
-  if in_fence is None:ids.extend(re.findall(r'<[a-zA-Z][^>]*\bid=["\']([^"\']+)["\']',line))
- return ids
+   if k.lower().startswith('on') or k.lower() in ('srcdoc','style'):el.attrib.pop(k);continue
+   allowed=GLOBAL_ATTRS|(MATH_ATTRS if el.tag in MATH_TAGS else HTML_ATTRS.get(el.tag,set()))
+   require(k in allowed or k.startswith('aria-'),'Unsupported HTML attribute: '+el.tag+'.'+k)
+  if el.tag=='a' and el.get('name') and not el.get('id'):el.set('id',el.get('name'))
+
+SVG_NS='http://www.w3.org/2000/svg'
+SVG_TAGS=set('svg g title desc style path rect circle ellipse line polyline polygon text tspan defs clipPath mask linearGradient radialGradient stop symbol use pattern marker'.split())
+SVG_ATTRS=set('id class viewBox width height x y x1 y1 x2 y2 cx cy r rx ry d points transform fill fill-opacity fill-rule stroke stroke-width stroke-opacity stroke-linecap stroke-linejoin stroke-dasharray stroke-dashoffset opacity text-anchor font-family font-size font-weight font-style dominant-baseline role aria-label aria-labelledby aria-describedby preserveAspectRatio gradientUnits gradientTransform offset stop-color stop-opacity clip-path mask marker-start marker-mid marker-end href patternUnits patternTransform markerWidth markerHeight refX refY orient clipPathUnits'.split())
+def passive_svg(data):
+ require(not re.search(br'<!DOCTYPE|<!ENTITY|<\?xml-stylesheet',data,re.I),'SVG document type or external stylesheet denied')
+ try:root=etree.fromstring(data,parser=etree.XMLParser(resolve_entities=False,no_network=True,load_dtd=False))
+ except etree.XMLSyntaxError as e:raise BuildError('Invalid SVG: '+str(e)) from e
+ require(root.tag=='{'+SVG_NS+'}svg' and not root.getroottree().docinfo.doctype and not root.getroottree().xpath('//processing-instruction()'),'Not a passive standalone SVG')
+ for el in root.iter():
+  if isinstance(el,etree._Comment):continue
+  require(isinstance(el.tag,str) and el.tag.startswith('{'+SVG_NS+'}') and etree.QName(el).localname in SVG_TAGS,'Unsupported active/unknown SVG element')
+  for key,val in el.attrib.items():
+   k=key.removeprefix('{http://www.w3.org/1999/xlink}')
+   require(k in SVG_ATTRS,'Unsupported SVG attribute: '+k)
+   if k=='href':require(bool(re.fullmatch(r'#[A-Za-z0-9_.:-]+',val)),'Nonlocal SVG reference')
+   if re.search(r'url\s*\(',val,re.I):require(bool(re.fullmatch(r'url\(#[A-Za-z0-9_.:-]+\)',val)),'Nonlocal SVG reference')
+   require('\\' not in val,'SVG attribute escapes denied')
+  if etree.QName(el).localname=='style':
+   css=el.text or ''
+   css_body=re.sub(r'@media\s*\(prefers-color-scheme\s*:\s*(?:light|dark)\)', '', css, flags=re.I)
+   require(not re.search(r'\\|/\*|[()@]',css_body),'Unsupported SVG CSS resource reference')
+ return data
 def source_records(root,profile):
  rev=profile['revision'];origin=git(root,'config','--get','remote.origin.url').decode().strip()
  require(re.search(r'github\.com[:/]'+re.escape(profile['repository'])+r'(?:\.git)?$',origin,re.I) is not None,'Source clone remote does not match profile')
@@ -175,8 +225,17 @@ def _build(name,root,out,config=None,mount_prefix=None,preview_native_links=Fals
   if u.scheme or u.netloc:
    require(u.scheme in ('http','https','mailto'),'Unapproved link scheme in '+e['path']+': '+href)
    require(not is_img,'External image would make run-time network access: '+href)
-   match=re.match(r'https://github\.com/([^/]+/[^/]+)/blob/([0-9a-f]{40})/(.+)$',href)
-   return href,dict(kind='pinned-external-source' if match else 'external',href=href,verified='not-fetched',target_key=(source_key(match[1],match[2],unquote(urlsplit(match[3]).path),frag) if match else None))
+   # A mutable main URL into this same repository has a reliable pinned
+   # counterpart only when its source-tree path/type exists at this revision.
+   match=re.fullmatch(r'/([^/]+/[^/]+)/(blob|tree)/main(?:/(.*))?',unquote(u.path)) if u.scheme in ('https','http') and u.netloc.lower()=='github.com' else None
+   if match and match[1].lower()==repo.lower():
+    dest=match[3] or '';kind=match[2]
+    if (dest and source_exists(dest)==kind) or (not dest and kind=='tree'):
+     rew=(source_url(repo,rev,dest,kind) if dest else f'https://github.com/{repo}/tree/{rev}')+('?' + u.query if u.query else '')+('#'+quote(frag,safe='-_.') if frag else '')
+     return rew,dict(kind='pinned-source',href=href,target_key=source_key(repo,rev,dest,frag))
+    return href,dict(kind='live-source',href=href,verified='not-fetched',target_key=None)
+   match=re.fullmatch(r'/([^/]+/[^/]+)/(?:blob|tree)/([0-9a-f]{40})/(.+)',u.path) if u.scheme=='https' and u.netloc.lower()=='github.com' else None
+   return href,dict(kind='pinned-external-source' if match else 'external',href=href,verified='not-fetched',target_key=(source_key(match[1],match[2],unquote(match[3]),frag) if match else None))
   if not u.path:
    require(not frag or frag in e['anchors'],'Missing fragment '+href+' in '+e['path'])
    return href,dict(kind='local-anchor',href=href,target_key=source_key(repo,rev,e['path'],frag))
@@ -195,28 +254,31 @@ def _build(name,root,out,config=None,mount_prefix=None,preview_native_links=Fals
    require(not is_img,'Native image cannot be delegated: '+href)
    # Keep native route for overlay, even if not built in this package.
    public_url='https://tonyxtyan.github.io'+native_prefix+dest
-   rew=(public_url if preview_native_links else relative(e['route'],dest))+('#'+quote(frag,safe='-_.') if frag else '')
+   rew=(public_url if preview_native_links else relative(e['route'],dest))+('?' + u.query if u.query else '')+('#'+quote(frag,safe='-_.') if frag else '')
    dependencies[dest]=dict(route=dest,kind='native-builder',status='delegated-not-generated',public_url=public_url,preview_link='external-live' if preview_native_links else 'native-relative')
    return rew,dict(kind='native-delegated',href=href,target_route=dest)
   k=source_exists(dest)
   if is_img or (k=='blob' and pathlib.PurePosixPath(dest).suffix.lower() in figure_ext and dest.startswith('docs/')):
    require(k=='blob' and pathlib.PurePosixPath(dest).suffix.lower() in figure_ext,'Unsupported or missing figure '+href)
-   data=read(dest);rel=dest if dest.startswith('docs/') else 'docs/source/'+dest
+   data=read(dest);
+   if dest.lower().endswith('.svg'):passive_svg(data)
+   rel=dest if dest.startswith('docs/') else 'docs/source/'+dest
    require(rel not in by_route and not any(rel==n or (n.endswith('/') and rel.startswith(n)) for n in p['preserve_native']),'Figure collides with route')
    write(safe_under(out,rel),data);files[rel]=dict(path=dest,route=rel,sha256=digest(data),git_blob=meta[dest][2],generated=False)
-   return relative(e['route'],rel)+('#'+quote(frag,safe='-_.') if frag else ''),dict(kind='local-asset',href=href,target_key=source_key(repo,rev,dest,frag))
+   return relative(e['route'],rel)+('?' + u.query if u.query else '')+('#'+quote(frag,safe='-_.') if frag else ''),dict(kind='local-asset',href=href,target_key=source_key(repo,rev,dest,frag))
   require(k is not None,'Missing relative source path '+href+' from '+e['path']+' (resolved '+dest+')')
   require(not is_img,'Unexpected image source')
-  return source_url(repo,rev,dest,k,frag),dict(kind='pinned-source',href=href,target_key=source_key(repo,rev,dest,frag))
+  return source_url(repo,rev,dest,k)+('?' + u.query if u.query else '')+('#'+quote(frag,safe='-_.') if frag else ''),dict(kind='pinned-source',href=href,target_key=source_key(repo,rev,dest,frag))
  entries=[]
  def shell(e,body):
   nav=' '.join('<a href="'+esc.escape(relative(e['route'],x['route']),quote=True)+'">'+esc.escape(x['title'])+'</a>' for x in pages if x['route'] in ('docs/index.html','docs/labs.html','docs/conventions.html','docs/measured.html','docs/python.html','docs/evidence/lean.html'))
   doclink=source_url(repo,rev,e['generated']['generator'] if e['generated'] else e['path'])
-  return '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc.escape(e['title'])+' · '+name+'</title><link rel="stylesheet" href="'+relative(e['route'],'docs/pipeline.css')+'"></head><body data-kit="'+name+'" data-source-sha="'+digest(e['data'])+'"><nav aria-label="Documentation">'+nav+'</nav><main><article>'+body+'</article><footer><a href="'+relative(e['route'],e['raw'])+'">Markdown source</a> · <a href="'+doclink+'">Pinned source</a> · <code>'+rev+'</code></footer></main></body></html>\n'
+  return '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc.escape(e['title'])+' · '+name+'</title><link rel="stylesheet" href="'+relative(e['route'],'docs/pipeline.css')+'"></head><body data-kit="'+name+'" data-source-sha="'+digest(e['data'])+'"><nav aria-label="Documentation">'+nav+'</nav><main><article>'+body+'</article><footer><a href="'+relative(e['route'],e['raw'])+'">Markdown source</a> · <a href="'+doclink+'">Pinned source</a> · <a href="'+relative(e['route'],'docs/agent-index.json')+'">Agent index</a> · <code>'+rev+'</code></footer></main></body></html>\n'
  for e in pages:
   doc=e['doc'];links=[]
   for el in doc.xpath('.//a[@href]|.//img[@src]'):
    a='src' if el.tag=='img' else 'href';value=el.get(a);rew,record=local_ref(e,value,el.tag=='img');el.set(a,rew);record['rendered']=rew;links.append(record)
+   if record['kind']=='live-source':el.set('title','Live repository source; target not verified at this pinned revision and may differ')
    if record['kind']=='native-delegated' and preview_native_links:el.set('title','Native generated reference; live version may differ from this pinned source')
   for table in list(doc.xpath('.//table')):
    wrap=html.Element('div',{'class':'table-scroll','role':'region','aria-label':'Scrollable table','tabindex':'0'});table.getparent().replace(table,wrap);wrap.append(table)

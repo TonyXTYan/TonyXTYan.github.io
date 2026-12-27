@@ -3,15 +3,31 @@ from pathlib import Path
 from urllib.parse import urlsplit,urljoin,unquote
 from lxml import html
 from collections import Counter
-import argparse, hashlib, json, re
-from pipeline import get_profile,source_records,source_key,explicit_ids_outside_fences,BuildError
+import argparse, hashlib, json, re, tempfile
+from pipeline import get_profile,source_records,source_key,explicit_ids_outside_fences,BuildError,build
 def check(c,m):
  if not c:raise AssertionError(m)
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
-def validate(kit,root,out):
- out=Path(out).resolve(); profile=get_profile(kit);manifest=json.loads((out/'docs/agent-index.json').read_text());prefix=manifest['prefix']
+def validate(kit,root,out,config=None):
+ out=Path(out).resolve();profile=get_profile(kit,config)
+ check(not any(p.is_symlink() for p in out.rglob('*')),'symlink in artifact')
+ manifest=json.loads((out/'docs/agent-index.json').read_text());prefix=manifest['prefix']
+ check(manifest['kit']==kit and manifest['repository']==profile['repository'],'manifest kit/repository identity')
  check(manifest['native_prefix']==profile['published_prefix'] and re.fullmatch(r'/(?:[A-Za-z0-9_-]+/)*'+re.escape(kit)+r'/',prefix),'invalid mount prefix')
  check(manifest['revision']==profile['revision'] and manifest['visibility']=='public','manifest pin/privacy')
+ # Rebuild from immutable source into a fresh directory before trusting any
+ # manifest-supplied path, digest, source key, edge, or generated input list.
+ # This checks the exact inventory (including extras), generator bytes and
+ # claim metadata. Structural checks below independently validate links/IDs.
+ check(type(manifest['preview_native_links']) is bool,'invalid preview-link mode')
+ with tempfile.TemporaryDirectory(prefix='kitdocs-validate-') as tmp:
+  expected=Path(tmp)/'site'
+  build(kit,Path(root),expected,config,mount_prefix=prefix,preview_native_links=manifest['preview_native_links'])
+  actual_files={p.relative_to(out).as_posix():sha(p) for p in out.rglob('*') if p.is_file()}
+  expected_files={p.relative_to(expected).as_posix():sha(p) for p in expected.rglob('*') if p.is_file()}
+  check(actual_files.keys()==expected_files.keys(),'artifact inventory mismatch')
+  for name in sorted(expected_files):
+   check(actual_files[name]==expected_files[name],'artifact differs from exact pinned rebuild: '+name)
  meta,read=source_records(Path(root),profile)
  docs={p.relative_to(out).as_posix():html.parse(str(p)) for p in out.rglob('*.html')}
  anchors={k:set(v.xpath('//*[@id]/@id')) for k,v in docs.items()}
