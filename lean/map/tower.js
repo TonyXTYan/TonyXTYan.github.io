@@ -346,7 +346,10 @@ function towerPaintChrome(){
  <div class="towerimpact" ${towerView.impact?'':'hidden'}><b>${esc(towerView.impact)}</b></div>
  <p class="towerhelp">Click to inspect · drag a block sideways or press P to pull · arrows move · U undo · R reset</p>`;
  pick.querySelectorAll('[data-tower-root]').forEach(b=>b.onclick=()=>towerSetRoot(b.dataset.towerRoot,true));
- pick.querySelectorAll('[data-tower-mode]').forEach(b=>b.onclick=()=>{towerView.mode=b.dataset.towerMode;towerView.guess=null;towerView.revealed=false;towerView.pulledSafe=0;towerPaintChrome();towerPaint()});
+ pick.querySelectorAll('[data-tower-mode]').forEach(b=>b.onclick=()=>{
+  if(towerView.mode===b.dataset.towerMode)return;
+  towerView.mode=b.dataset.towerMode;towerReset()
+ });
  pick.querySelectorAll('[data-tower-act]').forEach(b=>b.onclick=()=>towerAct(b.dataset.towerAct));
  el('zoom').textContent=Math.round(towerView.zoom*100)+'%'
 }
@@ -361,7 +364,7 @@ function towerStatus(){
   return 'Keep the boss: '+towerView.pulledSafe+' safe pull'+(towerView.pulledSafe===1?'':'s')+'. Dashed nearby blocks do not support the boss. A pull that the boss depends on ends the run.'
  }
  if(towerView.revealed){
-  const best=towerMaxDamage(nodes,towerSample(nodes,towerView.boss),towerView.boss);
+  const best=towerMaxDamage(nodes,towerView.remaining,towerView.boss);
   if(best.id==null)return 'This tower has no supporting lemma to rank.';
   return 'Most load-bearing: '+short(nodes[best.id])+' drops '+best.drops+' blocks.'
  }
@@ -544,7 +547,7 @@ function towerDrawBlock(c,b){
   c.fillText(label,0,1,p.w-10)
  }
  if(towerView.mode==='max'&&towerView.revealed){
-  const best=towerMaxDamage(nodes,towerSample(nodes,towerView.boss),towerView.boss);
+  const best=towerMaxDamage(nodes,towerView.remaining,towerView.boss);
   if(best.id!=null&&b.id===best.id){
    c.strokeStyle='#c2410c';c.lineWidth=3;c.strokeRect(-p.w/2-2,-p.h/2-2,p.w+4,p.h+4)
   }

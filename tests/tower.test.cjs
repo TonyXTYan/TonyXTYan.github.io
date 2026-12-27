@@ -167,3 +167,27 @@ test('Keep the boss fixture has one safe guest and one supporting lemma', () => 
   assert.equal(lost.includes(4), true);
   assert.equal(towerRunOpen('jenga', lost, 0), false);
 });
+
+test('Reveal ranks the stack still standing, not a lemma that was already pulled', () => {
+  const graph = [
+    { i: 0, name: 'A', kind: 'theorem', module: 'M', out: [], inc: [], depth: 2 },
+    { i: 1, name: 'B', kind: 'theorem', module: 'M', out: [], inc: [], depth: 1 },
+    { i: 2, name: 'C', kind: 'def', module: 'M', out: [], inc: [], depth: 0 },
+    { i: 3, name: 'D', kind: 'def', module: 'M', out: [], inc: [], depth: 0 },
+    { i: 4, name: 'E', kind: 'theorem', module: 'M', out: [], inc: [], depth: 0 }
+  ];
+  const link = (a, b) => { graph[a].out.push(graph[b]); graph[b].inc.push(graph[a]); };
+  link(0, 1); link(0, 2); link(1, 3);
+  const start = towerSample(graph, 0);
+  const opening = towerMaxDamage(graph, start, 0);
+  assert.equal(opening.id, 3);
+  assert.equal(opening.drops, 3);
+  const standing = start.filter(id => !towerCollapse(graph, start, 3).includes(id));
+  assert.equal(standing.join(','), '2,4');
+  const current = towerMaxDamage(graph, standing, 0);
+  assert.equal(current.id, 2);
+  assert.equal(current.drops, 1);
+  assert.equal(standing.includes(opening.id), false);
+  assert.match(read('tower.js'), /towerView\.mode=b\.dataset\.towerMode;towerReset\(\)/);
+  assert.match(read('tower.js'), /towerMaxDamage\(nodes,towerView\.remaining,towerView\.boss\)/);
+});
