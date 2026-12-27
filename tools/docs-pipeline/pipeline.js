@@ -42,6 +42,7 @@
   }
   function applyLinks(){
     for(const a of document.querySelectorAll('a[href]')){
+      if(a.classList.contains('section-link'))continue;
       const url=new URL(a.href,location.href);
       if(url.origin===root.origin&&url.pathname.startsWith(root.pathname)
          &&(url.pathname.endsWith('.html')||url.pathname===root.pathname)){
@@ -111,9 +112,8 @@
   const status = form.querySelector('.search-status');
   const results = form.querySelector('.search-results');
   const index = document.querySelector('.index-panel');
-  const toc = document.querySelector('.page-toc details');
   const narrow = matchMedia('(max-width: 800px)');
-  if (narrow.matches) { index.open = false; if (toc) toc.open = false; }
+  if (narrow.matches) index.open = false;
   let data, request = 0, timer;
   const fold = s => s.normalize('NFKD').replace(/\p{M}/gu,'').toLocaleLowerCase();
   function clear() {
@@ -176,12 +176,42 @@
   results.addEventListener('keydown',e=>{ if(e.key==='Escape') { e.preventDefault(); input.value=''; clear(); input.focus(); } });
   const initialQuery = new URLSearchParams(location.search).get('q');
   if(initialQuery){index.open=true;input.value=initialQuery;search();}
-  // Keep the current page visible without scrolling the article.
+  // One index contains both document links and the current chapter's
+  // headings. Use browser hash navigation (including Back/Forward) and
+  // update active heading on reading scroll without changing the URL.
+  const sectionLinks = [...document.querySelectorAll('.section-link')];
+  const headings = sectionLinks.map(a=>({link:a,heading:document.getElementById(decodeURIComponent(new URL(a.href).hash.slice(1)))})).filter(x=>x.heading);
+  let headingFrame=0;
+  function markHeading(){
+    headingFrame=0;
+    const line=narrow.matches?18:header.getBoundingClientRect().bottom+25;
+    let item=null;
+    for(const row of headings)if(row.heading.getBoundingClientRect().top<=line)item=row;
+    // A short trailing section may never reach the top of the viewport.
+    if(headings.length&&scrollY>0&&scrollY+innerHeight>=document.documentElement.scrollHeight-3)item=headings.at(-1);
+    for(const row of headings) {
+      if(row===item)row.link.setAttribute('aria-current','location');
+      else row.link.removeAttribute('aria-current');
+    }
+  }
+  function markHash(){
+    let id='';try{id=decodeURIComponent(location.hash.slice(1));}catch{}
+    const item=headings.find(row=>row.heading.id===id);
+    if(item){for(const row of headings){if(row===item)row.link.setAttribute('aria-current','location');else row.link.removeAttribute('aria-current');}}
+    else markHeading();
+  }
+  function scheduleHeading(){if(!headingFrame)headingFrame=requestAnimationFrame(markHeading);}
+  addEventListener('scroll',scheduleHeading,{passive:true});addEventListener('resize',scheduleHeading);
+  addEventListener('hashchange',markHash);
+  for(const {link} of headings)link.addEventListener('click',()=>{if(narrow.matches)index.open=false;});
+  markHash();
+  // Keep the current page visible inside the independently scrollable rail.
   const current = document.querySelector('.sidebar [aria-current="page"]');
   if(current && !narrow.matches) {
     const side = document.querySelector('.sidebar');
     const a = current.getBoundingClientRect(), b = side.getBoundingClientRect();
     if(a.bottom>b.bottom) side.scrollTop += a.bottom-b.bottom+12;
+    else if(a.top<b.top) side.scrollTop -= b.top-a.top+12;
   }
   });
 })();

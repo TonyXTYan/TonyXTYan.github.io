@@ -42,9 +42,64 @@
       "native_link_targets": [
         "index.html",
         "docs/rust/srkit_core/index.html",
-        "docs/js/index.html"
+        "docs/js/index.html",
+        "lab/twins/index.html",
+        "lab/flyby/index.html",
+        "lab/barn/index.html",
+        "lab/train/index.html",
+        "lab/clock/index.html",
+        "lab/bell/index.html",
+        "lab/diagram/index.html",
+        "lab/speeds/index.html",
+        "lab/turn/index.html",
+        "lab/horizon/index.html",
+        "lab/sky/index.html",
+        "lab/jets/index.html",
+        "lab/muons/index.html",
+        "lab/ring/index.html",
+        "lab/billiards/index.html",
+        "lab/bend/index.html",
+        "lab/lens/index.html",
+        "lab/radar/index.html",
+        "lab/orbiter/index.html",
+        "lab/orbit/index.html",
+        "lab/laplace/index.html",
+        "lab/hail/index.html"
       ],
-      "required_lab_anchor_contract": "docs/labs.md"
+      "required_lab_anchor_contract": "docs/labs.md",
+      "split_chapters": {
+        "docs/labs.md": {
+          "route_prefix": "docs/labs/",
+          "levels": [
+            2,
+            3
+          ]
+        }
+      },
+      "lab_routes": {
+        "twins": "lab/twins/index.html",
+        "flyby": "lab/flyby/index.html",
+        "barn": "lab/barn/index.html",
+        "train": "lab/train/index.html",
+        "clock": "lab/clock/index.html",
+        "bell": "lab/bell/index.html",
+        "diagram": "lab/diagram/index.html",
+        "speeds": "lab/speeds/index.html",
+        "turn": "lab/turn/index.html",
+        "horizon": "lab/horizon/index.html",
+        "sky": "lab/sky/index.html",
+        "jets": "lab/jets/index.html",
+        "muons": "lab/muons/index.html",
+        "ring": "lab/ring/index.html",
+        "billiards": "lab/billiards/index.html",
+        "bend": "lab/bend/index.html",
+        "lens": "lab/lens/index.html",
+        "radar": "lab/radar/index.html",
+        "orbiter": "lab/orbiter/index.html",
+        "orbit": "lab/orbit/index.html",
+        "laplace": "lab/laplace/index.html",
+        "hail": "lab/hail/index.html"
+      }
     },
     "GRKit": {
       "repository": "TonyXTYan/GRKit",
@@ -75,8 +130,30 @@
         "embed/"
       ],
       "native_link_targets": [
-        "index.html"
-      ]
+        "index.html",
+        "lab/orbits/index.html",
+        "lab/lens/index.html",
+        "lab/trip/index.html",
+        "lab/merger/index.html",
+        "lab/message/index.html",
+        "lab/generator/index.html"
+      ],
+      "split_chapters": {
+        "docs/labs.md": {
+          "route_prefix": "docs/labs/",
+          "levels": [
+            2
+          ]
+        }
+      },
+      "lab_routes": {
+        "black-hole-orbits": "lab/orbits/index.html",
+        "a-black-hole-lens": "lab/lens/index.html",
+        "a-warp-trip": "lab/trip/index.html",
+        "two-black-holes-merge": "lab/merger/index.html",
+        "draw-a-gravitational-wave": "lab/message/index.html",
+        "black-hole-energy-generator": "lab/generator/index.html"
+      }
     }
   }
 }

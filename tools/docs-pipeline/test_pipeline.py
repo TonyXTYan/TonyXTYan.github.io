@@ -199,14 +199,39 @@ Literal `$not_math$`.
    for kit in ('SRKit','GRKit'):
     build(kit,CLONES/kit,a/kit);build(kit,CLONES/kit,b/kit)
     self.assertEqual(snapshot(a/kit),snapshot(b/kit),kit+' not deterministic')
-    validate(kit,CLONES/kit,a/kit)
+    manifest=validate(kit,CLONES/kit,a/kit)
+    from lxml import html
+    entries=[p for p in manifest['pages'] if p['source_path']=='docs/labs.md']
+    index=next(p for p in entries if not p['source_anchor'])
+    chapters=[p for p in entries if p['source_anchor']]
+    self.assertEqual(len(chapters),25 if kit=='SRKit' else 9)
+    self.assertEqual(len(index['anchor_aliases']),sum(len(p['anchors']) for p in chapters))
+    self.assertEqual(len({p['key'] for p in entries}),len(entries))
+    raw=a/kit/index['source_route'].removeprefix(manifest['prefix'])
+    original=render(raw.read_text());sanitize(original)
+    self.assertEqual(sum(p['mathml_count'] for p in entries),len(original.xpath('.//math')))
+    # Original code blocks and every scientific formula remain exactly once.
+    def tree(p):return html.parse(str(a/kit/p['human_route'].removeprefix(manifest['prefix'])))
+    self.assertEqual(sorted(x.text_content() for p in entries for x in tree(p).xpath('//article//pre')),sorted(x.text_content() for x in original.xpath('.//pre')))
+    self.assertEqual(sorted(x.text_content() for p in entries for x in tree(p).xpath('//article//math/semantics/annotation')),sorted(x.text_content() for x in original.xpath('.//math/semantics/annotation')))
+    legacy=tree(index)
+    self.assertTrue(set(index['anchor_aliases'])<=set(legacy.xpath('//article//*[@id]/@id')))
+    self.assertTrue(all(legacy.xpath('//article//a[contains(@href,$route)]',route=p['source_anchor']+'.html') for p in chapters))
+    self.assertEqual(sum(bool(tree(p).xpath('//article//a[text()="Open lab"]')) for p in chapters),22 if kit=='SRKit' else 6)
+    search=json.loads((a/kit/'docs/search-index.json').read_text())
+    self.assertTrue(all(any(r['route']==p['human_route'].removeprefix(manifest['prefix']+'docs/') and r['title']==p['title'] for r in search) for p in chapters))
+    for p in chapters:
+     doc=tree(p)
+     self.assertEqual(len(doc.xpath('//article/h1')),1)
+     self.assertEqual(len(doc.xpath('//nav//a[@aria-current="page"]')),1)
+     self.assertTrue(doc.xpath('//nav//details[@open and contains(@class,"chapter-branch")]'))
    # HTTP through actual prefixed entry point; no hosted/production server.
    server=http.server.ThreadingHTTPServer(('127.0.0.1',0),partial(QuietServer,directory=str(a)))
    worker=threading.Thread(target=server.serve_forever,daemon=True);worker.start()
    try:
     for kit in ('SRKit','GRKit'):
      prefix=f'http://127.0.0.1:{server.server_address[1]}/{kit}/'
-     for name in ('docs/index.html','docs/labs.html','docs/agent-index.json'):
+     for name in ('docs/index.html','docs/labs.html','docs/agent-index.json', 'docs/labs/twins.html' if kit=='SRKit' else 'docs/labs/black-hole-orbits.html'):
       with urllib.request.urlopen(prefix+name,timeout=8) as resp:
        self.assertEqual(resp.status,200);self.assertGreater(len(resp.read()),100)
     print('actual HTTP entry points: /SRKit/docs/ and /GRKit/docs/, lab guide and manifest OK')

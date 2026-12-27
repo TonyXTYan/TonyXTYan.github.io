@@ -7,7 +7,7 @@ from lxml import html, etree, __version__ as lxml_version
 
 HERE=pathlib.Path(__file__).resolve().parent
 PROFILE=HERE/'profiles.json'
-VERSION='kitdocs-pilot/1'
+VERSION='kitdocs-pilot/2'
 PUBLIC_ALLOWED={'SRKit':'TonyXTYan/SRKit','GRKit':'TonyXTYan/GRKit'}
 ENV={**os.environ,'GIT_NO_LAZY_FETCH':'1','GIT_NO_REPLACE_OBJECTS':'1','GIT_TERMINAL_PROMPT':'0','LC_ALL':'C.UTF-8','PYTHONHASHSEED':'0'}
 SETTINGS=dict(schema_version=1,renderer=VERSION,proof_policy='No inferred graph joins; exact paths, anchors and revision only. Formal references are not proofs of executable code.')
@@ -54,6 +54,12 @@ def get_profile(name,config=None):
  for r in routes:
   require(r.startswith('docs/') and r.endswith('.html'),'HTML routes must remain under docs/: '+r)
   require(not any(r==n or (n.endswith('/') and r.startswith(n)) for n in p['preserve_native']),'Reserved native route: '+r)
+ for source,spec in p.get('split_chapters',{}).items():
+  cleanpath(source);base=spec['route_prefix']
+  require(base.startswith('docs/') and base.endswith('/') and cleanpath(base.rstrip('/'))==base.rstrip('/'),'Unsafe chapter route prefix')
+  require(spec['levels'] and all(type(x) is int and 2<=x<=6 for x in spec['levels']),'Invalid chapter heading levels')
+ for anchor,route in p.get('lab_routes',{}).items():
+  require(bool(re.fullmatch(r'[a-zA-Z0-9_-]+',anchor)) and bool(re.fullmatch(r'lab/[a-zA-Z0-9_-]+/index.html',route)) and route in p['native_link_targets'],'Invalid native lab route')
  return p
 
 def normalize_math(md):
@@ -222,7 +228,58 @@ def _build(name,root,out,config=None,mount_prefix=None,preview_native_links=Fals
     copy_raw(path,data)
    data=run([sys.executable,'-I',str(t/g['generator'])])
   register('generated/'+key+'.md',g['route'],data,dict(kind='native-generator',generator=g['generator'],inputs=inp))
+ # Split only explicitly profiled canonical Markdown. Partition the already
+ # parsed/sanitized blocks; no duplicate authored paragraph, equation or code.
+ # The old document stays a useful linked index, with compatibility aliases
+ # for both the original explicit IDs and Pandoc-generated heading IDs.
+ anchor_owner={}
+ for path,spec in p.get('split_chapters',{}).items():
+  if path not in source_routes:continue
+  e=source_routes[path];doc=e['doc'];blocks=list(doc)
+  boundaries=[]
+  for i,el in enumerate(blocks):
+   if el.tag not in ('h'+str(n) for n in spec['levels']):continue
+   start=i;anchor=el.get('id')
+   if i and blocks[i-1].tag=='p' and not plain(blocks[i-1]) and len(blocks[i-1])==1 and blocks[i-1][0].tag=='a' and blocks[i-1][0].get('id'):
+    start=i-1;anchor=blocks[start][0].get('id')
+   require(bool(anchor) and re.fullmatch(r'[a-zA-Z0-9_-]+',anchor),'Unsafe chapter anchor: '+str(anchor))
+   boundaries.append((start,i,anchor))
+  require(boundaries and len({x[2] for x in boundaries})==len(boundaries),'No/duplicate chapter anchors: '+path)
+  chapters=[];all_anchors=set(e['anchors'])
+  for k,(start,i,anchor) in enumerate(boundaries):
+   end=boundaries[k+1][0] if k+1<len(boundaries) else len(blocks)
+   fragment=html.Element('div');heading=blocks[i];level=int(heading.tag[1]);title=plain(heading)
+   for block in blocks[start:end]:fragment.append(block)
+   heading.tag='h1'
+   ids=set(fragment.xpath('.//*[@id]/@id'))
+   route=spec['route_prefix']+anchor+'.html'
+   require(not any(route==pg['route'] for pg in pages+chapters) and not any(route==n or (n.endswith('/') and route.startswith(n)) for n in p['preserve_native']),'Chapter route collision: '+route)
+   chapter={**e,'route':route,'doc':fragment,'anchors':ids,'explicit':[a for a in e['explicit'] if a in ids],'title':title,'source_anchor':anchor,'source_heading_level':level,'parent_route':e['route']}
+   chapters.append(chapter)
+   for a in ids:
+    require((path,a) not in anchor_owner,'Chapter anchor has multiple owners: '+a);anchor_owner[path,a]=chapter
+  # Keep the actual authored index links (SRKit); for a source with no index,
+  # add one. Search text excludes the chapter list labels so full-text matches
+  # resolve to the chapter with the actual prose, not the compatibility index.
+  e['search_text']=' '.join(plain(x) for x in doc if x.tag!='ul')
+  listing=next((x for x in doc.xpath('./ul') if any(a.get('href','').startswith('#') and (path,a.get('href','')[1:]) in anchor_owner for a in x.xpath('.//a[@href]'))),None)
+  if listing is None:listing=html.Element('ul');doc.append(listing)
+  e['anchor_aliases']={}
+  for ch in chapters:
+   matches=listing.xpath('.//a[@href=$link]',link='#'+ch['source_anchor'])
+   if matches:li=matches[0].xpath('ancestor::li[1]')[0]
+   else:
+    li=html.Element('li');a=html.Element('a',href='#'+ch['source_anchor']);a.text=ch['title'];li.append(a);listing.append(li)
+   for alias in sorted(ch['anchors']):
+    span=html.Element('span',id=alias,attrib={'class':'chapter-alias','aria-hidden':'true'});li.insert(0,span)
+    e['anchor_aliases'][alias]=ch['route']+'#'+quote(alias,safe='-_.')
+  require(set(doc.xpath('.//*[@id]/@id'))==all_anchors,'Legacy chapter alias loss')
+  # The legacy page owns only its intro; alias IDs remain addressable but
+  # their source identities belong to the actual chapter, not to duplicate text.
+  e['chapters']=chapters;e['anchors']=all_anchors
+  pages[pages.index(e)+1:pages.index(e)+1]=chapters
  by_route={e['route']:e for e in pages}
+
  def source_exists(path):
   if path in meta:return 'blob' if meta[path][1]=='blob' else 'tree'
   if any(k.startswith(path.rstrip('/')+'/') for k in meta):return 'tree'
@@ -245,8 +302,10 @@ def _build(name,root,out,config=None,mount_prefix=None,preview_native_links=Fals
    match=re.fullmatch(r'/([^/]+/[^/]+)/(?:blob|tree)/([0-9a-f]{40})/(.+)',u.path) if u.scheme=='https' and u.netloc.lower()=='github.com' else None
    return href,dict(kind='pinned-external-source' if match else 'external',href=href,verified='not-fetched',target_key=(source_key(match[1],match[2],unquote(match[3]),frag) if match else None))
   if not u.path:
-   require(not frag or frag in e['anchors'],'Missing fragment '+href+' in '+e['path'])
-   return href,dict(kind='local-anchor',href=href,target_key=source_key(repo,rev,e['path'],frag))
+   owner=anchor_owner.get((e['path'],frag),source_routes[e['path']])
+   require(not frag or frag in owner['anchors'],'Missing fragment '+href+' in '+e['path'])
+   rew=href if owner is e else relative(e['route'],owner['route'])+('?' + u.query if u.query else '')+('#'+quote(frag,safe='-_.') if frag else '')
+   return rew,dict(kind='local-anchor' if owner is e else 'human-document',href=href,target_key=source_key(repo,rev,e['path'],frag))
   require(not u.path.startswith('/') and '\\' not in u.path,'Root-relative or backslash source link rejected: '+href)
   # Generated Python docs use the native docs directory, not generated/ as base.
   source_base=posixpath.dirname(e['route'] if e['generated'] else e['path'])
@@ -255,6 +314,7 @@ def _build(name,root,out,config=None,mount_prefix=None,preview_native_links=Fals
   alt=dest[:-5]+'.md' if dest.endswith('.html') else None
   hit=source_routes.get(dest) or (source_routes.get(alt) if alt else None) or by_route.get(dest)
   if hit:
+   hit=anchor_owner.get((hit['path'],frag),hit)
    require(not frag or frag in hit['anchors'],'Missing selected anchor '+href+' from '+e['path'])
    route=hit['route'];rew=relative(e['route'],route)+('?' + u.query if u.query else '')+('#'+quote(frag,safe='-_.') if frag else '')
    return rew,dict(kind='human-document',href=href,target_key=source_key(repo,rev,hit['path'],frag))
@@ -287,30 +347,54 @@ def _build(name,root,out,config=None,mount_prefix=None,preview_native_links=Fals
   dependencies[route]=dict(route=route,kind='native-builder',status='delegated-not-generated',public_url=public_url,preview_link='external-live' if preview_native_links else 'native-relative')
   return '<a href="'+esc.escape(public_url if preview_native_links else relative(e['route'],route),quote=True)+'">'+esc.escape(label)+'</a>'
  def shell(e,body):
+  labels={'docs/index.html':'Overview','docs/reference/repository.html':'Repository README','docs/python.html':'Python API','docs/reference/site-build.html':'Site build','docs/demo-lensing/tables.html':'Demo lensing comparison tables','docs/labs.html':'Lab index','docs/performance.html':'Performance'}
+  def taxonomy(x):
+   r=x['route']
+   if r=='docs/index.html':return 'Overview'
+   if r.startswith('docs/labs'):return 'Labs'
+   if '/examples/' in r:return 'Worked examples'
+   if '/evidence/' in r:return 'Verification & evidence'
+   if 'site-build' in r or r.endswith('/performance.html'):return 'Developer'
+   if '/reference/' in r or r.endswith('/python.html'):return 'API reference'
+   return 'Concepts & conventions'
+  def page_item(x):
+   local=[]
+   if x is e:
+    for el in e['doc'].xpath('.//h2|.//h3|.//h4|.//h5|.//h6'):
+     local.append('<li class="level-'+el.tag[1]+'"><a class="section-link" href="#'+quote(el.get('id'),safe='-_.')+'">'+esc.escape(plain(el))+'</a></li>')
+   return '<li class="nav-page">'+link(e,x['route'],labels.get(x['route'],x['title']),**({'aria_current':'page'} if x is e else {}))+('<ul class="current-sections" aria-label="Sections of '+esc.escape(x['title'],quote=True)+'">'+''.join(local)+'</ul>' if local else '')+'</li>'
   groups={}
   for x in pages:
-   route=x['route'];group='Examples' if '/examples/' in route else 'Verification' if '/evidence/' in route else 'Reference' if '/reference/' in route or route.endswith('/python.html') else 'Guides'
-   groups.setdefault(group,[]).append(x)
-  nav=''
-  for group in ('Guides','Examples','Reference','Verification'):
-   if group not in groups:continue
-   nav+='<p class="nav-group">'+group+'</p><ul>'
-   for x in groups[group]:
-    label={'docs/index.html':'Overview','docs/reference/repository.html':'Repository README','docs/python.html':'Python API','docs/reference/site-build.html':'Site build','docs/demo-lensing/tables.html':'Demo lensing comparison tables'}.get(x['route'],x['title'])
-    nav+='<li>'+link(e,x['route'],label,**({'aria_current':'page'} if x is e else {}))+'</li>'
-   nav+='</ul>'
-  local=[]
-  for el in e['doc'].xpath('.//h2|.//h3|.//h4|.//h5|.//h6'):
-   local.append('<li class="level-'+el.tag[1]+'"><a href="#'+quote(el.get('id'),safe='-_.')+'">'+esc.escape(plain(el))+'</a></li>')
-  toc='<aside class="page-toc" aria-label="On this page"><details open><summary>On this page</summary><ul>'+''.join(local)+'</ul></details></aside>' if local else ''
-  doclink=source_url(repo,rev,e['generated']['generator'] if e['generated'] else e['path'])
-  github='https://github.com/'+repo
+   if x.get('source_anchor'):continue
+   groups.setdefault(taxonomy(x),[]).append(x)
   native_api=''.join('<li>'+native(e,r,l)+'</li>' for r,l in [('docs/rust/srkit_core/index.html','Rust API'),('docs/js/index.html','JavaScript API')] if r in p['native_link_targets'])
+  nav=''
+  for group in ('Overview','Concepts & conventions','Worked examples','Labs','API reference','Verification & evidence','Developer'):
+   if group not in groups and not (group=='API reference' and native_api):continue
+   expanded=taxonomy(e)==group
+   nav+='<details class="nav-disclosure"'+(' open' if expanded else '')+'><summary class="nav-group">'+esc.escape(group)+'</summary><ul>'
+   for x in groups.get(group,[]):
+    nav+=page_item(x)
+    if x.get('chapters'):
+     expanded=e is x or e.get('parent_route')==x['route']
+     nav+='<li><details class="chapter-branch"'+(' open' if expanded else '')+'><summary>Lab chapters ('+str(len(x['chapters']))+')</summary><ul class="chapter-list">'+''.join(page_item(ch) for ch in x['chapters'])+'</ul></details></li>'
+   if group=='API reference':nav+=native_api
+   nav+='</ul></details>'
+  doclink=source_url(repo,rev,e['generated']['generator'] if e['generated'] else e['path'],frag=e.get('source_anchor',''))
+  github='https://github.com/'+repo
+  lab_route=p.get('lab_routes',{}).get(e.get('source_anchor'))
+  if lab_route:
+   lab_id=lab_route.split('/')[1]
+   require('labs/'+lab_id+'.js' in meta,'Native lab mapping missing pinned source')
+  chapter_links=('<p class="chapter-breadcrumb">'+link(e,e['parent_route'],'All labs')+(' · '+native(e,lab_route,'Open lab') if lab_route else '')+'</p>') if e.get('parent_route') else ''
+  if chapter_links:
+   body=body.replace('</h1>', '</h1>'+chapter_links,1)
+   chapter_links=''
   kit_home=native(e,'index.html',name+' showcase') if 'index.html' in p['native_link_targets'] else link(e,'docs/index.html',name+' showcase')
   return ('<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc.escape(e['title'])+' · '+name+'</title><script src="'+relative(e['route'],'docs/pipeline.js')+'"></script><link rel="stylesheet" href="'+relative(e['route'],'docs/pipeline.css')+'"></head>'
    '<body data-kit="'+name+'" data-source-sha="'+digest(e['data'])+'"><header class="site-header"><div class="brand">'+link(e,'docs/index.html',name+' documentation')+'</div><div class="header-links">'+kit_home+'<a href="'+github+'">GitHub</a><button type="button" class="view-open" aria-haspopup="dialog" aria-expanded="false" hidden>View</button></div></header>'
-   '<div class="docs-layout"><aside class="sidebar"><details class="index-panel" open><summary>Documentation index</summary><form class="docs-search" role="search" action="'+relative(e['route'],'docs/index.html')+'"><label>Search documentation<input type="search" name="q" placeholder="Search docs" autocomplete="off"></label><button type="submit">Search</button><p class="search-status" aria-live="polite"></p><ol class="search-results" hidden></ol></form><nav aria-label="Documentation">'+nav+('<p class="nav-group">Native APIs</p><ul>'+native_api+'</ul>' if native_api else '')+'</nav></details></aside>'
-   '<main><article>'+body+'</article><footer><div class="footer-links">'+kit_home+'<a href="'+github+'">GitHub repository</a><a href="'+github+'/issues">Issues</a><a href="'+github+'/tree/'+rev+'">Pinned revision</a></div><div class="footer-links"><a href="'+relative(e['route'],e['raw'])+'">Markdown source</a><a href="'+doclink+'">Pinned source</a><a href="'+relative(e['route'],'docs/agent-index.json')+'">Agent index</a><a href="'+relative(e['route'],'docs/fonts/lm-math/GUST-FONT-LICENSE.txt')+'">Math font license</a></div><p class="revision">Source revision <code>'+rev+'</code></p></footer></main>'+toc+'</div><div class="view-dialog view-popover" role="dialog" aria-label="Documentation view" hidden><form><h2>View</h2><fieldset><legend>Layout</legend><label><input type="radio" name="layout" value="modern"> Modern</label><label><input type="radio" name="layout" value="academic"> Academic</label><label><input type="radio" name="layout" value="classic"> Classic</label></fieldset><fieldset><legend>Appearance</legend><label><input type="radio" name="theme" value="system"> Follow system</label><label><input type="radio" name="theme" value="light"> Light</label><label><input type="radio" name="theme" value="dark"> Dark</label><label><input type="radio" name="theme" value="contrast"> High contrast</label></fieldset><fieldset><legend>Accessibility</legend><label><input type="checkbox" name="large"> Larger text</label></fieldset><div class="view-actions"><button type="button" class="view-reset">Reset view</button><button type="button" class="view-done">Done</button></div></form></div></body></html>\n')
+   '<div class="docs-layout"><aside class="sidebar"><details class="index-panel" open><summary>Documentation index</summary><form class="docs-search" role="search" action="'+relative(e['route'],'docs/index.html')+'"><label>Search documentation<input type="search" name="q" placeholder="Search docs" autocomplete="off"></label><button type="submit">Search</button><p class="search-status" aria-live="polite"></p><ol class="search-results" hidden></ol></form><nav aria-label="Documentation">'+nav+'</nav></details></aside>'
+   '<main><article>'+chapter_links+body+'</article><footer><div class="footer-links">'+kit_home+'<a href="'+github+'">GitHub repository</a><a href="'+github+'/issues">Issues</a><a href="'+github+'/tree/'+rev+'">Pinned revision</a></div><div class="footer-links"><a href="'+relative(e['route'],e['raw'])+'">Markdown source</a><a href="'+doclink+'">Pinned source</a><a href="'+relative(e['route'],'docs/agent-index.json')+'">Agent index</a><a href="'+relative(e['route'],'docs/fonts/lm-math/GUST-FONT-LICENSE.txt')+'">Math font license</a></div><p class="revision">Source revision <code>'+rev+'</code></p></footer></main></div><div class="view-dialog view-popover" role="dialog" aria-label="Documentation view" hidden><form><h2>View</h2><fieldset><legend>Layout</legend><label><input type="radio" name="layout" value="modern"> Modern</label><label><input type="radio" name="layout" value="academic"> Academic</label><label><input type="radio" name="layout" value="classic"> Classic</label></fieldset><fieldset><legend>Appearance</legend><label><input type="radio" name="theme" value="system"> Follow system</label><label><input type="radio" name="theme" value="light"> Light</label><label><input type="radio" name="theme" value="dark"> Dark</label><label><input type="radio" name="theme" value="contrast"> High contrast</label></fieldset><fieldset><legend>Accessibility</legend><label><input type="checkbox" name="large"> Larger text</label></fieldset><div class="view-actions"><button type="button" class="view-reset">Reset view</button><button type="button" class="view-done">Done</button></div></form></div></body></html>\n')
  for e in pages:
   doc=e['doc'];links=[]
   for el in doc.xpath('.//a[@href]|.//img[@src]'):
@@ -332,11 +416,11 @@ def _build(name,root,out,config=None,mount_prefix=None,preview_native_links=Fals
   sections=[]
   for el in doc.xpath('.//h1|.//h2|.//h3|.//h4|.//h5|.//h6'):
    a=el.get('id');require(bool(a),'Missing heading identifier in '+e['path'])
-   sections.append(dict(key=source_key(repo,rev,e['path'],a),anchor=a,heading=plain(el),level=int(el.tag[1]),route=prefix+e['route']+'#'+quote(a,safe='-_.'),source_path=e['path'],source_sha256=digest(e['data'])))
+   sections.append(dict(key=source_key(repo,rev,e['path'],a),anchor=a,heading=plain(el),level=int(el.tag[1]),source_level=e.get('source_heading_level',int(el.tag[1])) if el.tag=='h1' else int(el.tag[1]),route=prefix+e['route']+'#'+quote(a,safe='-_.'),source_path=e['path'],source_sha256=digest(e['data'])))
   math_count=len(doc.xpath('.//*[local-name()="math"]'))
-  entry=dict(mathml_count=math_count,key=source_key(repo,rev,e['path']),source_path=e['path'],source_sha256=digest(e['data']),source_blob=(meta[e['path']][2] if not e['generated'] else None),source_route=prefix+e['raw'],human_route=prefix+e['route'],title=e['title'],generated=e['generated'],anchors=sorted(e['anchors']),explicit_anchors=e['explicit'],sections=sections,links=links)
+  entry=dict(mathml_count=math_count,key=source_key(repo,rev,e['path'],e.get('source_anchor','')),source_path=e['path'],source_anchor=e.get('source_anchor',''),anchor_aliases={a:prefix+r for a,r in e.get('anchor_aliases',{}).items()},source_sha256=digest(e['data']),source_blob=(meta[e['path']][2] if not e['generated'] else None),source_route=prefix+e['raw'],human_route=prefix+e['route'],title=e['title'],generated=e['generated'],anchors=sorted(e['anchors']),explicit_anchors=e['explicit'],sections=sections,links=links)
   body=(doc.text or '')+''.join(html.tostring(x,encoding='unicode',method='html') for x in doc)
-  search.append(dict(title=e['title'],route=e['route'].removeprefix('docs/'),text=plain(doc),sections=[dict(title=x['heading'],anchor=x['anchor']) for x in sections]))
+  search.append(dict(title=e['title'],route=e['route'].removeprefix('docs/'),text=e.get('search_text',plain(doc)),sections=[dict(title=x['heading'],anchor=x['anchor']) for x in sections]))
   artifact=shell(e,body).encode();write(safe_under(out,e['route']),artifact);entry['html_sha256']=digest(artifact);entries.append(entry)
  font_assets=[]
  for file in sorted((HERE/'fonts/lm-math').iterdir()):

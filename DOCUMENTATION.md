@@ -82,3 +82,35 @@ Adopt one-source authoring:
 The standalone builder reads immutable Git objects at the pinned public SRKit and GRKit revisions. It produces human HTML, byte-identical Markdown copies, and a deterministic agent index keyed by repository, full revision, source path and actual fragment. Native SRKit guide URLs and the generated Python API are retained. Rustdoc/TypeDoc output is delegated, not recreated; in standalone preview mode those links are explicitly to the live native site, which may have a different revision. GRKit's `/GRKit/docs/` is a proposed output, not a live deployment. No private sources or generated proof graph are included. The existing public theorem map is a separately pinned dependency snapshot; don't make name-only theorem identity/coverage claims.
 
 The exact final local suite passed eight tests, including two byte-identical builds per kit, unsafe-profile/path/route and broken-link failure guards, MathML/literal code fixture, and native-prefix HTTP checks. It compiled 29 pages, 288 headings, 149 code blocks, ten figures, with 69 exact local document/anchor edges and all 25 explicit linked SRKit lab fragments retained. The 26th textual ID is in escaped code and must not become an HTML anchor. Native API rebuilding, physical mobile/device QA and production integration are separate gates. The source package does not introduce a workflow; keep existing SR/GR workflows and physics/proofs unchanged during review.
+
+## 9. Unified reading structure and chapter sizing (V39)
+
+The teaching kits and formal libraries have distinct reading purposes. Both use one hierarchical index, not a left document list plus a duplicate right-hand contents column. On desktop the left index stays legible and scrolls independently; on narrow screens it becomes a native disclosure. Search, theme, system appearance, accessibility, full source and evidence links remain available. Expand the branch containing the current page; nest its local section links beneath its title. Never hide the current document path or require a second index to reach a section.
+
+### 9.1 Teaching-kit guide
+
+Use the following common order. Only render groups that have actual content. No empty filler, copied boilerplate or invented links.
+
+| Group | Canonical content |
+|---|---|
+| Overview | Purpose, quick start, library boundaries, recommended learning path |
+| Concepts & conventions | Units, symbols, frames, coordinate conventions, physical models and methods; assumptions and validity |
+| Worked examples | Short self-contained solved problems with reproducible code and units |
+| Labs | Topic-grouped lab index; one chapter per coherent experiment, with purpose, what to try, interpretation, model/limitations and native launch |
+| API reference | Library modules, interfaces and routes; delegate existing rustdoc/TypeDoc/API generators |
+| Verification & evidence | Numerical checks, reproducibility, theorem links and validation scope; distinguish formal proofs, numerical validation and live demo behavior |
+| Developer | Performance, implementation and build/authoring/embedding, contribution and maintenance guides |
+
+Prefer a focused chapter of one reading session. Target about 500–1,500 words for a narrative chapter as a heuristic, not a fixed gate. Keep short examples short; never pad them to match long chapters or split equations/derivations from their assumptions. For an unusually long aggregate, use a readable overview plus per-topic chapters: e.g. SR/GR lab lists by existing stable experiment IDs. Preserve all old deep links using a deterministic route+fragment mapping and in-document anchor aliases/links; retain the exact authored Markdown as the sole canonical source. Do not duplicate the full chapter body or turn legacy URLs into dead redirect-only pages. Keep search results pointing to real chapters, and key agent index sections to repository, full revision, original source path and original anchor. Each rendered heading, formula, runnable code block, figure, and scientific claim belongs to exactly one canonical content section.
+
+Migration sequence: SRKit and GRKit pilot first; then QMKit's existing topic chapters and oversized lab-authoring guide; then EMKit's coherent units/models and lab activity guide; then any remaining kit with repository-specific gaps. Keep existing examples and native API paths. Do not change physics, test/proof semantics, public routes or publication permissions just to fit the taxonomy. Source improvements go to the owning repo in scoped review branches/PRs, not duplicated generated HTML. Preserve a concise AGENTS.md pointer to this detailed contract and a local reproducible build/check command.
+
+### 9.2 PhysLib formal reference
+
+A formal reference is not a teaching walkthrough and should not imitate the kit lab guide. Its hierarchy is **library → generated topic/chapter → Lean module → fully qualified declaration**. Overview shows scope, toolchain/pinned revision, available proofs and links; chapter index follows actual module hierarchy in source order; module reference provides statement catalog, imports/dependencies and assumptions; declaration shows exact compiled signature/conclusion, binders and hypotheses, docstring, source and generated statement, import context, theorem/definition kind, and audit/build provenance. Docstrings and explanatory LaTeX are subordinate to the exact Lean statement; do not cosmetically translate away quantifiers or typeclass/structure-carried assumptions.
+
+For a large chapter, group navigation into bounded, source-order ranges rather than imposing an invented scientific taxonomy. Allow collapsible ranges and lazy expansion of only the active module's declarations. An index entry may link to its pinned generated statement if the full statement has not been bundled; never synthesise one. Maintain search over every declaration and preserve fully qualified declaration routes, original doc-gen4 links, agent-generated Markdown/TSV and compiled environment/axiom audit results. The six current libraries can share this navigation/typography contract without rewriting a theorem or replacing the existing generator.
+
+### 9.3 Acceptance
+
+Validate each old route/fragment and each new chapter link; compare source/target content conservation including MathML, literal code, figure references and provenance. Verify index highlights and section jumps, short and long chapter traversal, responsive/keyboard navigation, theme switching and no unintended reading-position shift. Verify search and direct URLs in every theme, clear distinction between sampled/generated versus locally unbundled statements, and no secrets or private sources in public artifacts. Native integration and production deployment remain separate review gates.

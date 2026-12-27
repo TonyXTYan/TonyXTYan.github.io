@@ -41,7 +41,7 @@ def validate(kit,root,out,config=None):
  check(len(manifest['math_font_assets'])==5,'math font bundle inventory')
  for f in manifest['math_font_assets']:
   path=out/f['route'];check(path.is_file() and sha(path)==f['sha256'],'math font hash drift')
- keys=set()
+ keys=set();page_keys=set()
  for f in manifest['files']:
   p=out/f['route'];check(p.is_file() and sha(p)==f['sha256'],'file hash mismatch '+f['route'])
   if not f['generated']:check(p.read_bytes()==read(f['path']) and f['git_blob']==meta[f['path']][2],'source bytes changed '+f['path'])
@@ -55,10 +55,14 @@ def validate(kit,root,out,config=None):
   check(p['mathml_count']==len(docs[route].xpath('//*[local-name()="math"]')),'MathML count drift')
   check(set(p['explicit_anchors'])<=anchors[route],'missing explicit anchor')
   check(set(p['anchors'])==anchors[route],'anchor index drift')
-  key=source_key(profile['repository'],profile['revision'],p['source_path'])
-  check(key==p['key'] and key not in keys,'duplicate or wrong page identity')
-  keys.add(key)
-  for a in p['anchors']:keys.add(source_key(profile['repository'],profile['revision'],p['source_path'],a))
+  key=source_key(profile['repository'],profile['revision'],p['source_path'],p.get('source_anchor',''))
+  check(key==p['key'] and key not in page_keys,'duplicate or wrong page identity')
+  page_keys.add(key);keys.add(key)
+  for a in p['anchors']:
+   if a not in p.get('anchor_aliases',{}):keys.add(source_key(profile['repository'],profile['revision'],p['source_path'],a))
+  for a,target in p.get('anchor_aliases',{}).items():
+   target=urlsplit(target);dest=target.path.removeprefix(prefix)
+   check(a in anchors[route] and dest!=route and dest in anchors and unquote(target.fragment) in anchors[dest],'unresolved chapter alias '+a)
   for s in p['sections']:
    check(s['key']==source_key(profile['repository'],profile['revision'],p['source_path'],s['anchor']) and s['source_sha256']==p['source_sha256'],'heading identity mismatch')
    check(s['route'].startswith(prefix) and s['anchor'] in anchors[route],'heading route mismatch')
@@ -77,6 +81,8 @@ def validate(kit,root,out,config=None):
   scripts=doc.xpath('//script');check(len(scripts)==1 and scripts[0].get('src') and not scripts[0].text and not doc.xpath('//article//script|//iframe|//object|//embed'),'untrusted authored active content')
   check(urlsplit(urljoin('https://fixture.invalid'+prefix+route,scripts[0].get('src'))).path==prefix+'docs/pipeline.js','unexpected script')
   check(len(doc.xpath('//nav[@aria-label="Documentation"]//a[@aria-current="page"]'))==1,'missing current sidebar page')
+  check(not doc.xpath('//*[contains(concat(" ",normalize-space(@class)," ")," page-toc ")]'),'obsolete right rail')
+  check(all(a.get('href','').startswith('#') for a in doc.xpath('//nav//a[contains(concat(" ",normalize-space(@class)," ")," section-link ")]')),'current section link outside single rail')
   check(len(doc.xpath('//form[@role="search"]//input[@type="search"]'))==1,'missing documentation search')
   check(len(doc.xpath('//*[@role="dialog" and @aria-label="Documentation view"]'))==1,'missing documentation View')
   check(len(doc.xpath('//button[@aria-expanded="false" and @aria-haspopup="dialog"]'))==1,'missing expanded-state trigger')
@@ -110,7 +116,7 @@ def validate(kit,root,out,config=None):
   check(len(explicit)==25 and len(literal)==26,'unexpected source anchor contract')
   check(len(link_targets)==26 and len(set(link_targets))==25,'unexpected linked source anchors')
   check(set(link_targets)==set(explicit) and set(explicit)<=anchors[rd],'legacy lab anchor loss')
-  check('lab' not in anchors[rd] and any('id="lab"' in x.text_content() for x in docs[rd].xpath('//pre')),'escaped literal code ID was not preserved')
+  check('lab' not in anchors[rd] and any('id="lab"' in x.text_content() for x in docs['docs/labs/use-one.html'].xpath('//pre')),'escaped literal code ID was not preserved')
   special={'unique_linked_lab_anchors':len(set(link_targets)),'linked_lab_anchor_occurrences':len(link_targets),'real_explicit_ids':len(explicit),'textual_ids_including_code':len(literal)}
  print(json.dumps(dict(kit=kit,pages=len(docs),local_links=local,external_links=external,mathml=math,code_blocks=code,figures=figures,typed_local_edges=edges,native_delegated=sorted(deps),lab_anchor_contract=special),sort_keys=True))
  return manifest

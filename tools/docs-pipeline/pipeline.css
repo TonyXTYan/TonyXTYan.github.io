@@ -62,7 +62,7 @@ footer { border-top: 1px solid var(--line); margin-top: 2em; padding-top: 10px; 
 .brand { font-weight: 650; font-size: 1.06rem; }
 .brand a { color: var(--text); text-decoration: none; }
 .header-links { display: flex; flex-wrap: wrap; gap: .9rem; font-size: .9rem; }
-.docs-layout { display: grid; grid-template-columns: minmax(195px, 260px) minmax(0, 820px) minmax(150px, 220px); gap: clamp(16px, 3vw, 40px); align-items: start; max-width: 1480px; margin: 0 auto; padding: 0 clamp(12px, 3vw, 32px); }
+.docs-layout { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 820px); gap: clamp(16px, 3vw, 40px); align-items: start; max-width: 1220px; margin: 0 auto; padding: 0 clamp(12px, 3vw, 32px); }
 .sidebar, .page-toc { position: sticky; top: 52px; max-height: calc(100vh - 52px); overflow-y: auto; scrollbar-width: thin; padding: 18px 10px 30px 0; font-size: .9rem; }
 .sidebar { border-right: 1px solid var(--line); padding-right: 16px; }
 .page-toc { border-left: 1px solid var(--line); padding-left: 14px; }
@@ -142,7 +142,7 @@ button,.view-dialog input{font-family:var(--ui)}
 .view-dialog label{display:inline-flex;align-items:center;gap:.3rem;cursor:pointer}
 .view-dialog input{accent-color:var(--accent)}
 .view-actions{display:flex;justify-content:space-between;gap:1rem;margin-top:.5rem}
-@media(min-width:1151px){[data-layout=academic] .docs-layout{max-width:1280px;grid-template-columns:minmax(190px,230px) minmax(0,760px) minmax(150px,180px);gap:24px}}
+@media(min-width:1151px){[data-layout=academic] .docs-layout{max-width:1120px;grid-template-columns:minmax(200px,265px) minmax(0,760px);gap:24px}}
 @media(max-width:800px){.view-dialog button,.view-open{min-height:38px}}
 @media(pointer:coarse){.view-dialog label,.view-dialog button,.view-open{min-height:44px}}
 @media print{.view-dialog,.view-open{display:none!important}}
@@ -222,3 +222,25 @@ math{font-family:"Latin Modern Math","Cambria Math",math;font-size:1.06em}
 .equation math[display=block]{min-width:max-content;margin:6px auto}
 @media print{.equation{overflow:visible}}
 .math-tail{white-space:nowrap}
+
+
+/* V39: one rail, with chapter navigation and the active page's local headings.
+   Legacy chapter-index hashes remain visible and link directly to the article. */
+.sidebar .current-sections,.sidebar .chapter-list{margin:.3rem 0 .45rem .65rem;padding-left:.55rem;border-left:1px solid var(--line)}
+.sidebar .current-sections a{font-size:.86em;padding-block:.2rem}
+.sidebar .current-sections .level-3{margin-left:.45rem}
+.sidebar .current-sections .level-4,.sidebar .current-sections .level-5,.sidebar .current-sections .level-6{margin-left:.9rem}
+.sidebar nav .section-link[aria-current=location]{color:var(--accent);background:var(--panel);font-weight:600;border-inline-start:2px solid var(--accent)}
+.sidebar .chapter-branch>summary{cursor:pointer;color:var(--muted);padding:.25rem .35rem}
+.sidebar .chapter-branch>summary:hover{color:var(--accent)}
+.sidebar .chapter-list .nav-page>a{font-size:.9em}
+.chapter-breadcrumb{font: .86rem var(--ui);margin:1rem 0 0;color:var(--muted)}
+.chapter-alias{display:block;position:relative;height:0;scroll-margin-top:calc(var(--header-height,52px) + 18px)}
+article li:has(>.chapter-alias:target){outline:2px solid var(--accent);outline-offset:4px;background:var(--panel)}
+@media(max-width:800px){.sidebar .chapter-list,.sidebar .current-sections{margin-left:.5rem}.chapter-alias{scroll-margin-top:12px}}
+/* Match the teaching guides' compact hierarchical index: only the current group opens by default. */
+.sidebar .nav-disclosure{border-bottom:1px solid var(--line);padding:.35rem 0}
+.sidebar .nav-disclosure>summary.nav-group{cursor:pointer;margin:0;padding:.4rem .2rem;font-weight:650;color:var(--muted)}
+.sidebar .nav-disclosure[open]>summary.nav-group{color:var(--text)}
+.sidebar .nav-disclosure>ul{margin:.25rem 0 .5rem}
+@media(pointer:coarse){.sidebar .nav-disclosure>summary.nav-group{min-height:44px;align-content:center}}
