@@ -24,7 +24,7 @@ function graphFromSnapshot() {
 const context = { console, Set, Map, Math };
 vm.runInNewContext(read('tower.js'), context);
 const {
-  TOWER_FLAGSHIPS, towerCone, towerDepends, towerSample, towerCollapse, towerSafe, towerMaxDamage, towerImpactText, towerIsGuest
+  TOWER_FLAGSHIPS, towerCone, towerDepends, towerSample, towerCollapse, towerSafe, towerRunOpen, towerMaxDamage, towerImpactText, towerIsGuest
 } = context;
 const nodes = graphFromSnapshot();
 const byName = new Map(nodes.map(n => [n.name, n]));
@@ -89,6 +89,11 @@ test('a safe Jenga pull never drops the boss, and max-damage finds a load-bearin
   assert.ok(standing.includes(boss.i), 'safe pulls leave the boss standing');
   assert.equal(standing.some(id => towerSafe(nodes, standing, id, boss.i)), false);
   assert.equal(towerCollapse(nodes, standing, unsafe[0]).includes(boss.i), true);
+  const lost = standing.filter(id => !towerCollapse(nodes, standing, unsafe[0]).includes(id));
+  assert.equal(lost.includes(boss.i), false);
+  assert.equal(towerRunOpen('jenga', lost, boss.i), false);
+  assert.equal(towerRunOpen('sandbox', lost, boss.i), true);
+  assert.equal(towerRunOpen('jenga', standing, boss.i), true);
   const best = towerMaxDamage(nodes, remaining, boss.i);
   assert.ok(best.id !== boss.i);
   assert.equal(towerDepends(nodes, boss.i, best.id), true);
@@ -157,4 +162,8 @@ test('Keep the boss fixture has one safe guest and one supporting lemma', () => 
   assert.equal(afterSafe.some(id => towerSafe(graph, afterSafe, id, 0)), false);
   assert.equal(towerMaxDamage(graph, remaining, 0).id !== 4, true);
   assert.equal(towerMaxDamage(graph, [0], 0).id, null);
+  const lost = remaining.filter(id => !towerCollapse(graph, remaining, 1).includes(id));
+  assert.equal(lost.includes(0), false);
+  assert.equal(lost.includes(4), true);
+  assert.equal(towerRunOpen('jenga', lost, 0), false);
 });
