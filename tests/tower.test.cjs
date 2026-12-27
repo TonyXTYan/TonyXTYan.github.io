@@ -107,6 +107,7 @@ test('flagship theorems are in the snapshot and raise a readable tower', () => {
   assert.deepEqual([...libs].sort((a, b) => a - b), [0, 1, 2, 3, 4, 5]);
   assert.ok(TOWER_FLAGSHIPS.some(([name]) => name.includes('.GR.')), 'flagships include a general-relativity theorem');
   assert.match(read('tower.js'), /Search any theorem/);
+  assert.match(read('app.js'), /data-tower-act="search"/);
   assert.match(read('tower.js'), /cone \$\{fmt\(towerCone\(nodes,n\.i\)\.size\)\} · depth/);
 });
 

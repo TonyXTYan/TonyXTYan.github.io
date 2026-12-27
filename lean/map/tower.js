@@ -306,7 +306,7 @@ function towerPaintChrome(){
  <p class="towerhelp">Click a block to pull it · hover to preview · Read statement opens the details · arrows move · U undo · R reset</p>`;
  hud.querySelector('[data-tower-inspect]')?.addEventListener('click',e=>inspect(+e.currentTarget.dataset.towerInspect));
  pick.querySelectorAll('[data-tower-root]').forEach(b=>b.onclick=()=>towerSetRoot(b.dataset.towerRoot,true));
- pick.querySelectorAll('[data-tower-act]').forEach(b=>b.onclick=()=>towerAct(b.dataset.towerAct));
+ pick.querySelectorAll('[data-tower-act]').forEach(b=>b.onclick=e=>{if(b.dataset.towerAct==='search')e.stopPropagation();towerAct(b.dataset.towerAct)});
  el('zoom').textContent=Math.round(towerView.zoom*100)+'%'
 }
 function towerStatus(){

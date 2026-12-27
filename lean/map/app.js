@@ -468,7 +468,7 @@ function describeDot(e){
 for(const type of ['pointerover','pointerout','focusin','focusout'])document.addEventListener(type,describeDot);
 document.addEventListener('click',e=>{
  if(!ready)return;
- if(!e.target.closest('.global')&&!el('hits').hidden)closeSearch();
+ if(!e.target.closest('.global')&&!e.target.closest('[data-tower-act="search"]')&&!el('hits').hidden)closeSearch();
  let b=e.target.closest('button,a,input[type=checkbox]');if(!b||b.disabled)return;
  const d=b.dataset;
  if(b.matches('a')){
