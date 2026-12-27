@@ -1,0 +1,82 @@
+"""Independent artifact validation, with kit-prefix-aware link resolution."""
+from pathlib import Path
+from urllib.parse import urlsplit,urljoin,unquote
+from lxml import html
+from collections import Counter
+import argparse, hashlib, json, re
+from pipeline import get_profile,source_records,source_key,explicit_ids_outside_fences,BuildError
+def check(c,m):
+ if not c:raise AssertionError(m)
+def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+def validate(kit,root,out):
+ out=Path(out).resolve(); profile=get_profile(kit);manifest=json.loads((out/'docs/agent-index.json').read_text());prefix=manifest['prefix']
+ check(manifest['native_prefix']==profile['published_prefix'] and re.fullmatch(r'/(?:[A-Za-z0-9_-]+/)*'+re.escape(kit)+r'/',prefix),'invalid mount prefix')
+ check(manifest['revision']==profile['revision'] and manifest['visibility']=='public','manifest pin/privacy')
+ meta,read=source_records(Path(root),profile)
+ docs={p.relative_to(out).as_posix():html.parse(str(p)) for p in out.rglob('*.html')}
+ anchors={k:set(v.xpath('//*[@id]/@id')) for k,v in docs.items()}
+ for path,doc in docs.items():check(len(anchors[path])==len(doc.xpath('//*[@id]/@id')),'duplicate id '+path)
+ local=external=figures=math=code=edges=0
+ deps={d['route'] for d in manifest['native_dependencies']}
+ check(deps<=set(profile['native_link_targets']),'unexpected delegated dependencies')
+ check((out/'docs/pipeline.css').read_bytes()==(Path(__file__).parent/'pipeline.css').read_bytes() and sha(out/'docs/pipeline.css')==manifest['stylesheet_sha256'],'editable stylesheet drift')
+ keys=set()
+ for f in manifest['files']:
+  p=out/f['route'];check(p.is_file() and sha(p)==f['sha256'],'file hash mismatch '+f['route'])
+  if not f['generated']:check(p.read_bytes()==read(f['path']) and f['git_blob']==meta[f['path']][2],'source bytes changed '+f['path'])
+ for p in manifest['pages']:
+  route=p['human_route'].removeprefix(prefix);raw=p['source_route'].removeprefix(prefix)
+  check(route in docs and sha(out/raw)==p['source_sha256'] and sha(out/route)==p['html_sha256'],'page route/source/rendered hash '+route)
+  if not p['generated']:check((out/raw).read_bytes()==read(p['source_path']),'canonical markdown changed')
+  else:
+   for inp in p['generated']['inputs']:
+    check(hashlib.sha256(read(inp['path'])).hexdigest()==inp['sha256'],'generated API input changed')
+  check(set(p['explicit_anchors'])<=anchors[route],'missing explicit anchor')
+  check(set(p['anchors'])==anchors[route],'anchor index drift')
+  key=source_key(profile['repository'],profile['revision'],p['source_path'])
+  check(key==p['key'] and key not in keys,'duplicate or wrong page identity')
+  keys.add(key)
+  for a in p['anchors']:keys.add(source_key(profile['repository'],profile['revision'],p['source_path'],a))
+  for s in p['sections']:
+   check(s['key']==source_key(profile['repository'],profile['revision'],p['source_path'],s['anchor']) and s['source_sha256']==p['source_sha256'],'heading identity mismatch')
+   check(s['route'].startswith(prefix) and s['anchor'] in anchors[route],'heading route mismatch')
+ for p in manifest['pages']:
+  for link in p['links']:
+   if link['kind'] in ('human-document','local-anchor'):
+    check(link['target_key'] in keys,'unresolved typed graph edge');edges+=1
+  # A link to an external theorem is reference-only, never a claim match.
+  check(all(l.get('kind')!='proof-verified' for l in p['links']),'inferred proof join')
+ for route,doc in docs.items():
+  math+=len(doc.xpath('//*[local-name()="math"]'));code+=len(doc.xpath('//pre'))
+  check(not doc.xpath('//script|//iframe|//object|//embed'),'untrusted authored active content')
+  for el in doc.xpath('//*[@href]|//*[@src]'):
+   val=el.get('href') or el.get('src');u=urlsplit(val)
+   if u.scheme or u.netloc:
+    check(u.scheme in ('http','https','mailto') and el.tag!='img','external runtime asset or scheme')
+    external+=1;continue
+   local+=1
+   target=urlsplit(urljoin('https://fixture.invalid'+prefix+route,val))
+   check(target.path.startswith(prefix),'link escapes kit prefix '+val)
+   dest=unquote(target.path[len(prefix):]);destfile=out/dest
+   if destfile.is_dir():dest+='index.html';destfile=out/dest
+   if dest in deps:
+    check(el.tag!='img','delegated native image');continue
+   check(destfile.is_file(),'missing local '+dest+' from '+route)
+   if target.fragment and dest in anchors:
+    check(unquote(target.fragment) in anchors[dest],'missing local anchor '+dest+'#'+target.fragment)
+   if el.tag=='img':figures+=1
+ for preserved in profile['preserve_native']:
+  check(not (out/preserved).exists(),'native builder output unexpectedly overwritten')
+ special=None
+ if kit=='SRKit':
+  rd='docs/labs.html';raw=read('docs/labs.md').decode();literal=re.findall(r'\bid=["\']([^"\']+)["\']',raw)
+  explicit=explicit_ids_outside_fences(raw);link_targets=[x[3:-1] for x in re.findall(r'\]\(#[^)]+\)',raw)]
+  check(len(explicit)==25 and len(literal)==26,'unexpected source anchor contract')
+  check(len(link_targets)==26 and len(set(link_targets))==25,'unexpected linked source anchors')
+  check(set(link_targets)==set(explicit) and set(explicit)<=anchors[rd],'legacy lab anchor loss')
+  check('lab' not in anchors[rd] and any('id="lab"' in x.text_content() for x in docs[rd].xpath('//pre')),'escaped literal code ID was not preserved')
+  special={'unique_linked_lab_anchors':len(set(link_targets)),'linked_lab_anchor_occurrences':len(link_targets),'real_explicit_ids':len(explicit),'textual_ids_including_code':len(literal)}
+ print(json.dumps(dict(kit=kit,pages=len(docs),local_links=local,external_links=external,mathml=math,code_blocks=code,figures=figures,typed_local_edges=edges,native_delegated=sorted(deps),lab_anchor_contract=special),sort_keys=True))
+ return manifest
+if __name__=='__main__':
+ a=argparse.ArgumentParser();a.add_argument('--kit',required=True);a.add_argument('--repo',required=True);a.add_argument('--out',required=True);x=a.parse_args();validate(x.kit,x.repo,x.out)

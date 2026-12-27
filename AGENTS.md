@@ -1,1 +1,1 @@
-Scientific diagrams and evidence links must follow [GRAPHICS.md](GRAPHICS.md) and [CLAIMS.md](CLAIMS.md); reuse the pinned shared definitions and run the required checks.
+Follow [GRAPHICS.md](GRAPHICS.md), [CLAIMS.md](CLAIMS.md) and [DOCUMENTATION.md](DOCUMENTATION.md); reuse pinned shared definitions and run their required checks.

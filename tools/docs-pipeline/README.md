@@ -1,0 +1,59 @@
+# Canonical Markdown → documentation and agent index (public pilot)
+
+One authored source, two deterministic projections: human-readable HTML and a machine-readable `docs/agent-index.json`. The raw Markdown is copied byte-for-byte into `docs/source/<repository-path>`, and each rendered page links to that exact copy and its immutable GitHub source. The agent index links source, heading and asset identities; it is not a new proof engine or a second set of documentation.
+
+This is an isolated, **public-only** SRKit/GRKit pilot. It neither modifies the kit repositories nor their CI, native documentation builders, API generators, proofs, or solver code. No production deployment or workflow is part of this package. The GRKit guide routes are proposed projections (GRKit's pinned dev site does not currently generate a complete guide HTML tree); SRKit retains its existing native guide routes, including worked examples and the generated Python reference. Any route migration or overlay requires the owner's separate review.
+
+## Inputs and setup
+
+- Python 3.12.16, Pandoc 3.1.11.1, lxml 6.1.1 are the exact versions used in the repeatability tests. `requirements.txt` pins the Python package; use the stated Pandoc binary. The build records Python, lxml and Pandoc versions, so a new toolchain cannot masquerade as the tested one.
+- Supply existing local, public source clones. The profile pins SRKit main `5b8fd46f7cbd969f249ffbae3d9d833846ec00d2` and GRKit active development `75f95845911541f842e4c1d40bfc173be0191c45`. The commit is read through Git objects, not a potentially dirty checkout. No lazy-fetch or credential prompting is permitted at build time; ensure required tracked Markdown, figures, generator and stubs are present before starting.
+- Explicit profiles map canonical source paths to output routes. Only the two known public repo identities are allowed. Unknown/private profiles, mutable revision names, source paths escaping their root, reserved native routes and duplicate routes are rejected. Expanding the public allowlist is a reviewed policy change, not a command-line toggle; private sources are **not supported** by this public pilot.
+
+```sh
+python3 -m pip install -r requirements.txt
+python3 -B pipeline.py --kit SRKit --repo /path/to/SRKit --out staging/SRKit
+python3 -B pipeline.py --kit GRKit --repo /path/to/GRKit --out staging/GRKit
+python3 -B validate.py --kit SRKit --repo /path/to/SRKit --out staging/SRKit
+python3 -B validate.py --kit GRKit --repo /path/to/GRKit --out staging/GRKit
+KITDOCS_SOURCE_ROOT=/path/containing/both/clones python3 -B test_pipeline.py
+```
+
+The output must be a fresh or empty directory outside the source clone. A staged build is atomically renamed only after generation succeeds, so a refusal never leaves a purportedly complete build. The independent validator must also pass before any preview is shared.
+
+## Exact routes and native APIs
+
+Default outputs are relative to `/SRKit/` and `/GRKit/`; all document navigation and copied assets use relative links. Native SRKit `/SRKit/docs/index.html`, `conventions.html`, `labs.html`, `performance.html`, the seven existing `examples/*.html` and `python.html` are preserved. The Python API is generated using SRKit's original `tools/pyi_to_md.py` in a temporary copy of exact pinned type stubs. Generator and every stub's Git blob plus SHA-256 are recorded. Native Rust and JavaScript API outputs are *not* replaced or simulated. In the manifest these three linked paths are delegated to the existing site/API builders:
+
+- `/SRKit/index.html` (native lab site)
+- `/SRKit/docs/rust/srkit_core/index.html` (rustdoc)
+- `/SRKit/docs/js/index.html` (TypeDoc)
+
+The package never writes these paths, any native `lab/` or `embed/`, or GRKit workflows. Existing production/native artifacts must supply delegated targets in a true overlay. This standalone pipeline does not assert fresh rustdoc/TypeDoc builds.
+
+For an owner-private **standalone** documentation preview where those native artifacts are absent, request explicit delegated live links instead of inventing HTML stubs. The native public live API may be a different version; the tooltip and manifest record that distinction. The source remains pinned:
+
+```sh
+python3 -B pipeline.py --kit SRKit --repo /path/to/SRKit \
+  --out preview/SRKit --mount-prefix /docs-pipeline/SRKit/ --preview-native-links
+python3 -B pipeline.py --kit GRKit --repo /path/to/GRKit \
+  --out preview/GRKit --mount-prefix /docs-pipeline/GRKit/ --preview-native-links
+# Mount the preview directory under /docs-pipeline/.
+```
+
+For an existing private Site that already serves `/SRKit/` and `/GRKit/`, omit `--mount-prefix`. Use `--preview-native-links` when the native Rust/JS trees are absent. Default production-style overlay preserves native relative paths instead. The validator distinguishes explicitly delegated native paths from missing local targets.
+
+## Source and agent contract
+
+- Each page identity is `owner/repo@full-commit:canonical-path`. A section adds `#actual-rendered-anchor`; percent encoding preserves delimiter safety. Same headings across different files, kits and revisions **never** imply an identity. Raw source bytes, Git blob and SHA-256 are recorded; generated Markdown has its generator/input identity instead of pretending it is a committed blob. Rendered HTML and the editable stylesheet also have content hashes.
+- `agent-index.json` has exact human and raw routes, title, source revision and digest, all rendered IDs, explicit legacy IDs, heading levels, typed links and scoped native-builder dependencies. A local document/anchor edge references a complete target identity that the validator resolves. External theorem/source references retain their exact pinned paths without inferring declaration matches, theorem equality, proof coverage, semantic graph relationships or software verification. External links are listed but not fetched in this offline pipeline.
+- GFM is rendered to native MathML where TeX is authored. GitHub math fences are converted only outside literal fenced code; raw Markdown stays exact. The actual SRKit/GRKit guides predominantly use Unicode formulas and code blocks, not TeX math fences; the MathML negative/positive fixture verifies the rendering path. All original explicit anchors are required to remain. The SRKit guide has 26 linked-anchor occurrences (25 unique), 25 real explicit anchors, and one further textual `id="lab"` in a fenced example. The code example is preserved as literal code, not mistakenly activated as a DOM anchor.
+- Figures from pinned tracked source are copied with their bytes intact; textual code stays literal; wide tables, equations and code scroll locally. External runtime image fetches and executable authored raw markup are refused or stripped. In-page links and selected-document links with missing fragments fail instead of silently falling back to an unverified name-based match. Relative source links to files outside the projected documents become exact pinned GitHub source links after checking the tree. No private graph or repository payloads are collected.
+- `pipeline.css` is separately editable and reproduces SRKit's original 820 px single-column reading layout, palette, system sans and monospace, automatic dark/light, focus and responsive overflow. It is a replaceable style layer; the canonical source and structural index are not rewritten to fit presentation.
+- Authored API/model/units/claim changes go in canonical Markdown and corresponding native tests or proof coverage through the owning project; HTML and agent index are generated, not edited by hand. Maintain one concise agent routing line (see `AGENTS.line.md`); keep details here.
+
+## Tested and not tested
+
+The local suite runs two clean builds of each kit and checks byte-identical output, exact source bytes, all generated local routes, all target fragments and section identities, asset hashes, original SRKit lab anchors and the generated Python input manifest. A loopback-only HTTP server requests both native-prefixed documentation entry points, lab guide and agent manifest. Separate tests reject private/unknown kits, mutable pins, and unsafe path/route conditions, broken links and active references, and verify the private subprefix's delegated native link mode.
+
+Native Rust/JS API generator builds, physical-browser presentation, external source availability, formal proof compilation and numeric solver verification are outside this docs pipeline. It provides no scientific certification.

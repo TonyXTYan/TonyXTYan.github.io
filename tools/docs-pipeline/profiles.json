@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "profiles": {
+    "SRKit": {
+      "repository": "TonyXTYan/SRKit",
+      "visibility": "public",
+      "revision": "5b8fd46f7cbd969f249ffbae3d9d833846ec00d2",
+      "branch_context": "main",
+      "published_prefix": "/SRKit/",
+      "native_guide_routes": true,
+      "pages": {
+        "docs/index.md": "docs/index.html",
+        "docs/conventions.md": "docs/conventions.html",
+        "docs/labs.md": "docs/labs.html",
+        "docs/performance.md": "docs/performance.html",
+        "docs/examples/01-galaxy-burn.md": "docs/examples/01-galaxy-burn.html",
+        "docs/examples/02-proxima.md": "docs/examples/02-proxima.html",
+        "docs/examples/03-sky-at-speed.md": "docs/examples/03-sky-at-speed.html",
+        "docs/examples/04-loop.md": "docs/examples/04-loop.html",
+        "docs/examples/05-kerr-clocks.md": "docs/examples/05-kerr-clocks.html",
+        "docs/examples/06-exact-clocks.md": "docs/examples/06-exact-clocks.html",
+        "docs/examples/07-mercury.md": "docs/examples/07-mercury.html",
+        "README.md": "docs/reference/repository.html",
+        "lean/README.md": "docs/evidence/lean.html",
+        "oracle/README.md": "docs/evidence/oracle.html",
+        "oracle/cas/README.md": "docs/evidence/symbolic.html"
+      },
+      "generated": {
+        "python": {
+          "route": "docs/python.html",
+          "generator": "tools/pyi_to_md.py",
+          "source_glob": "crates/srkit-py/python/srkit/*.pyi"
+        }
+      },
+      "preserve_native": ["index.html", "docs/rust/", "docs/js/", "lab/", "embed/"],
+      "native_link_targets": ["index.html", "docs/rust/srkit_core/index.html", "docs/js/index.html"],
+      "required_lab_anchor_contract": "docs/labs.md"
+    },
+    "GRKit": {
+      "repository": "TonyXTYan/GRKit",
+      "visibility": "public",
+      "revision": "75f95845911541f842e4c1d40bfc173be0191c45",
+      "branch_context": "claude/dev",
+      "published_prefix": "/GRKit/",
+      "native_guide_routes": false,
+      "pages": {
+        "README.md": "docs/index.html",
+        "docs/labs.md": "docs/labs.html",
+        "docs/bridges.md": "docs/bridges.html",
+        "docs/demo-lensing/tables.md": "docs/demo-lensing/tables.html",
+        "docs/exotic-views.md": "docs/exotic-views.html",
+        "docs/lensing-vs-patch.md": "docs/lensing-vs-patch.html",
+        "docs/lensing-vs-patch/tables.md": "docs/lensing-vs-patch/tables.html",
+        "docs/measured.md": "docs/measured.html",
+        "docs/methods.md": "docs/methods.html",
+        "docs/warp.md": "docs/warp.html",
+        "lean/README.md": "docs/evidence/lean.html",
+        "oracle/cas/README.md": "docs/evidence/symbolic.html",
+        "site/README.md": "docs/reference/site-build.html"
+      },
+      "generated": {},
+      "preserve_native": ["index.html", "lab/", "embed/"],
+      "native_link_targets": ["index.html"]
+    }
+  }
+}
