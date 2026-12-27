@@ -44,6 +44,22 @@ test('the map page loads the tower module beside the existing views', () => {
   assert.match(tower, /act==='inspect'\)\{const id=towerTarget\(\)/);
   assert.match(tower, /act==='pull'\)towerPull\(towerTarget\(\)\)/);
   assert.doesNotMatch(tower, /Keep the boss|One-pull max|data-tower-mode|Reveal|towerGuestIds|towerIsGuest/);
+  const key = tower.slice(tower.indexOf('function towerKey'), tower.indexOf('function towerLaunch'));
+  assert.ok(key.indexOf("e.key==='u'||e.key==='U'") < key.indexOf('if(!live.length)return'));
+  assert.ok(key.indexOf("e.key==='r'||e.key==='R'") < key.indexOf('if(!live.length)return'));
+});
+
+test('Undo and Reset stay available after the last block falls', () => {
+  const tower = read('tower.js');
+  const key = tower.slice(tower.indexOf('function towerKey'), tower.indexOf('function towerLaunch'));
+  assert.match(key, /if\(e\.key==='u'\|\|e\.key==='U'\)\{e\.preventDefault\(\);towerUndo\(\);return\}/);
+  assert.match(key, /if\(e\.key==='r'\|\|e\.key==='R'\)\{e\.preventDefault\(\);towerReset\(\);return\}/);
+  assert.ok(key.indexOf('towerUndo()') < key.indexOf('if(!live.length)return'));
+  assert.ok(key.indexOf('towerReset()') < key.indexOf('if(!live.length)return'));
+  const boss = byName.get('PhyslibColdAtoms.hasSum_log');
+  const remaining = towerSample(nodes, boss.i);
+  assert.equal(remaining.join(','), String(boss.i));
+  assert.equal(towerCollapse(nodes, remaining, boss.i).join(','), String(boss.i));
 });
 
 test('Pull block uses the same hovered target as the preview and Read statement', () => {

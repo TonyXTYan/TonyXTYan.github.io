@@ -585,6 +585,8 @@ function towerPointerUp(e){
 }
 function towerKey(e){
  if(!isTower())return;
+ if(e.key==='u'||e.key==='U'){e.preventDefault();towerUndo();return}
+ if(e.key==='r'||e.key==='R'){e.preventDefault();towerReset();return}
  const live=towerStanding();
  if(!live.length)return;
  if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key==='ArrowLeft'||e.key==='ArrowUp'){
@@ -601,10 +603,7 @@ function towerKey(e){
  if(e.key==='i'||e.key==='I'){
   const id=towerTarget()>=0?towerTarget():live[towerView.cursor]?.id;
   if(id>=0){e.preventDefault();inspect(id)}
-  return
  }
- if(e.key==='u'||e.key==='U'){e.preventDefault();towerUndo();return}
- if(e.key==='r'||e.key==='R'){e.preventDefault();towerReset()}
 }
 function towerLaunch(name,push=true){
  if(!idx.has(name))return;
