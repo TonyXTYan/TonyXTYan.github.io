@@ -597,14 +597,15 @@ button.flow-end:enabled:hover { background:none; color:#0000ee; text-decoration:
 }
 
 /* Proof-dependency tower, drawn in the same light page style as the map. */
-#board.tower-mode #stage { height:clamp(360px,46vh,560px) !important; background:#fff; border:1px solid var(--hair) }
-.selected #board.tower-mode #stage { height:clamp(320px,42vh,500px) !important }
+#board.tower-mode #stage { min-height:clamp(360px,46vh,560px); height:clamp(360px,46vh,560px); background:#fff; border:1px solid var(--hair); overflow:auto }
+.selected #board.tower-mode #stage { min-height:clamp(320px,42vh,500px) }
 #board.tower-mode #graph,#board.tower-mode #overlay,#board.tower-mode #labels,#board.tower-mode #tip,#board.tower-mode #axis { display:none !important }
-#towercanvas { cursor:default; touch-action:none; z-index:1 }
+#towercanvas { cursor:default; touch-action:pan-y; z-index:1 }
+#board.tower-mode #towercanvas { position:relative; inset:auto; height:auto }
+.expanded #towercanvas { touch-action:none }
 #towerhud { position:absolute; inset:0; z-index:2; pointer-events:none; color:#000 }
-#towerhud button,#towerhud a,.towerpop { pointer-events:auto }
+#towerhud button,#towerhud a { pointer-events:auto }
 #towerpick { margin:8px 0 0; padding:8px 0 10px; background:#fff; border-bottom:1px solid var(--hair) }
-#towerpick .towerbar { display:flex; flex-wrap:wrap; gap:8px 14px; justify-content:space-between; align-items:center }
 .towerbar { display:flex; flex-wrap:wrap; gap:8px 14px; justify-content:space-between; align-items:center }
 .toweracts { display:flex; flex-wrap:wrap; gap:6px }
 .towersearch { font-weight:bold }
@@ -618,16 +619,17 @@ button.flow-end:enabled:hover { background:none; color:#0000ee; text-decoration:
 .towerlegend i { width:11px; height:11px; border-radius:2px; display:inline-block; border:1px solid #455469 }
 .towerlegend i.boss { background:#fff8e8 }
 .towerstatus { max-width:36rem; text-align:right; font-size:.86rem; color:var(--soft) }
-.towerpop { position:absolute; right:12px; top:12px; width:min(280px,42%); background:#fff; border:1px solid var(--rule); padding:8px 11px; line-height:1.32 }
-.towerpop .overline,.towerpop small { display:block; color:var(--soft); font-size:.88rem }
-.towerpop p { margin:.35em 0; font-size:.94rem }
-.towerimpact { position:absolute; left:50%; top:18%; transform:translate(-50%,0); text-align:center; pointer-events:none }
-.towerimpact b { display:inline-block; font-size:clamp(1.2rem,2.8vw,1.8rem); color:#000; background:#fff; border:1px solid #000; padding:.35em .6em; line-height:1.15 }
-.towerhelp { position:absolute; left:12px; right:12px; bottom:8px; margin:0; font-size:.82rem; color:var(--soft); text-align:center }
+#towerdock { margin:8px 0 0; padding:8px 0 4px; background:#fff }
+.towerpreview { background:#fff; border:1px solid var(--rule); padding:8px 11px; line-height:1.32 }
+.towerpreview .overline,.towerpreview small { display:block; color:var(--soft); font-size:.88rem }
+.towerpreview p { margin:.35em 0; font-size:.94rem }
+.towerimpact { margin:8px 0 0; text-align:center }
+.towerimpact b { display:inline-block; font-size:clamp(1.05rem,2.4vw,1.45rem); color:#000; background:#fff; border:1px solid #000; padding:.3em .55em; line-height:1.15 }
+.towerhelp { margin:8px 0 0; font-size:.82rem; color:var(--soft); text-align:center }
+.towerlive { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0) }
 #board.tower-mode .towerkey { color:var(--soft); font-size:.92rem }
 @media (max-width:740px) {
- #board.tower-mode #stage { height:clamp(520px,78dvh,760px) }
- .towerpop { top:auto; bottom:108px; width:min(280px,70%) }
+ #board.tower-mode #stage { min-height:clamp(520px,78dvh,760px); height:clamp(520px,78dvh,760px) }
  .towerstatus { text-align:left; max-width:none }
  .towerflags { max-height:8.2rem; overflow:auto }
 }

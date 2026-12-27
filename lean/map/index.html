@@ -54,12 +54,13 @@
 <div id="stage">
 <canvas id="graph" aria-label="Dependency graph. In grid view, use the arrow keys to move and Enter to select. Search and the list reach the same results."></canvas>
 <canvas id="overlay" aria-hidden="true"></canvas>
-<canvas id="towercanvas" hidden aria-label="Proof dependency tower. Arrow keys move between blocks, Enter inspects, P or Space pulls the focused block."></canvas>
+<canvas id="towercanvas" hidden aria-label="Proof dependency tower. Arrow keys move between blocks, Enter or P pulls the focused block, I reads the statement."></canvas>
 <div id="towerhud" hidden></div>
 <div id="labels"></div><span id="location" aria-hidden="true"></span>
 <div id="tip" hidden></div>
 <div id="loading" role="status">Loading the map&hellip;</div>
 </div>
+<div id="towerdock" hidden></div>
 <div class="maptools">
 <select id="jump" aria-label="Jump to a library" hidden></select>
 <button class="textlink" data-do="top">Back to top</button>

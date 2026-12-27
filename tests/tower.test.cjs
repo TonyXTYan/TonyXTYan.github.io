@@ -21,32 +21,106 @@ function graphFromSnapshot() {
   return nodes;
 }
 
-const context = { console, Set, Map, Math };
-vm.runInNewContext(read('tower.js'), context);
-const {
-  TOWER_FLAGSHIPS, towerCone, towerDepends, towerSample, towerCollapse, towerImpactText, towerTarget, towerView
-} = context;
+function makeEl(id) {
+  const node = {
+    id, hidden: false, innerHTML: '', textContent: '', value: 'off', placeholder: '', title: '',
+    disabled: false, dataset: {}, style: {}, clientWidth: 960, clientHeight: 560, scrollTop: 0,
+    classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+    querySelector() { return makeEl(id + '-child'); },
+    querySelectorAll() { return []; },
+    addEventListener() {},
+    focus() {},
+    setPointerCapture() {},
+    getContext() {
+      return {
+        setTransform() {}, fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
+        fill() {}, save() {}, restore() {}, translate() {}, rotate() {}, rect() {}, clip() {},
+        fillText() {}, measureText(text) { return { width: String(text).length * 7 }; }
+      };
+    },
+    getBoundingClientRect() { return { left: 0, top: 0, width: 960, height: 560 }; },
+    scrollIntoView() {},
+    closest() { return null; }
+  };
+  return node;
+}
+
+const elements = new Map();
+const el = id => {
+  if (!elements.has(id)) elements.set(id, makeEl(id));
+  return elements.get(id);
+};
+
 const nodes = graphFromSnapshot();
 const byName = new Map(nodes.map(n => [n.name, n]));
+const idx = new Map(nodes.map(n => [n.name, n.i]));
+const context = {
+  console, Set, Map, Math, Date, URLSearchParams,
+  performance: { now: () => Date.now() },
+  requestAnimationFrame: () => 1,
+  cancelAnimationFrame() {},
+  setTimeout, clearTimeout,
+  document: {
+    getElementById: el,
+    body: { classList: { contains() { return false; }, add() {}, remove() {} } }
+  },
+  window: { innerWidth: 1200, innerHeight: 800, devicePixelRatio: 1 },
+  location: { hash: '#map/tower' },
+  el, nodes, idx,
+  state: { layout: 'tower', towerRoot: '', sel: -1 },
+  motion: { media: { matches: true } },
+  repos: data.repos || [{ name: 'Cold atoms' }, { name: 'Quantum mechanics' }, { name: 'Quantum optics' }, { name: 'Relativity' }, { name: 'Statistical mechanics' }, { name: 'Electromagnetism' }],
+  fmt: v => Number(v).toLocaleString('en-AU'),
+  esc: x => String(x ?? ''),
+  short: n => String(n.name || '').split('.').pop(),
+  dot: () => '',
+  kindLabel: k => k,
+  inspect() {},
+  closeInspector() {},
+  updateURL() {},
+  showLayout() {},
+  search() {},
+  mapBookmark: vm.runInNewContext(read('bookmarks.js') + '\nmapBookmark')
+};
+vm.runInNewContext(read('tower.js'), context);
+const {
+  TOWER_FLAGSHIPS, towerCone, towerDepends, towerSample, towerSampledDepth, towerLongestChain,
+  towerDirectDeps, towerCollapse, towerImpactText, towerSampleLabel, towerResolveRoot,
+  towerTarget, towerView, towerPlacements, towerSetRoot, towerPull, towerUndo, towerReset,
+  towerHide, towerShow, towerKey, towerChain, towerCanPull
+} = context;
+
+function raise(name) {
+  context.state.layout = 'tower';
+  context.state.towerRoot = '';
+  context.location.hash = '#map/tower?root=' + encodeURIComponent(name);
+  towerSetRoot(name, false, true);
+}
 
 test('the map page loads the tower module beside the existing views', () => {
   const html = read('index.html');
   const tower = read('tower.js');
   assert.match(html, /src="tower\.js"/);
   assert.match(html, /id="towercanvas"/);
+  assert.match(html, /Enter or P pulls the focused block/);
   assert.match(read('proofs.js'), /\['tower','Tower'\]/);
   assert.match(read('app.js'), /state\.layout==='tower'/);
+  assert.match(read('app.js'), /towerHide\(\)/);
   assert.match(tower, /Click a block to pull it/);
   assert.match(tower, /towerPull\(id\)/);
   assert.match(tower, /Read statement/);
-  assert.match(read('app.js'), /Click a block to pull it/);
-  assert.match(tower, /function towerTarget\(\)\{return towerView\.hover>=0\?towerView\.hover:towerView\.focus\}/);
+  assert.match(read('app.js'), /Search any theorem/);
+  assert.match(tower, /function towerTarget\(\)/);
   assert.match(tower, /act==='inspect'\)\{const id=towerTarget\(\)/);
-  assert.match(tower, /act==='pull'\)towerPull\(towerTarget\(\)\)/);
+  assert.match(tower, /act==='pull'\)\{if\(towerCanPull\(\)\)towerPull\(towerTarget\(\)\)\}/);
   assert.doesNotMatch(tower, /Keep the boss|One-pull max|data-tower-mode|Reveal|towerGuestIds|towerIsGuest/);
+  assert.doesNotMatch(tower, /yaw|pitch|popup|towerRootName/);
   const key = tower.slice(tower.indexOf('function towerKey'), tower.indexOf('function towerLaunch'));
   assert.ok(key.indexOf("e.key==='u'||e.key==='U'") < key.indexOf('if(!live.length)return'));
   assert.ok(key.indexOf("e.key==='r'||e.key==='R'") < key.indexOf('if(!live.length)return'));
+  assert.match(key, /e\.ctrlKey\|\|e\.metaKey\|\|e\.altKey/);
+  assert.match(read('style.css'), /#board\.tower-mode #stage \{ min-height:clamp\(360px,46vh,560px\)/);
+  assert.doesNotMatch(read('style.css'), /#board\.tower-mode #stage \{ height:clamp\(360px,46vh,560px\) !important/);
 });
 
 test('Undo and Reset stay available after the last block falls', () => {
@@ -54,8 +128,6 @@ test('Undo and Reset stay available after the last block falls', () => {
   const key = tower.slice(tower.indexOf('function towerKey'), tower.indexOf('function towerLaunch'));
   assert.match(key, /if\(e\.key==='u'\|\|e\.key==='U'\)\{e\.preventDefault\(\);towerUndo\(\);return\}/);
   assert.match(key, /if\(e\.key==='r'\|\|e\.key==='R'\)\{e\.preventDefault\(\);towerReset\(\);return\}/);
-  assert.ok(key.indexOf('towerUndo()') < key.indexOf('if(!live.length)return'));
-  assert.ok(key.indexOf('towerReset()') < key.indexOf('if(!live.length)return'));
   const boss = byName.get('PhyslibColdAtoms.hasSum_log');
   const remaining = towerSample(nodes, boss.i);
   assert.equal(remaining.join(','), String(boss.i));
@@ -97,18 +169,62 @@ test('flagship theorems are in the snapshot and raise a readable tower', () => {
     assert.ok(boss.depth >= 4, name + ' depth ' + boss.depth);
     assert.ok(cone.has(boss.i), name);
     assert.ok(sample.includes(boss.i), name);
-    assert.ok(sample.length <= 42, name + ' sample ' + sample.length);
+    assert.ok(sample.length <= Math.max(42, 1 + towerDirectDeps(nodes, boss.i).length + towerLongestChain(nodes, boss.i).length), name + ' sample ' + sample.length);
     assert.ok(sample.length >= Math.min(cone.size, 12) || cone.size < 12, name);
     for (const id of sample) {
       assert.equal(cone.has(id), true, name + ' kept a block outside the Lean cone');
       assert.equal(id === boss.i || towerDepends(nodes, boss.i, id), true, name + ' kept a non-dependency');
     }
+    for (const id of towerDirectDeps(nodes, boss.i)) assert.equal(sample.includes(id), true, name + ' dropped a direct dependency');
+    for (const id of towerLongestChain(nodes, boss.i)) assert.equal(sample.includes(id), true, name + ' dropped the longest chain');
   }
   assert.deepEqual([...libs].sort((a, b) => a - b), [0, 1, 2, 3, 4, 5]);
   assert.ok(TOWER_FLAGSHIPS.some(([name]) => name.includes('.GR.')), 'flagships include a general-relativity theorem');
   assert.match(read('tower.js'), /Search any theorem/);
   assert.match(read('app.js'), /data-tower-act="search"/);
-  assert.match(read('tower.js'), /cone \$\{fmt\(towerCone\(nodes,n\.i\)\.size\)\} · depth/);
+  assert.match(read('tower.js'), /cone \$\{fmt\(cone\)\} · depth/);
+});
+
+test('depth-band sampling keeps the boss chain and every depth of a deep flagship', () => {
+  const boss = byName.get('PhyslibColdAtoms.DiluteGas.dilute_gas_energy');
+  const cone = towerCone(nodes, boss.i);
+  const sample = towerSample(nodes, boss.i);
+  assert.ok(cone.size > 42);
+  assert.ok(sample.length >= 15);
+  const depths = new Set(sample.map(id => nodes[id].depth));
+  for (let d = 0; d <= boss.depth; d++) assert.equal(depths.has(d), true, 'missing depth ' + d);
+  assert.equal(sample.includes(boss.i), true);
+  for (const id of boss.out.map(n => n.i)) assert.equal(sample.includes(id), true);
+  const fermi = byName.get('PhyslibQuantumMechanics.ManyParticles.Fock.tendsto_g2_fermi');
+  const fermiDepths = new Set(towerSample(nodes, fermi.i).map(id => nodes[id].depth));
+  for (let d = Math.max(0, fermi.depth - 6); d <= fermi.depth; d++) assert.equal(fermiDepths.has(d), true, 'fermion dip missing depth ' + d);
+  assert.equal(towerSampleLabel(30, 329), 'Showing 30 of 329 results');
+});
+
+test('layout keeps lower depths underneath and uses readable block sizes', () => {
+  const boss = byName.get('PhyslibColdAtoms.DiluteGas.dilute_gas_energy');
+  const sample = towerSample(nodes, boss.i);
+  towerView.boss = boss.i;
+  towerView.w = 960;
+  towerView.perRow = 0;
+  const placed = towerPlacements(sample);
+  const depths = towerSampledDepth(nodes, sample);
+  const bossBlock = placed.blocks.find(b => b.id === boss.i);
+  assert.ok(bossBlock);
+  assert.ok(bossBlock.h >= 32);
+  for (const block of placed.blocks) {
+    assert.ok(block.h >= 32, nodes[block.id].name + ' height ' + block.h);
+    assert.ok(block.w >= 88, nodes[block.id].name + ' width ' + block.w);
+    if (block.id !== boss.i) assert.ok(block.y <= bossBlock.y, nodes[block.id].name + ' sits above the boss');
+  }
+  for (const a of placed.blocks) {
+    for (const b of placed.blocks) {
+      if ((depths.get(a.id) || 0) < (depths.get(b.id) || 0)) assert.ok(a.y <= b.y + 0.01, nodes[a.id].name + ' should sit under ' + nodes[b.id].name);
+    }
+  }
+  const wide = placed.blocks[0].w;
+  const fewer = towerPlacements(sample.slice(0, 20));
+  assert.ok(Math.abs(fewer.blocks[0].w - wide) < 1, 'row width jumped after the tower shrank');
 });
 
 test('pulling a lemma drops exactly the remaining results that depend on it', () => {
@@ -144,7 +260,7 @@ test('sampled towers keep every remaining collapse inside the Lean cone', () => 
   const cone = towerCone(nodes, boss.i);
   assert.ok(cone.size > 42);
   const remaining = towerSample(nodes, boss.i);
-  assert.ok(remaining.length >= 15 && remaining.length <= 42);
+  assert.ok(remaining.length >= 15);
   for (const id of remaining) assert.equal(cone.has(id), true);
   const pulled = remaining.find(id => id !== boss.i && towerDepends(nodes, boss.i, id));
   const fallen = towerCollapse(nodes, remaining, pulled);
@@ -179,4 +295,104 @@ test('sampled towers contain only the boss and its Lean dependencies', () => {
   const lost = remaining.filter(id => !towerCollapse(graph, remaining, 1).includes(id));
   assert.equal(lost.includes(0), false);
   assert.equal(lost.includes(2), true);
+});
+
+test('Undo and Reset restore remaining blocks, clear impact, and rebuild the chain', () => {
+  const name = 'PhyslibQuantumOptics.hom_visibility';
+  raise(name);
+  const original = towerView.remaining.slice();
+  const support = original.find(id => id !== towerView.boss && towerDepends(nodes, towerView.boss, id));
+  towerPull(support);
+  assert.ok(towerView.remaining.length < original.length);
+  assert.equal(towerView.history.length, 1);
+  assert.ok(towerView.impact);
+  towerUndo();
+  assert.equal(towerView.remaining.join(','), original.join(','));
+  assert.equal(towerView.history.length, 0);
+  assert.equal(towerView.impact, '');
+  assert.ok(towerView.chain.size >= 1);
+  towerPull(support);
+  towerReset();
+  assert.equal(towerView.remaining.join(','), original.join(','));
+  assert.equal(towerView.history.length, 0);
+  assert.equal(towerView.focus, towerView.boss);
+  assert.ok(towerView.chain.has(towerView.boss));
+});
+
+test('hiding the tower mid-pull commits the collapse instead of freezing debris', () => {
+  const name = 'PhyslibQuantumOptics.hom_visibility';
+  raise(name);
+  const support = towerView.remaining.find(id => id !== towerView.boss && towerDepends(nodes, towerView.boss, id));
+  const fallen = towerCollapse(nodes, towerView.remaining, support);
+  towerView.history.push({ remaining: towerView.remaining.slice(), fallen: towerView.fallen.slice() });
+  towerView.anim = { kind: 'pull', id: support, fallen, t: 40, dur: 280, phase: 'out' };
+  towerHide();
+  assert.equal(towerView.anim, null);
+  assert.equal(towerView.remaining.includes(support), false);
+  for (const id of fallen) assert.equal(towerView.remaining.includes(id), false);
+  assert.equal(towerView.history.length, 1);
+});
+
+test('returning to the same tower root preserves remaining blocks and undo history', () => {
+  const name = 'PhyslibQuantumOptics.hom_visibility';
+  raise(name);
+  const support = towerView.remaining.find(id => id !== towerView.boss && towerDepends(nodes, towerView.boss, id));
+  towerPull(support);
+  const remaining = towerView.remaining.slice();
+  const history = towerView.history.length;
+  context.state.layout = 'grid';
+  towerHide();
+  context.state.layout = 'tower';
+  context.location.hash = '#map/tower?root=' + encodeURIComponent(name);
+  towerShow();
+  assert.equal(towerView.remaining.join(','), remaining.join(','));
+  assert.equal(towerView.history.length, history);
+  towerSetRoot(name);
+  assert.equal(towerView.remaining.join(','), remaining.join(','));
+  assert.equal(towerView.history.length, history);
+});
+
+test('modifier keys do not undo, reset, or pull, and unknown roots resolve or clear', () => {
+  const name = 'PhyslibQuantumOptics.hom_visibility';
+  raise(name);
+  const support = towerView.remaining.find(id => id !== towerView.boss && towerDepends(nodes, towerView.boss, id));
+  towerPull(support);
+  const remaining = towerView.remaining.slice();
+  const history = towerView.history.length;
+  towerKey({ key: 'u', ctrlKey: true, preventDefault() {} });
+  towerKey({ key: 'r', metaKey: true, preventDefault() {} });
+  towerKey({ key: 'p', altKey: true, preventDefault() {} });
+  towerKey({ key: 'Enter', repeat: true, preventDefault() {} });
+  assert.equal(towerView.remaining.join(','), remaining.join(','));
+  assert.equal(towerView.history.length, history);
+  towerView.focus = -1;
+  towerView.hover = -1;
+  towerKey({ key: 'Enter', preventDefault() { throw new Error('pulled with nothing selected'); } });
+  assert.equal(towerView.remaining.join(','), remaining.join(','));
+  assert.equal(towerResolveRoot('PhyslibColdAtoms.ContDiffAt.twiceDiffAt'), 'ContDiffAt.twiceDiffAt');
+  assert.equal(towerResolveRoot('Definitely.Not.A.Theorem'), '');
+  towerSetRoot('Definitely.Not.A.Theorem', false, true);
+  assert.equal(towerView.boss, -1);
+  assert.equal(towerView.missingRoot, 'Definitely.Not.A.Theorem');
+  towerSetRoot('', false, true);
+  assert.equal(towerView.missingRoot, 'Definitely.Not.A.Theorem');
+});
+
+test('hover chains walk omitted nodes and Pull stays disabled for blocks that already fell', () => {
+  const name = 'PhyslibColdAtoms.DiluteGas.dilute_gas_energy';
+  raise(name);
+  const sample = towerView.remaining.slice();
+  const omitted = [...towerCone(nodes, towerView.boss)].find(id => !sample.includes(id));
+  assert.ok(omitted != null);
+  const visible = sample.find(id => id !== towerView.boss && towerDepends(nodes, id, omitted));
+  if (visible != null) {
+    towerView.remaining = sample;
+    const chain = towerChain(visible);
+    assert.equal(chain.has(visible), true);
+  }
+  const support = sample.find(id => id !== towerView.boss);
+  towerPull(support);
+  towerView.hover = support;
+  towerView.focus = support;
+  assert.equal(towerCanPull(support), false);
 });

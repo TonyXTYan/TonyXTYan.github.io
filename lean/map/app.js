@@ -96,10 +96,13 @@ function render(){
   el('expand').hidden=isGrid();
   if(state.layout==='tower')towerShow();
   else{towerHide();graph.resize()}
- }else if(foundations.active())foundations.render(page);
- else if(state.view==='map'&&state.layout==='paths')page.innerHTML=pathsHTML();
- else if(state.view==='compare')page.innerHTML=state.compare>=4?implementationHTML(proofGroups[state.compare]):compareHTML(pairs[state.compare]);
- else listPage()
+ }else{
+  towerHide();
+  if(foundations.active())foundations.render(page);
+  else if(state.view==='map'&&state.layout==='paths')page.innerHTML=pathsHTML();
+  else if(state.view==='compare')page.innerHTML=state.compare>=4?implementationHTML(proofGroups[state.compare]):compareHTML(pairs[state.compare]);
+  else listPage()
+ }
 }
 function empty(title,text,act,label){
  return `<div class="empty"><h2>${title}</h2><p>${text}</p><button data-do="${act}">${label}</button></div>`
@@ -179,10 +182,16 @@ function route(){
   }
  }
  const layout=view==='map'&&['network','paths','tower'].includes(id)?id:'grid';
- if(layout==='tower')state.towerRoot=search.get('root')||'';
+ if(layout==='tower'){
+  const raw=search.get('root')||'';
+  const resolved=raw?towerResolveRoot(raw):'';
+  if(raw&&!resolved){state.towerRoot='';towerView.missingRoot=raw}
+  else{state.towerRoot=resolved||state.towerRoot;if(resolved)towerView.missingRoot=''}
+ }
  navigate(['map','compare','sources','saved'].includes(view)?view:'map',param,false,layout,view==='map'&&id==='trace'&&proofGroups[+trace]?+trace:-1);
  if(layout==='tower'){
-  if(state.towerRoot&&idx.has(state.towerRoot))towerSetRoot(state.towerRoot);
+  if(towerView.missingRoot)towerSetRoot(towerView.missingRoot,false,true);
+  else if(state.towerRoot)towerSetRoot(state.towerRoot);
   else if(idx.has(name))towerSetRoot(name);
  }
  if(idx.has(name))inspect(idx.get(name),false,true);
@@ -266,7 +275,7 @@ function inspect(i,saveHistory=true,tracking=true){
  closeSearch();document.body.classList.remove('expanded');el('expand').textContent='Expand map';
  if(tracking&&i!==historyTrail[trailPos]){historyTrail=historyTrail.slice(0,trailPos+1);trailPos=historyTrail.push(i)-1}
  if(state.sel!==i)state.tab='overview';
- if(!el('inspector').contains(document.activeElement)&&document.activeElement===el('graph'))returnTo=el('graph');
+ if(!el('inspector').contains(document.activeElement)&&(document.activeElement===el('graph')||document.activeElement===el('towercanvas')))returnTo=document.activeElement;
  state.sel=i;selectionMarkers(i);
  el('inspector').hidden=false;
  document.body.classList.add('selected');
@@ -376,7 +385,7 @@ function chooseHit(n){
  returnTo=null;closeSearch();
  if(foundations.active())return foundations.open(n.name);
  if(graph.focus>=0)graph.setFocus(-1);
- if(state.layout==='tower'){towerLaunch(n.name);return}
+ if(state.layout==='tower'){towerLaunch(n.name);el('towercanvas')?.focus?.({preventScroll:true});return}
  if(here()!=='map'||state.layout==='paths'||!n.visible){resetFilters();navigate('map','graph')}
  inspect(n.i);if(!isGrid())graph.centre(n.i)
 }
@@ -396,7 +405,7 @@ function dialog(type){
  <p>Blue lines lead to the results a declaration uses. Orange lines lead to its users. Larger dots have more connections. The overview draws a selection of the links. Focus shows every direct connection and resets the library filters.</p>
  <p>Foundations and External repositories open the same diagram. The directory below it links to map entries, licences and pinned revisions. Pick a band or a grid cell, then a result to see one shortest path. The distance counts links between displayed declarations. The grid’s depth counts the longest chain in its smaller index.</p>
  <p>When the map rearranges, a ring and name follow the selected result. In Filters, set Map motion to Slow to follow the moves more closely or Off for instant changes. The map respects your device’s reduced motion setting.</p>
- <p>The Tower view stacks one theorem on the results it uses. Choose a flagship tower, or use Search any theorem to raise a tower for any result. Click a block to pull it and drop exactly the proofs that depend on it. Hover a block to preview it, then use Read statement or I to open the details. Arrow keys move between blocks, and Enter or P pulls.</p>
+ <p>The Tower view stacks one theorem on the results it uses. Choose a flagship tower, or use Search any theorem to raise a tower for any result. On a mouse, click a block to pull it. On a touch screen, tap once to select and preview, then tap again or use Pull block. Hover a block to preview it, then use Read statement or I to open the details. Arrow keys move between blocks, and Enter or P pulls. Hold Shift while scrolling to zoom.</p>
  <p>The list and search box work with the keyboard. Use <kbd>/</kbd> for search, <kbd>+</kbd> and <kbd>−</kbd> to zoom, <kbd>F</kbd> to fit the graph and <kbd>Esc</kbd> to close a selection.</p>`;
  d.innerHTML=`<div class="dialoghead"><button data-do="closedialog">Close</button><h2>${type==='code'?p.title:type==='data'?'Coverage and licences':'How to use the map'}</h2></div>${text}`;if(!d.open)d.showModal();d.scrollTop=0
 }
@@ -441,9 +450,9 @@ function handleAction(a,b){
  case 'close':{
   const back=returnTo;returnTo=null;closeInspector();
   if(back?.isConnected){
-   if(back!==el('graph'))back.scrollIntoView({block:'nearest'});
+   if(back!==el('graph')&&back!==el('towercanvas'))back.scrollIntoView({block:'nearest'});
    back.focus?.({preventScroll:true})
-  }
+  }else if(state.layout==='tower')el('towercanvas')?.focus?.({preventScroll:true});
   if(asGrid()&&n&&window.innerWidth>900&&(!back||back===el('graph'))){graph.resize();revealCell(n)}
   break
  }

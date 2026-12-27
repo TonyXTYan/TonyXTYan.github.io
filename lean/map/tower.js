@@ -11,8 +11,8 @@ const TOWER_FLAGSHIPS=[
  ['PhyslibStatisticalMechanics.PhotonMode.minimum','Gibbs free-energy minimum'],
  ['PhyslibElectromagnetism.Interop.ChargedBox.cube','Charged box current']
 ];
-const TOWER_LIB_COLORS=['#e0a21a','#2bb3c9','#e05a4f','#3d9a62','#c084d6','#4d86e0','#8b97a8'];
-const TOWER_MAX=42,TOWER_MIN=15;
+const TOWER_LIB_COLORS=['#2663b7','#734bb6','#036b54','#9a4a12','#b3265e','#056e86','#444e5c'];
+const TOWER_MAX=42,TOWER_MIN=15,TOWER_MIN_H=32,TOWER_GAP=8;
 
 function towerCone(graph,bossId){
  const seen=new Set([bossId]),todo=[bossId];
@@ -52,10 +52,15 @@ function towerUsersIn(graph,id,cone){
  }
  return seen
 }
-function towerScore(graph,n,cone,bossId){
+function towerNodeDepth(n){
+ if(!n)return 0;
+ if(n.depth!=null)return n.depth;
+ return n.depth=n.out.reduce((m,d)=>Math.max(m,towerNodeDepth(d)+1),0)
+}
+function towerScore(graph,n,cone,bossId,users){
  if(n.i===bossId)return 1e9;
- const users=towerUsersIn(graph,n.i,cone).size;
- let s=users*4+Math.min(18,n.inc.length);
+ const used=users??towerUsersIn(graph,n.i,cone).size;
+ let s=used*4+Math.min(18,n.inc.length);
  if(n.kind==='theorem')s+=70;
  else if(n.kind==='def'||n.kind==='abbrev')s+=16;
  else if(n.kind==='structure'||n.kind==='class')s+=10;
@@ -66,18 +71,68 @@ function towerScore(graph,n,cone,bossId){
  if(n.depth===0)s+=6;
  return s
 }
+function towerLongestChain(graph,bossId){
+ const path=[bossId],seen=new Set([bossId]);
+ let cur=bossId;
+ while(true){
+  const n=graph[cur];
+  if(!n)break;
+  let best=-1,bestD=-1;
+  for(const d of n.out){
+   const id=d.i??d;
+   if(seen.has(id)||!graph[id])continue;
+   const dep=towerNodeDepth(graph[id]);
+   if(dep>bestD||(dep===bestD&&id<best)){bestD=dep;best=id}
+  }
+  if(best<0)break;
+  path.push(best);seen.add(best);cur=best
+ }
+ return path
+}
+function towerDirectDeps(graph,bossId){
+ const n=graph[bossId],cone=towerCone(graph,bossId);
+ if(!n)return [];
+ return n.out.map(d=>d.i??d).filter(id=>cone.has(id))
+}
 function towerSample(graph,bossId,limit=TOWER_MAX){
- if(limit===TOWER_MAX&&towerCone(graph,bossId).size>TOWER_MAX)limit=30;
  const cone=towerCone(graph,bossId);
  const ids=[...cone];
  if(ids.length<=limit)return ids.sort((a,b)=>a-b);
- const ranked=ids.map(i=>graph[i]).filter(Boolean).sort((a,b)=>towerScore(graph,b,cone,bossId)-towerScore(graph,a,cone,bossId)||a.i-b.i);
- const keep=new Set([bossId]);
- const take=n=>{if(keep.size<limit)keep.add(n.i)};
- for(const n of ranked)if(n.kind==='theorem'&&!n.ext)take(n);
- for(const n of ranked)if(n.depth===0||n.out.length===0)take(n);
- for(const n of ranked)take(n);
+ const direct=towerDirectDeps(graph,bossId);
+ const chain=towerLongestChain(graph,bossId);
+ const must=new Set([bossId,...direct,...chain]);
+ if(limit===TOWER_MAX)limit=Math.max(30,must.size);
+ limit=Math.min(cone.size,Math.max(limit,must.size));
+ const users=new Map();
+ for(const id of ids)users.set(id,towerUsersIn(graph,id,cone).size);
+ const scores=new Map();
+ const score=n=>{
+  if(!scores.has(n.i))scores.set(n.i,towerScore(graph,n,cone,bossId,users.get(n.i)));
+  return scores.get(n.i)
+ };
+ const keep=new Set(must);
+ const bands=new Map();
+ for(const id of ids){
+  if(keep.has(id)||!graph[id])continue;
+  const d=towerNodeDepth(graph[id]);
+  if(!bands.has(d))bands.set(d,[]);
+  bands.get(d).push(graph[id])
+ }
+ for(const list of bands.values())list.sort((a,b)=>score(b)-score(a)||a.i-b.i);
+ const depths=[...bands.keys()].sort((a,b)=>b-a);
+ while(keep.size<limit){
+  let added=false;
+  for(const d of depths){
+   const list=bands.get(d);
+   while(list.length&&keep.has(list[0].i))list.shift();
+   if(!list.length)continue;
+   keep.add(list.shift().i);added=true;
+   if(keep.size>=limit)break
+  }
+  if(!added)break
+ }
  if(keep.size<Math.min(TOWER_MIN,cone.size)){
+  const ranked=ids.map(i=>graph[i]).filter(Boolean).sort((a,b)=>score(b)-score(a)||a.i-b.i);
   for(const n of ranked){keep.add(n.i);if(keep.size>=Math.min(TOWER_MIN,cone.size))break}
  }
  return [...keep].sort((a,b)=>a-b)
@@ -113,12 +168,30 @@ function towerImpactText(fallen,graph,bossId){
  if(count===1)return 'Pulled 1 block';
  return 'Drops '+count+' blocks'
 }
+function towerSampleLabel(shown,cone){
+ if(!cone||shown>=cone)return '';
+ return 'Showing '+shown+' of '+cone+' results'
+}
+function towerShort(n){
+ if(!n)return '';
+ if(typeof short==='function')return short(n);
+ return String(n.name||'').split('.').pop()
+}
+function towerResolveRoot(name){
+ if(!name)return '';
+ if(typeof idx!=='undefined'&&idx.has(name))return name;
+ if(typeof mapBookmark==='function'&&typeof idx!=='undefined'&&typeof nodes!=='undefined'){
+  const mark=mapBookmark(name,idx,nodes);
+  if(mark?.result!=null&&nodes[mark.result])return nodes[mark.result].name
+ }
+ return ''
+}
 
 const towerView={
- canvas:null,ctx:null,hud:null,ready:false,boss:-1,
+ canvas:null,ctx:null,hud:null,ready:false,chrome:false,boss:-1,
  remaining:[],fallen:[],history:[],blocks:[],cursor:0,hover:-1,focus:-1,
- yaw:.62,pitch:.42,zoom:1,drag:null,anim:null,raf:0,impact:'',impactUntil:0,
- chain:new Set(),popup:null
+ zoom:1,panX:0,panY:0,drag:null,anim:null,raf:0,impact:'',impactUntil:0,impactTimer:0,
+ chain:new Set(),perRow:0,coneSize:0,sampleSize:0,missingRoot:'',top:0,w:0,h:0
 };
 function isTower(){return typeof state!=='undefined'&&state.layout==='tower'}
 function towerMotionOff(){
@@ -130,21 +203,49 @@ function towerMotionScale(){
  const field=typeof el==='function'?el('motion'):null;
  return field?.value==='slow'?1.7:1
 }
-function towerRootName(){
- if(typeof state==='undefined')return '';
- return state.towerRoot||''
+function towerClearImpact(){
+ towerView.impact='';towerView.impactUntil=0;
+ if(towerView.impactTimer){clearTimeout(towerView.impactTimer);towerView.impactTimer=0}
 }
-function towerSetRoot(name,push=false){
- towerStop();
- state.towerRoot=name||'';
- towerView.boss=name&&idx.has(name)?idx.get(name):-1;
- towerView.history=[];
- towerView.impact='';towerView.fallen=[];
+function towerArmImpact(){
+ if(towerView.impactTimer)clearTimeout(towerView.impactTimer);
+ const wait=Math.max(0,towerView.impactUntil-(typeof performance!=='undefined'?performance.now():Date.now()));
+ towerView.impactTimer=setTimeout(()=>{
+  towerView.impactTimer=0;
+  if(towerView.impact){towerView.impact='';towerPaintChrome();towerPaint()}
+ },wait+20)
+}
+function towerSameRoot(name){
+ return !!(name&&towerView.boss>=0&&typeof nodes!=='undefined'&&nodes[towerView.boss]?.name===name)
+}
+function towerSetRoot(name,push=false,force=false){
+ const resolved=towerResolveRoot(name);
+ if(!resolved){
+  towerCommitAnim();
+  if(typeof state!=='undefined')state.towerRoot='';
+  towerView.boss=-1;towerView.remaining=[];towerView.blocks=[];towerView.history=[];
+  towerView.fallen=[];towerClearImpact();towerView.missingRoot=name||towerView.missingRoot||'';
+  towerView.cursor=0;towerView.hover=-1;towerView.focus=-1;towerView.chain=new Set();
+  towerView.coneSize=0;towerView.sampleSize=0;towerView.perRow=0;
+  if(isTower()){towerPaintChrome();towerView.resize();if(push&&typeof updateURL==='function')updateURL(true)}
+  return
+ }
+ if(!force&&towerSameRoot(resolved)&&(towerView.remaining.length||towerView.fallen.length||towerView.history.length||towerView.blocks.length)){
+  if(typeof state!=='undefined')state.towerRoot=resolved;
+  towerView.missingRoot='';
+  if(isTower()){towerPaintChrome();towerView.resize();if(push&&typeof updateURL==='function')updateURL(true)}
+  return
+ }
+ towerCommitAnim();
+ if(typeof state!=='undefined')state.towerRoot=resolved;
+ towerView.boss=typeof idx!=='undefined'&&idx.has(resolved)?idx.get(resolved):-1;
+ towerView.history=[];towerClearImpact();towerView.fallen=[];towerView.missingRoot='';
  if(towerView.boss>=0)towerRebuild();
  else{towerView.remaining=[];towerView.blocks=[]}
- towerView.cursor=0;towerView.hover=-1;towerView.focus=-1;towerView.chain=new Set();
- if(typeof closeInspector==='function'&&state.sel>=0&&state.sel!==towerView.boss)closeInspector(false);
- if(isTower()){towerPaintChrome();towerView.resize();if(push)updateURL(true)}
+ towerView.hover=-1;towerView.focus=towerView.boss;towerView.chain=towerView.boss>=0?towerChain(towerView.boss):new Set();
+ towerSyncCursor();
+ if(typeof closeInspector==='function'&&typeof state!=='undefined'&&state.sel>=0&&state.sel!==towerView.boss)closeInspector(false);
+ if(isTower()){towerPaintChrome();towerView.resize();if(push&&typeof updateURL==='function')updateURL(true)}
 }
 function towerRebuild(){
  const graph=nodes,boss=towerView.boss;
@@ -152,20 +253,27 @@ function towerRebuild(){
  const ids=towerSample(graph,boss);
  towerView.remaining=ids.slice();
  towerView.fallen=[];
+ towerView.coneSize=towerCone(graph,boss).size;
+ towerView.sampleSize=ids.length;
+ towerView.perRow=0;
  towerLayout();
 }
-function towerPlace(blocks,graph,id,boss,x,y,w,h,depth,layer){
+function towerPerRow(width){
+ const w=width||towerView.w||800;
+ const minW=w<520?96:124;
+ return Math.max(1,Math.floor((w-32+TOWER_GAP)/(minW+TOWER_GAP)))
+}
+function towerPlace(blocks,graph,id,boss,x,y,w,h){
  blocks.push({
-  id,n:graph[id],boss:id===boss,layer,
-  x,y:y+h/2,z:0,w,h,d:depth,
-  ox:x,oy:y+h/2,oz:0,
-  rot:0,spin:0,
-  vx:0,vy:0,
+  id,n:graph[id],boss:id===boss,
+  x,y,w,h,ox:x,oy:y,
+  rot:0,spin:0,vx:0,vy:0,
   state:'stack',pull:0,alpha:1
  })
 }
 function towerPlacements(ids){
- const graph=nodes,boss=towerView.boss;
+ const graph=typeof nodes!=='undefined'?nodes:[];
+ const boss=towerView.boss;
  const support=ids.filter(id=>id===boss||towerDepends(graph,boss,id));
  const depths=towerSampledDepth(graph,support);
  const layers=new Map();
@@ -174,25 +282,31 @@ function towerPlacements(ids){
   if(!layers.has(d))layers.set(d,[]);
   layers.get(d).push(id)
  }
- const maxD=Math.max(0,...depths.values());
+ const maxD=Math.max(0,...depths.values(),0);
+ const width=towerView.w||800;
+ if(!towerView.perRow)towerView.perRow=towerPerRow(width);
+ const per=Math.max(1,towerView.perRow);
+ const gap=TOWER_GAP;
+ const usable=Math.max(160,width-32);
+ const blockH=TOWER_MIN_H;
  const blocks=[];
- let y=0;
+ let y=blockH/2+18;
  for(let d=0;d<=maxD;d++){
-  const row=(layers.get(d)||[]).slice().sort((a,b)=>short(graph[a]).localeCompare(short(graph[b])));
-  const chunks=[],per=support.length>24?2:3;
-  for(let i=0;i<row.length;i+=per)chunks.push(row.slice(i,i+per));
-  chunks.forEach(chunk=>{
+  const row=(layers.get(d)||[]).slice().sort((a,b)=>towerShort(graph[a]).localeCompare(towerShort(graph[b])));
+  for(let i=0;i<row.length;i+=per){
+   const chunk=row.slice(i,i+per);
    const span=chunk.length;
+   const maxW=span===1?Math.min(usable*.72,420):span===2?Math.min(280,(usable-gap)/2):Math.min(220,(usable-gap*(span-1))/span);
+   const blockW=Math.max(span===1?168:96,maxW);
+   const rowW=span*blockW+(span-1)*gap;
    chunk.forEach((id,k)=>{
-    const bossBlock=id===boss;
-    const w=bossBlock?3.15:span===1?2.55:span===2?1.48:1.12;
-    const h=bossBlock?.56:.44;
-    const depth=bossBlock?1.18:.92;
-    const x=(k-(span-1)/2)*(w+.06);
-    towerPlace(blocks,graph,id,boss,x,y,w,h,depth,d)
+    const x=-rowW/2+blockW/2+k*(blockW+gap);
+    const h=id===boss?blockH+4:blockH;
+    const w=id===boss?Math.min(usable,Math.max(blockW,220)):blockW;
+    towerPlace(blocks,graph,id,boss,x,y+(h-blockH)/2,w,h)
    });
-   y+=(chunk.some(id=>id===boss)?.56:.44)+.05
-  })
+   y+=blockH+gap
+  }
  }
  return {blocks,top:y}
 }
@@ -204,113 +318,210 @@ function towerLayout(){
 function towerBlock(id){return towerView.blocks.find(b=>b.id===id)}
 function towerLive(){return towerView.blocks.filter(b=>b.state!=='gone')}
 function towerStanding(){return towerView.blocks.filter(b=>b.state==='stack'||b.state==='settle'||b.state==='pull')}
-function towerTarget(){return towerView.hover>=0?towerView.hover:towerView.focus}
-function towerNodeDepth(n){
- if(!n)return 0;
- if(n.depth!=null)return n.depth;
- return n.depth=n.out.reduce((m,d)=>Math.max(m,towerNodeDepth(d)+1),0)
+function towerTarget(){
+ const id=towerView.hover>=0?towerView.hover:towerView.focus;
+ return id
+}
+function towerCanPull(id=towerTarget()){
+ return id>=0&&towerView.remaining.includes(id)&&!towerView.anim
 }
 function towerChain(id){
- const set=new Set([id]);
+ const set=new Set();
+ if(id<0||typeof nodes==='undefined')return set;
+ set.add(id);
+ const remaining=new Set(towerView.remaining);
  const walk=(start,rel)=>{
-  const todo=[start];
+  const todo=[start],seen=new Set([start]);
   while(todo.length){
    const n=nodes[todo.pop()];
-   for(const v of n[rel])if(towerView.remaining.includes(v.i)&&!set.has(v.i)){set.add(v.i);todo.push(v.i)}
+   if(!n)continue;
+   for(const v of n[rel]){
+    const vid=v.i??v;
+    if(seen.has(vid))continue;
+    seen.add(vid);todo.push(vid);
+    if(remaining.has(vid))set.add(vid)
+   }
   }
  };
- if(id>=0){walk(id,'out');walk(id,'inc')}
+ walk(id,'out');walk(id,'inc');
  return set
+}
+function towerSyncCursor(){
+ const live=towerStanding();
+ const i=live.findIndex(b=>b.id===towerView.focus);
+ towerView.cursor=i>=0?i:0
+}
+function towerSelect(id){
+ if(id<0)return;
+ towerView.focus=id;towerView.hover=id;towerView.chain=towerChain(id);towerSyncCursor();
+ towerPaintChrome();towerPaint()
 }
 
 function towerEnsure(){
  if(towerView.ready||typeof document==='undefined')return;
- const canvas=el('towercanvas');
+ const canvas=typeof el==='function'?el('towercanvas'):null;
  if(!canvas)return;
  towerView.canvas=canvas;towerView.ctx=canvas.getContext('2d');towerView.hud=el('towerhud');
  canvas.tabIndex=0;
  canvas.addEventListener('pointerdown',towerPointerDown);
  canvas.addEventListener('pointermove',towerPointerMove);
  canvas.addEventListener('pointerup',towerPointerUp);
- canvas.addEventListener('pointerleave',()=>{if(!towerView.drag)towerPaint()});
+ canvas.addEventListener('pointercancel',towerPointerCancel);
+ canvas.addEventListener('pointerleave',()=>{if(!towerView.drag){towerView.hover=-1;towerPaintChrome();towerPaint()}});
  canvas.addEventListener('wheel',e=>{
   if(!isTower())return;
+  if(!e.shiftKey&&!(typeof document!=='undefined'&&document.body.classList.contains('expanded')))return;
   e.preventDefault();
   towerView.zoom=Math.max(.55,Math.min(2.1,towerView.zoom*Math.exp(-e.deltaY*.0015)));
-  towerPaint()
+  towerPaintChrome();towerPaint()
  },{passive:false});
  canvas.addEventListener('keydown',towerKey);
  towerView.ready=true
 }
 function towerShow(){
  towerEnsure();
+ if(typeof document==='undefined')return;
  const board=el('board'),stage=el('stage');
  board.classList.add('tower-mode');
  stage.style.height='';stage.classList.remove('depth-grid');
  el('graph').hidden=true;el('overlay').hidden=true;el('labels').hidden=true;el('tip').hidden=true;
  el('axis').hidden=true;el('jump').hidden=true;
  el('towercanvas').hidden=false;el('towerhud').hidden=false;el('towerpick').hidden=false;
+ if(el('towerdock'))el('towerdock').hidden=false;
  el('expand').hidden=false;
  el('less').disabled=false;el('more').disabled=false;
  el('zoom').title='Reset tower view (F)';
- const root=new URLSearchParams(location.hash.split('?')[1]||'').get('root');
- if(root&&idx.has(root)&&state.towerRoot!==root)towerSetRoot(root);
+ const raw=new URLSearchParams(location.hash.split('?')[1]||'').get('root');
+ const root=towerResolveRoot(raw);
+ if(raw&&!root){
+  towerView.missingRoot=raw;
+  if(state.towerRoot)state.towerRoot='';
+  towerSetRoot(raw,false,true)
+ }else if(root&&!towerSameRoot(root))towerSetRoot(root);
  else if(!state.towerRoot&&state.sel>=0)towerSetRoot(nodes[state.sel].name);
- else if(state.towerRoot&&towerView.boss<0)towerSetRoot(state.towerRoot);
+ else if(state.towerRoot&&!towerSameRoot(state.towerRoot))towerSetRoot(state.towerRoot);
  towerPaintChrome();
  towerView.resize()
 }
+function towerCommitAnim(){
+ const anim=towerView.anim;
+ if(!anim){towerStop();return}
+ if(anim.phase==='out'){
+  towerStop();
+  towerFinishPull(anim.fallen||[]);
+  return
+ }
+ towerStop();
+ towerView.blocks=towerView.blocks.filter(b=>b.state!=='gone'&&b.state!=='debris');
+ if(towerView.topTo!=null)towerView.top=towerView.topTo;
+ towerView.topTo=null;
+ towerLayout()
+}
 function towerHide(){
- if(typeof document==='undefined')return;
+ if(typeof document==='undefined'){
+  towerCommitAnim();
+  return
+ }
+ towerCommitAnim();
  el('board')?.classList.remove('tower-mode');
  if(el('towercanvas'))el('towercanvas').hidden=true;
  if(el('towerhud'))el('towerhud').hidden=true;
  if(el('towerpick'))el('towerpick').hidden=true;
+ if(el('towerdock'))el('towerdock').hidden=true;
  if(el('q'))el('q').placeholder='Search by topic or Lean name';
  if(el('graph'))el('graph').hidden=false;
  if(el('overlay'))el('overlay').hidden=false;
  if(el('labels'))el('labels').hidden=false;
- towerStop()
+ if(el('stage'))el('stage').style.height=''
 }
-function towerPaintChrome(){
- if(!isTower())return;
- const boss=nodes[towerView.boss];
- const remaining=towerView.remaining.length,cone=boss?towerCone(nodes,boss.i).size:0;
- el('heading').innerHTML=boss
-  ?`<span class="stats" aria-live="polite"><b>${esc(short(boss))}</b> · <b>${fmt(remaining)}</b> blocks standing · cone ${fmt(cone)}</span>`
-  :`<span class="stats">Pick a boss theorem to raise a tower</span>`;
- el('key').innerHTML='<span class="towerkey">Whatever a proof uses sits underneath it. Pull a block to drop exactly the results that depend on it.</span>';
- el('loading').hidden=true;
- const hud=el('towerhud'),pick=el('towerpick');
-  const flags=TOWER_FLAGSHIPS.filter(([name])=>idx.has(name)).map(([name,title])=>{
+function towerEnsureChrome(){
+ if(towerView.chrome||typeof document==='undefined')return;
+ const pick=el('towerpick'),hud=el('towerhud'),dock=el('towerdock');
+ if(!pick||!hud||!dock)return;
+ const flags=TOWER_FLAGSHIPS.filter(([name])=>typeof idx!=='undefined'&&idx.has(name)).map(([name,title])=>{
   const n=nodes[idx.get(name)];
-  return `<button type="button" class="towerflag${state.towerRoot===name?' on':''}" data-tower-root="${esc(name)}" title="${esc(name)}">${dot(n.lib)}<span><b>${esc(title)}</b><small>${esc(short(n))} · cone ${fmt(towerCone(nodes,n.i).size)} · depth ${fmt(towerNodeDepth(n))}</small></span></button>`
+  const cone=towerCone(nodes,n.i).size,depth=towerNodeDepth(n);
+  return `<button type="button" class="towerflag" data-tower-root="${esc(name)}" title="${esc(name)}">${dot(n.lib)}<span><b>${esc(title)}</b><small>${esc(towerShort(n))} · cone ${fmt(cone)} · depth ${fmt(depth)}</small></span></button>`
  }).join('');
- const target=towerTarget();
- const focus=nodes[target];
  pick.innerHTML=`<div class="towerbar">
   <button type="button" class="towersearch" data-tower-act="search">Search any theorem</button>
   <div class="toweracts">
-   <button type="button" data-tower-act="inspect" ${target<0?'disabled':''}>Read statement</button>
-   <button type="button" data-tower-act="pull" ${target<0?'disabled':''}>Pull block</button>
-   <button type="button" data-tower-act="undo" ${towerView.history.length?'':'disabled'}>Undo</button>
-   <button type="button" data-tower-act="reset" ${boss?'':'disabled'}>Reset</button>
+   <button type="button" data-tower-act="inspect" disabled>Read statement</button>
+   <button type="button" data-tower-act="raise" disabled>Raise this tower</button>
+   <button type="button" data-tower-act="pull" disabled>Pull block</button>
+   <button type="button" data-tower-act="undo" disabled>Undo</button>
+   <button type="button" data-tower-act="reset" disabled>Reset</button>
   </div>
  </div>
  <div class="towerflags">${flags}</div>
- <div class="towermeta"><aside class="towerlegend" aria-label="Library colours">${repos.slice(0,6).map((r,i)=>`<span><i style="background:${(typeof colors!=='undefined'?colors[i]:TOWER_LIB_COLORS[i])}"></i>${esc(r.name)}</span>`).join('')}<span><i class="boss"></i>Boss theorem</span></aside>
- <div class="towerstatus" role="status">${towerStatus()}</div></div>`;
- hud.innerHTML=`
- ${focus?`<div class="towerpop"><div class="overline">${esc(repos[focus.lib].name)} · ${kindLabel(focus.kind)}</div><b>${esc(short(focus))}</b>${focus.summary?`<p>${esc(focus.summary)}</p>`:''}<small>${fmt(focus.out.length)} used · ${fmt(focus.inc.length)} users</small><p><button type="button" class="textlink" data-tower-inspect="${focus.i}">Read statement</button></p></div>`:''}
- <div class="towerimpact" ${towerView.impact?'':'hidden'}><b>${esc(towerView.impact)}</b></div>
- <p class="towerhelp">Click a block to pull it · hover to preview · Read statement opens the details · arrows move · U undo · R reset</p>`;
- hud.querySelector('[data-tower-inspect]')?.addEventListener('click',e=>inspect(+e.currentTarget.dataset.towerInspect));
+ <div class="towermeta"><aside class="towerlegend" aria-label="Library colours">${(typeof repos!=='undefined'?repos:[]).slice(0,6).map((r,i)=>`<span><i style="background:${TOWER_LIB_COLORS[i]}"></i>${esc(r.name)}</span>`).join('')}<span><i class="boss"></i>Boss theorem</span></aside>
+ <div class="towerstatus" role="status"></div></div>`;
+ dock.innerHTML=`<div class="towerpreview" hidden></div>
+ <div class="towerimpact" hidden><b></b></div>
+ <p class="towerhelp">Click a block to pull it · tap once to select, then tap again or use Pull block · hover to preview · dimmed blocks stay if you pull the highlighted one · Read statement opens the details · arrows move · U undo · R reset · Shift-scroll to zoom</p>`;
+ hud.innerHTML=`<div id="towerlive" class="towerlive" aria-live="polite"></div>`;
  pick.querySelectorAll('[data-tower-root]').forEach(b=>b.onclick=()=>towerSetRoot(b.dataset.towerRoot,true));
  pick.querySelectorAll('[data-tower-act]').forEach(b=>b.onclick=e=>{if(b.dataset.towerAct==='search')e.stopPropagation();towerAct(b.dataset.towerAct)});
- el('zoom').textContent=Math.round(towerView.zoom*100)+'%'
+ dock.querySelector('.towerpreview')?.addEventListener('click',e=>{
+  const raise=e.target.closest('[data-tower-raise]');
+  if(raise){towerSetRoot(nodes[+raise.dataset.towerRaise].name,true);return}
+  const inspectBtn=e.target.closest('[data-tower-inspect]');
+  if(inspectBtn&&typeof inspect==='function')inspect(+inspectBtn.dataset.towerInspect)
+ });
+ towerView.chrome=true
+}
+function towerPaintChrome(){
+ if(!isTower()||typeof document==='undefined')return;
+ towerEnsureChrome();
+ const boss=nodes[towerView.boss];
+ const remaining=towerView.remaining.length,cone=towerView.coneSize||(boss?towerCone(nodes,boss.i).size:0);
+ const standing=remaining===1?'1 block standing':fmt(remaining)+' blocks standing';
+ const sample=towerSampleLabel(towerView.sampleSize,cone);
+ el('heading').innerHTML=boss
+  ?`<span class="stats"><b>${esc(towerShort(boss))}</b> · <b>${standing}</b> · cone ${fmt(cone)}${sample?' · '+esc(sample):''}</span>`
+  :`<span class="stats">${towerView.missingRoot?'That theorem is not in this snapshot':'Pick a boss theorem to raise a tower'}</span>`;
+ el('key').innerHTML='<span class="towerkey">Whatever a proof uses sits underneath it. Pull a block to drop exactly the results that depend on it.</span>';
+ el('loading').hidden=true;
+ const pick=el('towerpick'),hud=el('towerhud');
+ const target=towerTarget();
+ const canInspect=target>=0;
+ const canPull=towerCanPull(target);
+ const canRaise=target>=0&&boss&&target!==boss.i;
+ pick.querySelector('[data-tower-act="inspect"]').disabled=!canInspect;
+ pick.querySelector('[data-tower-act="raise"]').disabled=!canRaise;
+ pick.querySelector('[data-tower-act="pull"]').disabled=!canPull;
+ pick.querySelector('[data-tower-act="undo"]').disabled=!towerView.history.length;
+ pick.querySelector('[data-tower-act="reset"]').disabled=!boss;
+ pick.querySelectorAll('[data-tower-root]').forEach(b=>b.classList.toggle('on',state.towerRoot===b.dataset.towerRoot));
+ const status=pick.querySelector('.towerstatus');
+ if(status)status.textContent=towerStatus();
+ const preview=el('towerdock')?.querySelector('.towerpreview');
+ const focus=nodes[target];
+ if(preview){
+  if(focus){
+   const drops=towerView.remaining.includes(focus.i)?towerCollapse(nodes,towerView.remaining,focus.i).length:0;
+   preview.hidden=false;
+   preview.innerHTML=`<div class="overline">${esc(repos[focus.lib].name)} · ${kindLabel(focus.kind)}</div><b>${esc(towerShort(focus))}</b>${focus.summary?`<p>${esc(focus.summary)}</p>`:''}<small>${fmt(focus.out.length)} used · ${fmt(focus.inc.length)} users</small>${drops?`<p>Pulling this drops ${drops} block${drops===1?'':'s'}.</p>`:''}<p><button type="button" class="textlink" data-tower-inspect="${focus.i}">Read statement</button>${canRaise?` · <button type="button" class="textlink" data-tower-raise="${focus.i}">Raise this tower</button>`:''}</p>`
+  }else{preview.hidden=true;preview.innerHTML=''}
+ }
+ const impact=el('towerdock')?.querySelector('.towerimpact');
+ if(impact){
+  impact.hidden=!towerView.impact;
+  const label=impact.querySelector('b');
+  if(label)label.textContent=towerView.impact
+ }
+ const live=el('towerlive');
+ if(live)live.textContent=boss?`${towerShort(boss)} · ${standing}${towerView.impact?' · '+towerView.impact:''}`:towerStatus();
+ if(el('zoom'))el('zoom').textContent=Math.round(towerView.zoom*100)+'%'
 }
 function towerStatus(){
+ if(towerView.missingRoot)return 'No result named '+towerView.missingRoot+' is in this snapshot. Search any theorem, or choose a flagship tower.';
  if(towerView.boss<0)return 'Search any theorem, or choose a flagship tower.';
+ if(!towerView.remaining.length)return 'The tower is empty. Undo or Reset to restore the stack.';
+ const bossStanding=towerView.remaining.includes(towerView.boss);
+ if(!bossStanding)return 'The boss theorem fell. Undo or Reset to restore the stack.';
+ if(towerView.remaining.length===1)return 'This result has no other recorded dependencies in the index.';
+ if(towerView.coneSize>towerView.sampleSize)return towerSampleLabel(towerView.sampleSize,towerView.coneSize)+'. Pull any block. Undo and Reset restore the stack.';
  return 'Pull any block. Undo and Reset restore the stack.'
 }
 function towerSearchAny(){
@@ -323,37 +534,39 @@ function towerSearchAny(){
 }
 function towerAct(act){
  if(act==='search')towerSearchAny();
- else if(act==='inspect'){const id=towerTarget();if(id>=0)inspect(id)}
- else if(act==='pull')towerPull(towerTarget());
+ else if(act==='inspect'){const id=towerTarget();if(id>=0&&typeof inspect==='function')inspect(id)}
+ else if(act==='raise'){const id=towerTarget();if(id>=0&&nodes[id])towerSetRoot(nodes[id].name,true)}
+ else if(act==='pull'){if(towerCanPull())towerPull(towerTarget())}
  else if(act==='undo')towerUndo();
  else if(act==='reset')towerReset();
 }
 function towerReset(){
  if(towerView.boss<0)return;
- towerStop();towerRebuild();towerView.history=[];towerView.impact='';
- towerView.focus=towerView.boss;towerView.hover=-1;
- if(state.sel>=0&&towerView.boss>=0)inspect(towerView.boss,false);
+ towerStop();towerRebuild();towerView.history=[];towerClearImpact();
+ towerView.focus=towerView.boss;towerView.hover=-1;towerView.chain=towerChain(towerView.boss);towerSyncCursor();
+ if(typeof state!=='undefined'&&state.sel>=0&&towerView.boss>=0&&typeof inspect==='function')inspect(towerView.boss,false);
  towerPaintChrome();towerPaint()
 }
 function towerUndo(){
  const prev=towerView.history.pop();
  if(!prev)return;
- towerStop();
+ towerStop();towerClearImpact();
  towerView.remaining=prev.remaining;towerView.fallen=prev.fallen;
  towerView.focus=towerView.remaining.includes(towerView.boss)?towerView.boss:towerView.remaining[0]??-1;towerView.hover=-1;
- if(state.sel>=0&&towerView.focus>=0)inspect(towerView.focus,false);
- towerLayout();towerPaintChrome();towerPaint()
+ towerView.chain=towerView.focus>=0?towerChain(towerView.focus):new Set();
+ if(typeof state!=='undefined'&&state.sel>=0&&towerView.focus>=0&&typeof inspect==='function')inspect(towerView.focus,false);
+ towerLayout();towerSyncCursor();towerPaintChrome();towerPaint()
 }
 function towerPull(id){
  if(id<0||towerView.anim||!towerView.remaining.includes(id))return;
  const fallen=towerCollapse(nodes,towerView.remaining,id);
  towerView.history.push({remaining:towerView.remaining.slice(),fallen:towerView.fallen.slice()});
  towerView.impact=towerImpactText(fallen,nodes,towerView.boss);
- towerView.impactUntil=performance.now()+2800;
+ towerView.impactUntil=(typeof performance!=='undefined'?performance.now():Date.now())+2800;
  towerPaintChrome();
  const block=towerBlock(id);
  if(towerMotionOff()||!block){
-  towerFinishPull(fallen);return
+  towerFinishPull(fallen);towerArmImpact();return
  }
  const scale=towerMotionScale();
  block.state='pull';
@@ -370,12 +583,13 @@ function towerBeginSettle(fallen){
  towerView.topTo=placed.top;
  if(towerView.focus>=0&&gone.has(towerView.focus))towerView.focus=-1;
  if(towerView.hover>=0&&gone.has(towerView.hover))towerView.hover=-1;
- if(state.sel>=0&&gone.has(state.sel))closeInspector(false);
+ towerView.chain=towerView.focus>=0?towerChain(towerView.focus):new Set();
+ if(typeof state!=='undefined'&&state.sel>=0&&gone.has(state.sel)&&typeof closeInspector==='function')closeInspector(false);
  for(const b of towerView.blocks){
   if(gone.has(b.id)){
    b.state='debris';
-   b.vx=-1.6+(Math.random()-.5)*.8;
-   b.vy=-.4-Math.random()*.6;
+   b.vx=-160+(Math.random()-.5)*80;
+   b.vy=40+Math.random()*60;
    b.spin=(Math.random()-.5)*6;
    continue
   }
@@ -383,9 +597,10 @@ function towerBeginSettle(fallen){
   if(!target)continue;
   b.tx=target.x;b.ty=target.y;b.tw=target.w;b.th=target.h;
   b.state='settle';
-  b.vy=b.y>target.y+.02?Math.min(b.vy,-.35):0;
+  b.vy=b.y>target.y+2?Math.max(b.vy,35):0;
  }
  towerView.anim={kind:'settle',fallen,t:0,dur:1400*towerMotionScale(),phase:'settle',topTo:placed.top};
+ towerSyncCursor();
  towerPaintChrome()
 }
 function towerFinishPull(fallen){
@@ -394,17 +609,19 @@ function towerFinishPull(fallen){
  towerView.remaining=towerView.remaining.filter(id=>!gone.has(id));
  if(towerView.focus>=0&&gone.has(towerView.focus))towerView.focus=-1;
  if(towerView.hover>=0&&gone.has(towerView.hover))towerView.hover=-1;
- if(state.sel>=0&&gone.has(state.sel))closeInspector(false);
+ towerView.chain=towerView.focus>=0?towerChain(towerView.focus):new Set();
+ if(typeof state!=='undefined'&&state.sel>=0&&gone.has(state.sel)&&typeof closeInspector==='function')closeInspector(false);
  towerLayout();
  towerView.anim=null;towerView.topTo=null;
+ towerSyncCursor();
  towerPaintChrome();towerPaint()
 }
 function towerStop(){
- if(towerView.raf)cancelAnimationFrame(towerView.raf);
+ if(towerView.raf&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(towerView.raf);
  towerView.raf=0;towerView.anim=null
 }
 function towerLoop(){
- if(towerView.raf)return;
+ if(towerView.raf||typeof requestAnimationFrame!=='function')return;
  let last=performance.now();
  const tick=now=>{
   const dt=Math.min(32,now-last)/1000;last=now;
@@ -422,7 +639,7 @@ function towerStep(dt,now){
  if(anim.phase==='out'){
   const block=towerBlock(anim.id);
   const u=Math.min(1,anim.t/anim.dur);
-  if(block){block.pull=u;block.x=block.ox-u*block.w*1.15}
+  if(block){block.pull=u;block.x=block.ox+(block.pullDir|| -1)*u*block.w*1.15}
   if(u>=1)towerBeginSettle(anim.fallen);
   return true
  }
@@ -430,16 +647,16 @@ function towerStep(dt,now){
   let moving=false;
   if(anim.topTo!=null){
    towerView.top+=(anim.topTo-towerView.top)*Math.min(1,dt*3.2);
-   if(Math.abs(towerView.top-anim.topTo)>.02)moving=true;
+   if(Math.abs(towerView.top-anim.topTo)>2)moving=true;
    else towerView.top=anim.topTo
   }
   for(const b of towerView.blocks){
    if(b.state==='debris'){
-    b.vy-=18*dt;
-    b.x+=b.vx*dt;b.y+=b.vy*dt;
+    b.vy+=1800*dt;
+    b.x+=b.vx*dt;b.y-=b.vy*dt;
     b.rot+=b.spin*dt;
     b.alpha=Math.max(0,b.alpha-dt*.55);
-    if(b.y<b.h/2){b.y=b.h/2;b.vy*=-.18;b.vx*=.65;b.spin*=.5}
+    if(b.y<b.h/2){b.y=b.h/2;b.vy=b.vy>0?-b.vy*.18:b.vy;b.vx*=.65;b.spin*=.5}
     if(b.alpha>.05)moving=true;
     else b.state='gone';
     continue
@@ -449,19 +666,19 @@ function towerStep(dt,now){
    b.rot*=Math.max(0,1-dt*8);
    b.w+=(b.tw-b.w)*Math.min(1,dt*8);
    b.h+=(b.th-b.h)*Math.min(1,dt*8);
-   if(b.y>b.ty+.01){
-    b.vy-=18*dt;
-    b.y+=b.vy*dt;
+   if(b.y>b.ty+1){
+    b.vy+=1800*dt;
+    b.y-=b.vy*dt;
     if(b.y<=b.ty){
      b.y=b.ty;
-     if(b.vy<-1.1){b.vy*=-.16;moving=true}
+     if(b.vy>110){b.vy*=-.16;moving=true}
      else b.vy=0
     }else moving=true
-   }else if(b.y<b.ty-.01){
+   }else if(b.y<b.ty-1){
     b.y+=(b.ty-b.y)*Math.min(1,dt*8);
     b.vy=0;moving=true
    }else{b.y=b.ty;b.vy=0}
-   if(Math.abs(b.x-b.tx)>.02||Math.abs(b.rot)>.02||Math.abs(b.w-b.tw)>.02||Math.abs(b.h-b.th)>.02)moving=true;
+   if(Math.abs(b.x-b.tx)>2||Math.abs(b.rot)>.02||Math.abs(b.w-b.tw)>2||Math.abs(b.h-b.th)>2)moving=true;
    else{b.x=b.tx;b.rot=0;b.w=b.tw;b.h=b.th}
   }
   if(!moving||anim.t>anim.dur*1.6){
@@ -479,66 +696,99 @@ function towerStep(dt,now){
 
 towerView.resize=function(){
  towerEnsure();
+ if(typeof document==='undefined')return;
  const stage=el('stage'),canvas=towerView.canvas;if(!stage||!canvas||canvas.hidden)return;
- stage.style.height='';
- const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
- const scale=Math.min(2,window.devicePixelRatio||1);
+ const width=stage.clientWidth;if(!width)return;
+ towerView.w=width;
+ const nextPer=towerPerRow(width);
+ if(nextPer!==towerView.perRow){towerView.perRow=nextPer;if(towerView.remaining.length)towerLayout()}
+ const content=Math.ceil((towerView.top||180)+56);
+ const mobile=typeof window!=='undefined'&&window.innerWidth<=740;
+ const minH=mobile?Math.max(520,Math.round((window.innerHeight||700)*.72)):360;
+ const maxH=Math.round(((typeof window!=='undefined'&&window.innerHeight)||800)*(mobile?.62:.58));
+ const height=Math.max(minH,Math.min(maxH,content));
+ stage.style.height=height+'px';
+ stage.style.overflowY=content>height?'auto':'hidden';
+ const w=stage.clientWidth,h=Math.max(height,content);
+ const scale=Math.min(2,(typeof window!=='undefined'&&window.devicePixelRatio)||1);
  canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
  canvas.style.width=w+'px';canvas.style.height=h+'px';
+ canvas.style.position='relative';canvas.style.inset='auto';
  towerView.ctx.setTransform(scale,0,0,scale,0,0);
  towerView.w=w;towerView.h=h;towerPaint()
 };
 towerView.zoomBy=function(f){towerView.zoom=Math.max(.55,Math.min(2.1,towerView.zoom*f));towerPaintChrome();towerPaint()};
-towerView.fit=function(){towerView.zoom=1;towerPaintChrome();towerPaint()};
+towerView.fit=function(){towerView.zoom=1;towerView.panX=0;towerView.panY=0;towerPaintChrome();towerPaint()};
 
-function towerScale(){
- const span=Math.max(3.2,(towerView.top||2)+.8);
- return Math.min(towerView.w*.46,towerView.h*.7)/span*towerView.zoom
-}
 function towerScreen(b){
- const scale=towerScale();
- return {x:towerView.w*.46+b.x*scale,y:towerView.h*.9-b.y*scale,w:b.w*scale,h:b.h*scale,rot:b.rot||0,scale}
+ const z=towerView.zoom||1;
+ const ground=(towerView.h||400)-28+towerView.panY;
+ return {x:(towerView.w||800)/2+b.x*z+towerView.panX,y:ground-b.y*z,w:b.w*z,h:b.h*z,rot:b.rot||0,scale:z}
 }
 function towerLibColor(lib){
- return (typeof colors!=='undefined'&&colors[lib])||TOWER_LIB_COLORS[lib]||'#636f83'
+ return TOWER_LIB_COLORS[lib]||'#444e5c'
+}
+function towerFitLabel(c,name,maxW,boss){
+ if(maxW<28)return null;
+ let size=boss?15:13;
+ const weight=boss?'bold ':'';
+ while(size>=11){
+  c.font=weight+size+'px Georgia, "Times New Roman", serif';
+  if(c.measureText(name).width<=maxW)return {text:name,size};
+  size--
+ }
+ c.font=weight+'11px Georgia, "Times New Roman", serif';
+ if(c.measureText(name).width<=maxW)return {text:name,size:11};
+ let lo=1,hi=name.length,best='';
+ while(lo<=hi){
+  const mid=(lo+hi)>>1;
+  const text=name.slice(0,mid)+'…';
+  if(c.measureText(text).width<=maxW){best=text;lo=mid+1}
+  else hi=mid-1
+ }
+ return best?{text:best,size:11}:null
 }
 function towerPaint(){
  const c=towerView.ctx;if(!c||!towerView.w)return;
  const w=towerView.w,h=towerView.h;
  c.fillStyle='#ffffff';c.fillRect(0,0,w,h);
- c.fillStyle='#f7f9fc';c.fillRect(0,h*.9,w,h*.1);
+ c.fillStyle='#f7f9fc';c.fillRect(0,h-28,w,28);
  c.strokeStyle='#c7cfd9';c.lineWidth=1;
- c.beginPath();c.moveTo(16,h*.9);c.lineTo(w-16,h*.9);c.stroke();
+ c.beginPath();c.moveTo(16,h-28);c.lineTo(w-16,h-28);c.stroke();
  for(const b of towerLive())if(b.state==='debris'||b.state==='pull')towerDrawBlock(c,b);
  for(const b of towerLive())if(b.state!=='debris'&&b.state!=='pull')towerDrawBlock(c,b);
  if(towerView.boss<0){
   c.fillStyle='#000';c.font='22px Georgia, "Times New Roman", serif';c.textAlign='center';
-  c.fillText('Raise a proof tower',w/2,h*.42);
+  c.fillText(towerView.missingRoot?'That theorem is not in this snapshot':'Raise a proof tower',w/2,h*.42);
   c.font='15px Georgia, "Times New Roman", serif';c.fillStyle='#485365';
-  c.fillText('Choose a flagship theorem, or search for any result.',w/2,h*.42+28)
+  c.fillText(towerView.missingRoot?'Search any theorem, or choose a flagship tower.':'Choose a flagship theorem, or search for any result.',w/2,h*.42+28)
  }
 }
 function towerDrawBlock(c,b){
  const p=towerScreen(b);
- const selected=b.id===towerView.focus||b.id===state.sel;
+ const selected=b.id===towerView.focus||(typeof state!=='undefined'&&b.id===state.sel);
  const hover=b.id===towerView.hover;
  const chain=towerView.chain.has(b.id);
+ const dim=towerView.chain.size>1&&!chain;
  const fill=b.boss?'#fff8e8':towerLibColor(b.n.lib);
  c.save();
- c.globalAlpha=b.alpha??1;
+ c.globalAlpha=(b.alpha??1)*(dim?.38:1);
  c.translate(p.x,p.y);c.rotate(p.rot);
  c.fillStyle=fill;
  c.strokeStyle=selected?'#000':hover||chain?'#172d67':'#455469';
  c.lineWidth=selected?2.4:1.2;
  c.beginPath();c.rect(-p.w/2,-p.h/2,p.w,p.h);c.fill();c.stroke();
- if(p.w>=36){
-  const name=short(b.n);
-  const label=name.length>22?name.slice(0,10)+'…'+name.slice(-8):name;
-  const size=Math.max(11,Math.min(b.boss?18:14,p.w/Math.max(6,label.length)*1.15));
-  c.fillStyle=b.boss?'#000':'#fff';
-  c.font=(b.boss?'bold ':'')+size+'px Georgia, "Times New Roman", serif';
-  c.textAlign='center';c.textBaseline='middle';
-  c.fillText(label,0,1,p.w-10)
+ if(p.w>=36&&p.h>=18){
+  c.save();
+  c.beginPath();c.rect(-p.w/2+4,-p.h/2+2,p.w-8,p.h-4);c.clip();
+  const fitted=towerFitLabel(c,towerShort(b.n),p.w-12,b.boss);
+  if(fitted){
+   c.fillStyle=b.boss?'#000':'#fff';
+   c.font=(b.boss?'bold ':'')+fitted.size+'px Georgia, "Times New Roman", serif';
+   c.textAlign='center';c.textBaseline='middle';
+   c.fillText(fitted.text,0,1)
+  }
+  c.restore()
  }
  c.restore()
 }
@@ -554,14 +804,15 @@ function towerPick(px,py){
  return hit
 }
 function towerPointerDown(e){
- if(!isTower()||e.button!==0)return;
- towerView.canvas.setPointerCapture(e.pointerId);
+ if(!isTower()||e.button!==0||towerView.anim)return;
  const p=towerView.point(e),id=towerPick(p.x,p.y);
- towerView.drag={id,x:p.x,y:p.y,ox:p.x,oy:p.y,moved:false,pulling:id>=0};
+ if(id>=0)towerView.canvas.setPointerCapture(e.pointerId);
+ towerView.drag={id,x:p.x,y:p.y,ox:p.x,oy:p.y,moved:false,pulling:id>=0,panning:id<0,touch:e.pointerType==='touch',panX:towerView.panX,panY:towerView.panY};
 }
 towerView.point=function(e){
  const r=towerView.canvas.getBoundingClientRect();
- return {x:e.clientX-r.left,y:e.clientY-r.top}
+ const stage=typeof el==='function'?el('stage'):null;
+ return {x:e.clientX-r.left,y:e.clientY-r.top+(stage?stage.scrollTop:0)}
 };
 function towerPointerMove(e){
  if(!isTower())return;
@@ -571,16 +822,37 @@ function towerPointerMove(e){
   if(Math.hypot(p.x-d.ox,p.y-d.oy)>4)d.moved=true;
   if(d.pulling&&d.id>=0&&d.moved){
    const b=towerBlock(d.id);
-   if(b&&b.state==='stack'){b.pull=Math.max(0,(d.ox-p.x)/Math.max(40,towerScale()*b.w));b.x=b.ox-b.pull*b.w;towerPaint();return}
+   if(b&&b.state==='stack'){
+    const dx=p.x-d.ox;
+    b.pullDir=dx<0?-1:1;
+    b.pull=Math.min(1.2,Math.abs(dx)/Math.max(40,b.w*towerView.zoom));
+    b.x=b.ox+dx/Math.max(.55,towerView.zoom);
+    towerPaint();return
+   }
+  }
+  if(d.panning&&d.moved&&(towerView.zoom>1||Math.abs(d.oy-p.y)>0)){
+   if(d.touch&&Math.abs(p.y-d.oy)>Math.abs(p.x-d.ox))return;
+   towerView.panX=d.panX+(p.x-d.ox);
+   towerView.panY=d.panY+(p.y-d.oy);
+   towerPaint();return
   }
   return
  }
  const id=towerPick(p.x,p.y);
- towerView.canvas.style.cursor=id>=0?'pointer':'default';
- if(id>=0&&id!==towerView.hover){
-  towerView.hover=id;towerView.chain=towerChain(id);
+ towerView.canvas.style.cursor=id>=0?'pointer':(towerView.zoom>1?'grab':'default');
+ if(id!==towerView.hover){
+  towerView.hover=id;
+  towerView.chain=id>=0?towerChain(id):(towerView.focus>=0?towerChain(towerView.focus):new Set());
   towerPaintChrome();towerPaint()
  }
+}
+function towerPointerCancel(){
+ const d=towerView.drag;towerView.drag=null;
+ if(!d)return;
+ const b=d.id>=0?towerBlock(d.id):null;
+ if(b){b.pull=0;b.x=b.ox}
+ if(d.panning){towerView.panX=d.panX;towerView.panY=d.panY}
+ towerPaint()
 }
 function towerPointerUp(e){
  const d=towerView.drag;towerView.drag=null;
@@ -588,50 +860,81 @@ function towerPointerUp(e){
  const p=towerView.point(e);
  if(d.pulling&&d.id>=0){
   const b=towerBlock(d.id);
-  if(b&&b.pull>.45){b.pull=0;b.x=b.ox;towerPull(d.id);return}
+  if(b&&b.pull>.45){b.pull=0;b.x=b.ox;towerSelect(d.id);towerPull(d.id);return}
   if(b){b.pull=0;b.x=b.ox}
  }
  if(!d.moved){
   const id=d.id>=0?d.id:towerPick(p.x,p.y);
   if(id>=0){
-   towerView.focus=id;towerView.cursor=Math.max(0,towerStanding().findIndex(b=>b.id===id));
-   towerView.chain=towerChain(id);towerPull(id)
-  }else if(state.sel>=0)closeInspector()
+   if(d.touch&&towerView.focus!==id){towerSelect(id);return}
+   towerSelect(id);towerPull(id)
+  }else if(typeof state!=='undefined'&&state.sel>=0&&typeof closeInspector==='function')closeInspector()
  }else towerPaint()
 }
+function towerMoveFocus(dx,dy){
+ const live=towerStanding();
+ if(!live.length)return;
+ let cur=live.find(b=>b.id===towerView.focus)||live.find(b=>b.id===towerView.boss)||live[0];
+ if(towerView.focus<0){towerSelect(cur.id);return}
+ let best=null,bestScore=Infinity;
+ for(const b of live){
+  if(b.id===cur.id)continue;
+  const vx=b.x-cur.x,vy=b.y-cur.y;
+  if(dx&&Math.sign(vx)!==dx)continue;
+  if(dy&&Math.sign(vy)!==dy)continue;
+  if(dx&&Math.abs(vy)>Math.abs(vx)+8)continue;
+  if(dy&&Math.abs(vx)>Math.abs(vy)+blockSlack(cur,b))continue;
+  const score=Math.hypot(vx,vy);
+  if(score<bestScore){bestScore=score;best=b}
+ }
+ if(!best&&dy){
+  for(const b of live){
+   if(b.id===cur.id)continue;
+   if(Math.sign(b.y-cur.y)!==dy)continue;
+   const score=Math.abs(b.y-cur.y)*4+Math.abs(b.x-cur.x);
+   if(score<bestScore){bestScore=score;best=b}
+  }
+ }
+ if(best)towerSelect(best.id)
+}
+function blockSlack(a,b){return Math.max(a.w,b.w)}
 function towerKey(e){
  if(!isTower())return;
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
  if(e.key==='u'||e.key==='U'){e.preventDefault();towerUndo();return}
  if(e.key==='r'||e.key==='R'){e.preventDefault();towerReset();return}
  const live=towerStanding();
  if(!live.length)return;
- if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key==='ArrowLeft'||e.key==='ArrowUp'){
-  e.preventDefault();
-  const dir=e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:1;
-  towerView.cursor=(towerView.cursor+dir+live.length)%live.length;
-  const b=live[towerView.cursor];
-  towerView.focus=b.id;towerView.hover=b.id;towerView.chain=towerChain(b.id);
-  towerPaintChrome();towerPaint();return
- }
+ if(e.key==='ArrowRight'){e.preventDefault();towerMoveFocus(1,0);return}
+ if(e.key==='ArrowLeft'){e.preventDefault();towerMoveFocus(-1,0);return}
+ if(e.key==='ArrowUp'){e.preventDefault();towerMoveFocus(0,1);return}
+ if(e.key==='ArrowDown'){e.preventDefault();towerMoveFocus(0,-1);return}
  if(e.key==='Enter'||e.key==='p'||e.key==='P'||e.key===' '){
-  e.preventDefault();towerPull(towerTarget()>=0?towerTarget():live[towerView.cursor]?.id);return
+  if(e.repeat)return;
+  const id=towerTarget();
+  if(id<0||!towerView.remaining.includes(id))return;
+  e.preventDefault();towerPull(id);return
  }
  if(e.key==='i'||e.key==='I'){
-  const id=towerTarget()>=0?towerTarget():live[towerView.cursor]?.id;
-  if(id>=0){e.preventDefault();inspect(id)}
+  const id=towerTarget();
+  if(id>=0&&typeof inspect==='function'){e.preventDefault();inspect(id)}
  }
 }
 function towerLaunch(name,push=true){
- if(!idx.has(name))return;
- if(!isTower())showLayout('tower',-1,false);
- towerSetRoot(name,false);
- if(push)updateURL(true)
+ const resolved=towerResolveRoot(name);
+ if(!resolved)return;
+ if(!isTower()&&typeof showLayout==='function')showLayout('tower',-1,false);
+ towerSetRoot(resolved,false);
+ if(push&&typeof updateURL==='function')updateURL(true);
+ if(typeof el==='function')el('towercanvas')?.focus?.({preventScroll:true})
 }
 
 if(typeof globalThis!=='undefined'){
  Object.assign(globalThis,{
   TOWER_FLAGSHIPS,towerCone,towerDepends,towerUsersIn,towerSample,towerSampledDepth,
-  towerCollapse,towerImpactText,isTower,towerView,towerShow,towerHide,
-  towerSetRoot,towerLaunch,towerPull,towerTarget
+  towerLongestChain,towerDirectDeps,towerCollapse,towerImpactText,towerSampleLabel,
+  towerResolveRoot,isTower,towerView,towerShow,towerHide,towerCommitAnim,
+  towerSetRoot,towerLaunch,towerPull,towerTarget,towerCanPull,towerChain,
+  towerPlacements,towerUndo,towerReset,towerKey,towerLayout
  })
 }

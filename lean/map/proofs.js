@@ -46,7 +46,7 @@ function showLayout(mode,trace=-1,push=true){
  state.view='map';state.method='graph';state.layout=mode;state.trace=trace;
  state.area=null;graph.hover=null;graph.cursor=-1;graph.z=graph.gridScale=1;graph.x=graph.y=0;
  document.body.classList.remove('expanded');el('expand').textContent='Expand map';
- if(mode==='tower'&&old&&!state.towerRoot)state.towerRoot=old.name;
+ if(mode==='tower'&&old)state.towerRoot=old.name;
  render();
  if(mode==='tower'){
   if(state.towerRoot)towerSetRoot(state.towerRoot);
