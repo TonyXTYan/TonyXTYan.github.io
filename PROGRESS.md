@@ -171,3 +171,9 @@ The compiled shell uses the same View preferences as the rich documentation prev
 ### Documentation popup and theme distinction (V37)
 
 View is now anchored below its trigger with a manually managed native top layer and fixed fallback, shared placement behaviour with showcase menus. No full-screen modal or backdrop. Preserve focus and reading position; same source, index, routes and evidence. Academic has flat square controls, compact serif reading and plain blue links, while Modern has a restrained reference-workspace rail, active-page accent, clean hierarchy and modern spacing. Classic remains available. Private rich review pages also use the anchored View; Search retains its own modal.
+
+### Documentation math rendering (V38)
+
+A parsed TeX expression is now required to emit native MathML, with exact equation counts in the agent index and the licensed unmodified Latin Modern Math font included locally. Keep displayed equations scrollable and code spans literal. Source notation upgrades are reviewed in each owning kit, with no physics/model changes or production rollout.
+
+Exact review pins: SRKit PR #16 at `175a59f3a8f3e5eae1d70843b50cf1a812b1a545` (312 MathML expressions, 16 compiled pages); GRKit PR #34 at `339d5e3a328791d8cf34d5298206c8e3d071fb86` (265 expressions, 13 compiled pages). EMKit PR #10 at `96a3e000069fe237f88f4bc4bf80e4593eaa0f09` updates five guides (191 native MathML expressions). All three PRs are unmerged; no production deployment. QMKit already provides a strict TeX-to-MathML native builder. Local compiler tests: 14 passed; both exact reviewed SR/GR sources passed standalone validation.

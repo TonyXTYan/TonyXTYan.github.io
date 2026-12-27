@@ -103,9 +103,17 @@ def render(md):
  p=subprocess.run(['pandoc','-f','json','-t','html5','--mathml','--wrap=none','--no-highlight'],input=json.dumps(ast).encode(),capture_output=True,env=ENV)
  require(p.returncode==0,'Markdown rendering failed: '+p.stderr.decode(errors='replace')[:500])
  require(not p.stderr.strip(),'Math/Markdown rendering warning: '+p.stderr.decode(errors='replace')[:500])
- return html.fragment_fromstring(p.stdout.decode(),create_parent='div')
+ doc=html.fragment_fromstring(p.stdout.decode(),create_parent='div')
+ expected=sum(1 for n in nodes(ast) if n.get('t')=='Math')
+ require(len(doc.xpath('.//*[local-name()="math"]'))>=expected,'A parsed LaTeX expression failed to render as MathML')
+ return doc
 
-def plain(el):return ' '.join(el.text_content().split())
+def plain(el):
+ # Native MathML carries both the typeset expression and a TeX annotation.
+ # Index visible text once; retain the annotation in the article itself.
+ clone=html.fromstring(html.tostring(el,encoding='unicode'),parser=html.HTMLParser())
+ for a in clone.xpath('.//*[local-name()="annotation"]'):a.drop_tree()
+ return ' '.join(clone.text_content().split())
 HTML_TAGS=set('div p span a img h1 h2 h3 h4 h5 h6 ul ol li dl dt dd blockquote pre code em strong b i s del ins u sub sup small mark kbd samp var br hr table thead tbody tfoot tr th td caption colgroup col details summary section figure figcaption abbr q cite time'.split())
 MATH_TAGS=set('math semantics mrow mi mn mo mtext mspace msup msub msubsup mfrac msqrt mroot munder mover munderover mtable mtr mtd menclose mfenced mstyle mpadded mphantom mmultiscripts mprescripts none merror annotation'.split())
 GLOBAL_ATTRS=set('id class title role lang dir tabindex'.split())
@@ -302,7 +310,7 @@ def _build(name,root,out,config=None,mount_prefix=None,preview_native_links=Fals
   return ('<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc.escape(e['title'])+' · '+name+'</title><script src="'+relative(e['route'],'docs/pipeline.js')+'"></script><link rel="stylesheet" href="'+relative(e['route'],'docs/pipeline.css')+'"></head>'
    '<body data-kit="'+name+'" data-source-sha="'+digest(e['data'])+'"><header class="site-header"><div class="brand">'+link(e,'docs/index.html',name+' documentation')+'</div><div class="header-links">'+kit_home+'<a href="'+github+'">GitHub</a><button type="button" class="view-open" aria-haspopup="dialog" aria-expanded="false" hidden>View</button></div></header>'
    '<div class="docs-layout"><aside class="sidebar"><details class="index-panel" open><summary>Documentation index</summary><form class="docs-search" role="search" action="'+relative(e['route'],'docs/index.html')+'"><label>Search documentation<input type="search" name="q" placeholder="Search docs" autocomplete="off"></label><button type="submit">Search</button><p class="search-status" aria-live="polite"></p><ol class="search-results" hidden></ol></form><nav aria-label="Documentation">'+nav+('<p class="nav-group">Native APIs</p><ul>'+native_api+'</ul>' if native_api else '')+'</nav></details></aside>'
-   '<main><article>'+body+'</article><footer><div class="footer-links">'+kit_home+'<a href="'+github+'">GitHub repository</a><a href="'+github+'/issues">Issues</a><a href="'+github+'/tree/'+rev+'">Pinned revision</a></div><div class="footer-links"><a href="'+relative(e['route'],e['raw'])+'">Markdown source</a><a href="'+doclink+'">Pinned source</a><a href="'+relative(e['route'],'docs/agent-index.json')+'">Agent index</a></div><p class="revision">Source revision <code>'+rev+'</code></p></footer></main>'+toc+'</div><div class="view-dialog view-popover" role="dialog" aria-label="Documentation view" hidden><form><h2>View</h2><fieldset><legend>Layout</legend><label><input type="radio" name="layout" value="modern"> Modern</label><label><input type="radio" name="layout" value="academic"> Academic</label><label><input type="radio" name="layout" value="classic"> Classic</label></fieldset><fieldset><legend>Appearance</legend><label><input type="radio" name="theme" value="system"> Follow system</label><label><input type="radio" name="theme" value="light"> Light</label><label><input type="radio" name="theme" value="dark"> Dark</label><label><input type="radio" name="theme" value="contrast"> High contrast</label></fieldset><fieldset><legend>Accessibility</legend><label><input type="checkbox" name="large"> Larger text</label></fieldset><div class="view-actions"><button type="button" class="view-reset">Reset view</button><button type="button" class="view-done">Done</button></div></form></div></body></html>\n')
+   '<main><article>'+body+'</article><footer><div class="footer-links">'+kit_home+'<a href="'+github+'">GitHub repository</a><a href="'+github+'/issues">Issues</a><a href="'+github+'/tree/'+rev+'">Pinned revision</a></div><div class="footer-links"><a href="'+relative(e['route'],e['raw'])+'">Markdown source</a><a href="'+doclink+'">Pinned source</a><a href="'+relative(e['route'],'docs/agent-index.json')+'">Agent index</a><a href="'+relative(e['route'],'docs/fonts/lm-math/GUST-FONT-LICENSE.txt')+'">Math font license</a></div><p class="revision">Source revision <code>'+rev+'</code></p></footer></main>'+toc+'</div><div class="view-dialog view-popover" role="dialog" aria-label="Documentation view" hidden><form><h2>View</h2><fieldset><legend>Layout</legend><label><input type="radio" name="layout" value="modern"> Modern</label><label><input type="radio" name="layout" value="academic"> Academic</label><label><input type="radio" name="layout" value="classic"> Classic</label></fieldset><fieldset><legend>Appearance</legend><label><input type="radio" name="theme" value="system"> Follow system</label><label><input type="radio" name="theme" value="light"> Light</label><label><input type="radio" name="theme" value="dark"> Dark</label><label><input type="radio" name="theme" value="contrast"> High contrast</label></fieldset><fieldset><legend>Accessibility</legend><label><input type="checkbox" name="large"> Larger text</label></fieldset><div class="view-actions"><button type="button" class="view-reset">Reset view</button><button type="button" class="view-done">Done</button></div></form></div></body></html>\n')
  for e in pages:
   doc=e['doc'];links=[]
   for el in doc.xpath('.//a[@href]|.//img[@src]'):
@@ -313,18 +321,31 @@ def _build(name,root,out,config=None,mount_prefix=None,preview_native_links=Fals
    wrap=html.Element('div',{'class':'table-scroll','role':'region','aria-label':'Scrollable table','tabindex':'0'});table.getparent().replace(table,wrap);wrap.append(table)
   for m in doc.xpath('.//*[local-name()="math"]'):
    if m.get('display')=='block':m.getparent().set('class','equation')
+   else:
+    # An inline MathML atom is a separate box in Chromium. Keep immediately
+    # following punctuation with it so a full stop never starts a new line.
+    match=re.match(r'^[.,;:!?]+',m.tail or '')
+    if match:
+     mark=match.group();tail=m.tail[len(mark):];m.tail=None
+     wrap=html.Element('span',{'class':'math-tail'})
+     m.getparent().replace(m,wrap);wrap.append(m);m.tail=mark;wrap.tail=tail
   sections=[]
   for el in doc.xpath('.//h1|.//h2|.//h3|.//h4|.//h5|.//h6'):
    a=el.get('id');require(bool(a),'Missing heading identifier in '+e['path'])
    sections.append(dict(key=source_key(repo,rev,e['path'],a),anchor=a,heading=plain(el),level=int(el.tag[1]),route=prefix+e['route']+'#'+quote(a,safe='-_.'),source_path=e['path'],source_sha256=digest(e['data'])))
-  entry=dict(key=source_key(repo,rev,e['path']),source_path=e['path'],source_sha256=digest(e['data']),source_blob=(meta[e['path']][2] if not e['generated'] else None),source_route=prefix+e['raw'],human_route=prefix+e['route'],title=e['title'],generated=e['generated'],anchors=sorted(e['anchors']),explicit_anchors=e['explicit'],sections=sections,links=links)
+  math_count=len(doc.xpath('.//*[local-name()="math"]'))
+  entry=dict(mathml_count=math_count,key=source_key(repo,rev,e['path']),source_path=e['path'],source_sha256=digest(e['data']),source_blob=(meta[e['path']][2] if not e['generated'] else None),source_route=prefix+e['raw'],human_route=prefix+e['route'],title=e['title'],generated=e['generated'],anchors=sorted(e['anchors']),explicit_anchors=e['explicit'],sections=sections,links=links)
   body=(doc.text or '')+''.join(html.tostring(x,encoding='unicode',method='html') for x in doc)
   search.append(dict(title=e['title'],route=e['route'].removeprefix('docs/'),text=plain(doc),sections=[dict(title=x['heading'],anchor=x['anchor']) for x in sections]))
   artifact=shell(e,body).encode();write(safe_under(out,e['route']),artifact);entry['html_sha256']=digest(artifact);entries.append(entry)
+ font_assets=[]
+ for file in sorted((HERE/'fonts/lm-math').iterdir()):
+  require(file.is_file() and not file.is_symlink(),'Unexpected math font asset')
+  route='docs/fonts/lm-math/'+file.name;data=file.read_bytes();write(safe_under(out,route),data);font_assets.append(dict(route=route,sha256=digest(data)))
  write(out/'docs/pipeline.css',(HERE/'pipeline.css').read_bytes())
  write(out/'docs/pipeline.js',(HERE/'pipeline.js').read_bytes())
  dump(out/'docs/search-index.json',search)
- dump(out/'docs/agent-index.json',dict(**SETTINGS,kit=name,repository=repo,revision=rev,branch_context=p['branch_context'],visibility='public',prefix=prefix,native_prefix=native_prefix,preview_native_links=preview_native_links,pages=entries,files=[files[k] for k in sorted(files)],native_dependencies=[dependencies[k] for k in sorted(dependencies)],stylesheet_sha256=digest((HERE/'pipeline.css').read_bytes()),navigation_script_sha256=digest((HERE/'pipeline.js').read_bytes()),search_index_sha256=digest((out/'docs/search-index.json').read_bytes()),render_tools=dict(lxml=lxml_version,pandoc=run(['pandoc','--version']).decode().splitlines()[0],python='.'.join(map(str,sys.version_info[:3])))))
+ dump(out/'docs/agent-index.json',dict(**SETTINGS,kit=name,repository=repo,revision=rev,branch_context=p['branch_context'],visibility='public',prefix=prefix,native_prefix=native_prefix,preview_native_links=preview_native_links,pages=entries,files=[files[k] for k in sorted(files)],native_dependencies=[dependencies[k] for k in sorted(dependencies)],stylesheet_sha256=digest((HERE/'pipeline.css').read_bytes()),navigation_script_sha256=digest((HERE/'pipeline.js').read_bytes()),search_index_sha256=digest((out/'docs/search-index.json').read_bytes()),math_font_assets=font_assets,render_tools=dict(lxml=lxml_version,pandoc=run(['pandoc','--version']).decode().splitlines()[0],python='.'.join(map(str,sys.version_info[:3])))))
  print(f'{name}: {len(pages)} pages; {sum(len(x["sections"]) for x in entries)} headings; {sum(len(x["links"]) for x in entries)} links; {len(dependencies)} delegated native routes')
  return out
 

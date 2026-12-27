@@ -154,6 +154,36 @@ class Gates(unittest.TestCase):
    self.assertTrue(any(x['anchor']=='searchable-heading' for x in rows[0]['sections']))
    (out/'docs/pipeline.js').write_text('alert(1)')
    with self.assertRaisesRegex(AssertionError,'artifact differs'):validate('GRKit',src,out,c)
+ def test_latex_typesetting_and_local_font(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   body=r"""## Dispersion and $x^2$
+
+Inline $\frac{\alpha}{\beta}$, with $\omega^2$.
+
+$$
+\gamma=\frac{1}{\sqrt{1-v^2/c^2}}
+$$
+
+```math
+\begin{pmatrix}1&2\\3&4\end{pmatrix}
+```
+
+Literal `$not_math$`.
+"""
+   src,out,c=self.fixture(tmp,body);build('GRKit',src,out,c);m=validate('GRKit',src,out,c)
+   from lxml import html
+   doc=html.parse(str(out/'docs/index.html'))
+   self.assertEqual(m['pages'][0]['mathml_count'],5)
+   self.assertEqual(len(doc.xpath('//math')),5)
+   self.assertEqual(len(doc.xpath('//mfrac')),2)
+   self.assertTrue(doc.xpath('//mtable'))
+   self.assertTrue(doc.xpath('//annotation[@encoding="application/x-tex"]'))
+   self.assertTrue(any(x.xpath('./math') and x.text_content().endswith((',', '.')) for x in doc.xpath('//*[contains(concat(" ",normalize-space(@class)," ")," math-tail ")]')))
+   self.assertNotIn('x^2', next(s['heading'] for s in m['pages'][0]['sections'] if 'Dispersion' in s['heading']))
+   self.assertIn('$not_math$',doc.xpath('//article//code')[0].text_content())
+   self.assertEqual(len(m['math_font_assets']),5)
+   self.assertTrue((out/'docs/fonts/lm-math/latinmodern-math.otf').is_file())
+   self.assertIn('url("fonts/lm-math/latinmodern-math.otf")',(out/'docs/pipeline.css').read_text())
  def test_standalone_private_subprefix(self):
   with tempfile.TemporaryDirectory(dir=HERE) as tmp:
    d=Path(tmp)/'SRKit'

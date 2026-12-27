@@ -209,3 +209,16 @@ button,.view-dialog input{font-family:var(--ui)}
 @media(max-width:1150px){[data-layout=modern] .docs-layout{gap:16px}}
 @media(max-width:800px){[data-layout=modern] .docs-layout{gap:0}[data-layout=modern] .sidebar{border-radius:0;padding:12px;}}
 @media print{.view-popover{display:none!important}}
+
+/* Native standards-based MathML from authored LaTeX; bundled original
+   Latin Modern Math font (GUST/LPPL) so typesetting is not OS-dependent. */
+@font-face {
+ font-family:"Latin Modern Math";
+ src:url("fonts/lm-math/latinmodern-math.otf") format("opentype");
+ font-style:normal;font-weight:400;font-display:swap;
+}
+math{font-family:"Latin Modern Math","Cambria Math",math;font-size:1.06em}
+.equation{display:block;max-width:100%;overflow-x:auto;overflow-y:visible;padding:4px 0}
+.equation math[display=block]{min-width:max-content;margin:6px auto}
+@media print{.equation{overflow:visible}}
+.math-tail{white-space:nowrap}

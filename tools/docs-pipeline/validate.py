@@ -38,6 +38,9 @@ def validate(kit,root,out,config=None):
  check((out/'docs/pipeline.css').read_bytes()==(Path(__file__).parent/'pipeline.css').read_bytes() and sha(out/'docs/pipeline.css')==manifest['stylesheet_sha256'],'editable stylesheet drift')
  check(sha(out/'docs/pipeline.js')==manifest['navigation_script_sha256'] and (out/'docs/pipeline.js').read_bytes()==(Path(__file__).parent/'pipeline.js').read_bytes(),'trusted navigation script drift')
  check(sha(out/'docs/search-index.json')==manifest['search_index_sha256'],'search index drift')
+ check(len(manifest['math_font_assets'])==5,'math font bundle inventory')
+ for f in manifest['math_font_assets']:
+  path=out/f['route'];check(path.is_file() and sha(path)==f['sha256'],'math font hash drift')
  keys=set()
  for f in manifest['files']:
   p=out/f['route'];check(p.is_file() and sha(p)==f['sha256'],'file hash mismatch '+f['route'])
@@ -49,6 +52,7 @@ def validate(kit,root,out,config=None):
   else:
    for inp in p['generated']['inputs']:
     check(hashlib.sha256(read(inp['path'])).hexdigest()==inp['sha256'],'generated API input changed')
+  check(p['mathml_count']==len(docs[route].xpath('//*[local-name()="math"]')),'MathML count drift')
   check(set(p['explicit_anchors'])<=anchors[route],'missing explicit anchor')
   check(set(p['anchors'])==anchors[route],'anchor index drift')
   key=source_key(profile['repository'],profile['revision'],p['source_path'])

@@ -4,8 +4,8 @@
     "SRKit": {
       "repository": "TonyXTYan/SRKit",
       "visibility": "public",
-      "revision": "5b8fd46f7cbd969f249ffbae3d9d833846ec00d2",
-      "branch_context": "main",
+      "revision": "175a59f3a8f3e5eae1d70843b50cf1a812b1a545",
+      "branch_context": "dot/docs-latex (PR #16 review, not merged)",
       "published_prefix": "/SRKit/",
       "native_guide_routes": true,
       "pages": {
@@ -32,15 +32,25 @@
           "source_glob": "crates/srkit-py/python/srkit/*.pyi"
         }
       },
-      "preserve_native": ["index.html", "docs/rust/", "docs/js/", "lab/", "embed/"],
-      "native_link_targets": ["index.html", "docs/rust/srkit_core/index.html", "docs/js/index.html"],
+      "preserve_native": [
+        "index.html",
+        "docs/rust/",
+        "docs/js/",
+        "lab/",
+        "embed/"
+      ],
+      "native_link_targets": [
+        "index.html",
+        "docs/rust/srkit_core/index.html",
+        "docs/js/index.html"
+      ],
       "required_lab_anchor_contract": "docs/labs.md"
     },
     "GRKit": {
       "repository": "TonyXTYan/GRKit",
       "visibility": "public",
-      "revision": "75f95845911541f842e4c1d40bfc173be0191c45",
-      "branch_context": "claude/dev",
+      "revision": "339d5e3a328791d8cf34d5298206c8e3d071fb86",
+      "branch_context": "dot/docs-latex (PR #34 review, not merged)",
       "published_prefix": "/GRKit/",
       "native_guide_routes": false,
       "pages": {
@@ -59,8 +69,14 @@
         "site/README.md": "docs/reference/site-build.html"
       },
       "generated": {},
-      "preserve_native": ["index.html", "lab/", "embed/"],
-      "native_link_targets": ["index.html"]
+      "preserve_native": [
+        "index.html",
+        "lab/",
+        "embed/"
+      ],
+      "native_link_targets": [
+        "index.html"
+      ]
     }
   }
 }
