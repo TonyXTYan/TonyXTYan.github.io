@@ -167,3 +167,7 @@ The compact standalone compiler output now carries the same documentation naviga
 ### Documentation appearance contract (V36)
 
 The compiled shell uses the same View preferences as the rich documentation preview: Academic, Modern, retained Classic, System/Light/Dark/High contrast and Larger text; controls remain system sans, numeric and code roles remain monospaced. Preferences are applied before first paint and retained in kit-local document navigation. Header/footer use the kit-specific showcase label. No production rollout.
+
+### Documentation popup and theme distinction (V37)
+
+View is now anchored below its trigger with a manually managed native top layer and fixed fallback, shared placement behaviour with showcase menus. No full-screen modal or backdrop. Preserve focus and reading position; same source, index, routes and evidence. Academic has flat square controls, compact serif reading and plain blue links, while Modern has a restrained reference-workspace rail, active-page accent, clean hierarchy and modern spacing. Classic remains available. Private rich review pages also use the anchored View; Search retains its own modal.

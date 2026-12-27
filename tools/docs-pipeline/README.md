@@ -73,3 +73,7 @@ Every generated article includes the full grouped documentation index (with curr
 ### Shared reading appearance
 
 The generated View dialog uses the same reading preference key and validated URL values as the documentation review: Modern, Academic or the retained Classic reading palette; Follow system, Light, Dark or High contrast; and Larger text. The compiler-owned script applies preferences before the stylesheet and initial paint, tracks system appearance changes, preserves choices through generated document/section links (including search), and uses local browser storage only. Reset restores Modern/System/normal text. The View dialog is keyboard dismissible and returns focus to its opener. Header and footer link to the named kit showcase; native external links remain delegated in the private preview.
+
+### Anchored View and theme differentiation (V37)
+
+View is a non-modal, button-anchored top-layer popover, with a fixed-position fallback for older browsers. It clamps width and position to the viewport, flips above the trigger when needed, scrolls locally, repositions on resize/scroll and closes immediately via Done, Escape, repeat activation or outside focus/click. Opening and closing do not alter the article or search. Academic deliberately uses plain HTML-like underlined links, flat square controls, compact serif reading and simple separators; Modern uses restrained scientific-reference rails, an active-page accent, clean hierarchy and modest rounded controls. Both retain all navigation and appearance settings.
