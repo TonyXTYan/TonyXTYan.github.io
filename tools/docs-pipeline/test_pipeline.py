@@ -164,7 +164,7 @@ class Gates(unittest.TestCase):
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const code=fs.readFileSync(process.argv[1],'utf8');
 function make(saved,query,osReduced=false){
-  const events=[],handlers={},media={},writes=[],rewrites=[];
+  const events=[],handlers={},media={},writes=[],rewrites=[],frames=[];
   function element(extra={}){
     const obj={events:{},style:{setProperty(){}},hidden:false,classList:{contains(){return false}},getBoundingClientRect(){return {top:0,bottom:50,right:500}},addEventListener(k,f){this.events[k]=f},querySelector(){return null},querySelectorAll(){return []},setAttribute(){},removeAttribute(){},hasAttribute(){return false},...extra};
     return obj;
@@ -176,6 +176,7 @@ function make(saved,query,osReduced=false){
   const view=element({querySelectorAll(){return radios},querySelector(name){return {'.view-done':done,'.view-reset':reset,form:vf}[name]||null}});
   const form=element({querySelector(name){return {input,'.search-status':status,'.search-results':results}[name]||null}});
   const open=element(),header=element();
+  const heading=element({id:'intro',isConnected:true,focused:false,focus(){this.focused=true}});
   const same=element({href:'https://example.invalid/SRKit/docs/labs.html?large=1&mode=test#twins'});
   const section=element({href:'https://example.invalid/SRKit/docs/index.html#intro',classList:{contains(c){return c==='section-link'}}});
   const native=element({href:'https://example.invalid/SRKit/docs/rust/index.html?native=1',hasAttribute(name){return name==='data-native-route'}});
@@ -185,15 +186,15 @@ function make(saved,query,osReduced=false){
   const document={currentScript:{src:'https://example.invalid/SRKit/docs/pipeline.js'},documentElement:html,
     addEventListener(k,f){handlers[k]=f},dispatchEvent(e){events.push(e)},
     querySelector(name){return ({'.view-dialog':view,'.view-open':open,'.site-header':header,'.docs-search':form,'.index-panel':index,'.sidebar nav':sidebar})[name]||null},
-    querySelectorAll(name){return name==='a[href]'?[same,section,native,lab,cross]:[]}};
+    querySelectorAll(name){return name==='a[href]'?[same,section,native,lab,cross]:name==='.section-link'?[section]:[]},getElementById(id){return id==='intro'?heading:null}};
   const context={URL,URLSearchParams,document,location:new URL('https://example.invalid/SRKit/docs/index.html'+query),innerHeight:900,scrollY:0,
     localStorage:{getItem(k){assert.equal(k,'physics-doc-reading-v1');return JSON.stringify(saved)},setItem(k,v){assert.equal(k,'physics-doc-reading-v1');writes.push(JSON.parse(v))}},
     history:{replaceState(_a,_b,url){context.location=new URL(url);rewrites.push(context.location)}},
     matchMedia(q){return media[q]={matches:q.includes('reduced-motion')&&osReduced,addEventListener(k,f){this.change=f}}},
-    CustomEvent:class {constructor(type,o){this.type=type;this.detail=o.detail}},addEventListener(){},requestAnimationFrame(){return 1},cancelAnimationFrame(){},setTimeout,clearTimeout};
+    CustomEvent:class {constructor(type,o){this.type=type;this.detail=o.detail}},addEventListener(){},requestAnimationFrame(f){frames.push(f);return 1},cancelAnimationFrame(){},setTimeout,clearTimeout};
   vm.runInNewContext(code,context);handlers.DOMContentLoaded();
   const change=(name,value)=>view.events.change({target:{name,value}});
-  return {html,media,events,writes,rewrites,same,section,native,lab,cross,radios,reset,change};
+  return {html,media,events,writes,rewrites,same,section,native,lab,cross,radios,reset,change,heading,index,frames};
 }
 let f=make({layout:'academic',theme:'dark',large:true,other:'keep'},'?large=1&unrelated=ok#intro',true);
 assert.deepEqual({...f.html.dataset},{layout:'academic',theme:'dark',fontSize:'120',motion:'reduce'});
@@ -204,6 +205,10 @@ assert.equal(f.native.href,'https://example.invalid/SRKit/docs/rust/index.html?n
 assert.equal(f.lab.href,'https://example.invalid/SRKit/lab/twins/index.html');
 assert.equal(f.cross.href,'https://example.invalid/GRKit/docs/index.html');
 assert.equal(f.radios.find(r=>r.name==='size'&&r.checked).value,'120');
+f.media['(max-width: 800px)'].matches=true;f.index.open=true;
+f.section.events.click({button:0,metaKey:true});assert.equal(f.index.open,true);assert.equal(f.heading.focused,false);
+f.section.events.click({button:0});assert.equal(f.index.open,false);f.frames.splice(0).forEach(fn=>fn());assert.equal(f.heading.focused,true);
+
 f.change('size','140');assert.equal(f.html.dataset.fontSize,'140');assert.equal(f.writes.at(-1).size,'140');assert.equal(f.writes.at(-1).other,'keep');assert.equal('large'in f.writes.at(-1),false);
 f.change('motion','full');assert.equal(f.html.dataset.motion,'full');assert.equal(f.writes.at(-1).motion,'full');
 f.media['(prefers-reduced-motion: reduce)'].matches=false;f.media['(prefers-reduced-motion: reduce)'].change();assert.equal(f.html.dataset.motion,'full');
@@ -219,6 +224,24 @@ console.log('validated migration, all font sizes, system motion, override/reset,
   result=subprocess.run(['node','-e',script,str(HERE/'pipeline.js')],capture_output=True,text=True)
   self.assertEqual(result.returncode,0,result.stderr)
   self.assertIn('validated migration',result.stdout)
+ def test_shared_theme_rail_contract(self):
+  # Guard the exact specificity collision that made the Academic sticky header
+  # transparent. Header surfaces must not share the ID-bearing reset rule.
+  import re
+  css=(HERE/'documentation-theme.css').read_text()
+  reset=re.search(r'html\[data-layout=academic\]\s*:is\(([^{}]+)\)\s*\{\s*background:transparent;box-shadow:none;border-radius:0',css)
+  self.assertIsNotNone(reset)
+  self.assertNotIn('header',reset.group(1).split(','))
+  self.assertNotIn('.site-header',reset.group(1).split(','))
+  self.assertIn('html[data-layout=academic] :is(.site-header,header){background:var(--doc-paper)',css)
+  self.assertIn('padding-inline:var(--doc-rail-inset)',css)
+  self.assertIn('outline-offset:-2px',css)
+  self.assertIn('padding-inline:var(--doc-link-start,.3em) .3em',css)
+  self.assertIn('.side .page-sections .h3{--doc-link-start:.95em}',css)
+  self.assertIn('.side .page-sections .h4{--doc-link-start:1.6em}',css)
+  self.assertIn('min(32vw,360px,max(195px,calc(235px * var(--doc-scale))))',css)
+  self.assertIn('min(32vw,360px,max(210px,calc(280px * var(--doc-scale))))',css)
+  self.assertIn('html:is([data-layout=academic],[data-layout=modern]):has(.layout .side){scroll-padding-top',css)
  def test_latex_typesetting_and_local_font(self):
   with tempfile.TemporaryDirectory() as tmp:
    body=r"""## Dispersion and $x^2$

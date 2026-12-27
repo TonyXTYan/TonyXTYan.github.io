@@ -192,3 +192,9 @@ Inline code and fenced/Lean code blocks now have explicit shared monospaced trea
 ### V41: barebone Academic and accessibility preferences
 
 Academic is intentionally close to the actual hand-authored home page, with plain document colours, link affordances, readable CMU text and no decorative panel fills. Modern is unchanged. Font-size and motion preferences now use validated explicit settings with legacy text-size migration. Preserve them across document navigation and forward motion only to explicitly compatible animation embeds. Address PhysLib stale route preferences on index navigation; see DOCUMENTATION.md §11.
+
+### V42: whole-showcase quality gate
+
+Four independent reviews reproduced zero-padding Academic documentation and lab rails, an opaque-header cascade defect, clipped nested navigation, a pressed-star contrast issue and missing static links/assets. Shared rail geometry, header/anchor and keyboard corrections are in the compiler. The private staging assembly separately repairs the native document/asset routes and restores the matching native QMKit docs and WebXR source-built static pages. The complete static stage checks 482 HTML pages and 26,554 local references with no missing targets or unresolved static fragments; a reusable fail-closed crawl is now included. Desktop Chromium exercised document roots, font scaling, section focus, panel scroll, saved controls and navigation. Physical Safari/WebKit, phone, zoom breakpoint and headset verification remain separate from this gate. No production deployment, physics solver or proof changes.
+
+Exact compiler verification: 16/16 local tests passed at the existing immutable SR/GR documentation pins; fresh 63-page artifacts retain 577 MathML expressions and 95 code blocks. The staged manifest hashes were regenerated from that compiler output.

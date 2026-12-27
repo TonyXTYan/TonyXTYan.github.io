@@ -173,10 +173,10 @@ html:is([data-layout=academic],[data-layout=modern]) .sidebar .nav-disclosure>su
  --doc-edge:#888;--doc-well:#111;--doc-code:#1d1d1d;--doc-active:#111;--doc-link:#9dbfff;--doc-syntax:#9dbfff;--doc-visited:#d1a6ec
 }
 :root[data-layout=academic][data-theme=contrast]{--doc-visited:#e6c5ff}
-html[data-layout=academic] :is(.site-header,header,.head,.bar,.kits,.sidebar,.side,#nav,.index-panel,.docs-search,.guide-group,.nav-disclosure,.chapter-branch,.page-sections,.current-sections,.chapter-list,.module-context,.chapter-range,footer,.note,.source,.scope,.try-note,.unit,.evidence){
+html[data-layout=academic] :is(.head,.bar,.kits,.sidebar,.side,#nav,.index-panel,.docs-search,.guide-group,.nav-disclosure,.chapter-branch,.page-sections,.current-sections,.chapter-list,.module-context,.chapter-range,footer,.note,.source,.scope,.try-note,.unit,.evidence){
  background:transparent;box-shadow:none;border-radius:0
 }
-html[data-layout=academic] :is(.site-header,header){background:var(--doc-paper);border-bottom:1px solid var(--doc-line)}
+html[data-layout=academic] :is(.site-header,header){background:var(--doc-paper);border-bottom:1px solid var(--doc-line);box-shadow:none;border-radius:0}
 html[data-layout=academic] :is(.site-header .brand,.brand,.brand a,.head .brand,.bar .brand){font-family:var(--doc-reading);font-size:1.04rem;letter-spacing:normal}
 html[data-layout=academic] :is(.site-header a,.head a,.bar a,.kits a){text-decoration:underline;color:var(--doc-link)}
 html[data-layout=academic] :is(.site-header .brand a,.head .brand,.bar .brand){text-decoration:none;color:var(--doc-ink);font-weight:700}
@@ -268,4 +268,74 @@ html[data-layout=academic] :is(.header-links a,.head a:not(.brand),.bar a:not(.b
 html[data-layout=academic] .module-context{border:0;padding-inline:0}
 @media print{
  :root:is([data-layout=academic],[data-layout=modern])[data-theme]{--doc-paper:#fff;--doc-ink:#111;--doc-text:#111;--doc-muted:#444;--doc-line:#aaa;--doc-edge:#aaa;--doc-well:#fff;--doc-code:#f5f5f5;--doc-active:#fff;--doc-link:#111;--doc-syntax:#111;--doc-visited:#111}
+}
+
+/* V42 rail geometry: an intentional inset on either side of a scroll rail.
+   Keep the plain Academic hierarchy; a flat colour treatment must not flatten
+   the nesting or make keyboard focus outlines disappear into the scrollbar. */
+:root {
+ --doc-rail-inset:clamp(12px,.8rem,20px);
+ --doc-rail-academic:min(32vw,360px,max(195px,calc(235px * var(--doc-scale))));
+ --doc-rail-modern:min(32vw,360px,max(210px,calc(280px * var(--doc-scale))));
+}
+html:is([data-layout=academic],[data-layout=modern]) :is(.sidebar,.side,#nav){
+ padding-inline:var(--doc-rail-inset);min-width:0;overflow-wrap:anywhere;
+ scroll-padding-block:8px
+}
+html:is([data-layout=academic],[data-layout=modern]) :is(.sidebar,.side,#nav) :is(a,summary,input,button,select):focus-visible{
+ outline-offset:-2px
+}
+html[data-layout=academic] :is(.sidebar nav a,.side a,#tree .nav-link,#tree summary .branch-title,#navEvidence a),
+html[data-layout=academic] :is(.sidebar nav a[aria-current],.side a[aria-current],#tree a[aria-current=page],#libOverview[aria-current=page],#tree summary .branch-title[aria-current=page]){
+ padding-inline:var(--doc-link-start,.3em) .3em
+}
+html:is([data-layout=academic],[data-layout=modern]) :is(.sidebar .chapter-list,.sidebar .current-sections,.side .page-sections,#tree .branch-children){
+ margin-inline-start:.55em;padding-inline-start:.55em
+}
+html[data-font-size] :is(.sidebar .chapter-list,.sidebar .current-sections,.side .page-sections){
+ font-size:calc(12px * var(--doc-scale))
+}
+/* Academic's existing ID-containing link selector has higher specificity
+   than the h3/h4 class. Feed indentation through a variable rather than
+   relying on a lower-priority competing padding declaration. */
+html:is([data-layout=academic],[data-layout=modern]) .side .page-sections .h3{--doc-link-start:.95em}
+html:is([data-layout=academic],[data-layout=modern]) .side .page-sections .h4{--doc-link-start:1.6em}
+html[data-layout=modern] :is(.side .page-sections a,#tree .nav-link){
+ padding-inline-start:var(--doc-link-start,.46rem)
+}
+html[data-font-size] :is(.bar label,#searchForm label,.preferences label,.head .brand span,.bar .brand span){
+ font-size:calc(12px * var(--doc-scale));white-space:normal
+}
+html[data-font-size] :is(#moduleFilter,#search,#library){max-width:100%;min-width:0}
+html:is([data-layout=academic],[data-layout=modern]) body>:is(footer,.site-footer){
+ padding-inline:var(--doc-rail-inset)
+}
+/* Preserve available article width while giving larger fonts more rail space.
+   These are the actual shell transitions: compiled 800, rich 760, PhysLib 750.
+   The underlying shells can still opt into a single 800px breakpoint later. */
+@media(min-width:801px){
+ html[data-layout=academic] .docs-layout{grid-template-columns:var(--doc-rail-academic) minmax(0,1fr)}
+ html[data-layout=modern] .docs-layout{grid-template-columns:var(--doc-rail-modern) minmax(0,1fr)}
+}
+@media(min-width:761px){
+ html[data-layout=academic] .layout{grid-template-columns:var(--doc-rail-academic) minmax(0,1fr)}
+ html[data-layout=modern] .layout{grid-template-columns:var(--doc-rail-modern) minmax(0,1fr)}
+ html:is([data-layout=academic],[data-layout=modern]) .side{
+  border-inline-end:1px solid var(--doc-line);border-block-end:0;
+  top:var(--header-height,113px);max-height:calc(100svh - var(--header-height,113px) - 10px)
+ }
+}
+@media(min-width:751px){
+ html[data-layout=academic] .shell{grid-template-columns:var(--doc-rail-academic) minmax(0,1fr)}
+ html[data-layout=modern] .shell{grid-template-columns:var(--doc-rail-modern) minmax(0,1fr)}
+ html:is([data-layout=academic],[data-layout=modern]) #nav{
+  border-inline-end:1px solid var(--doc-line);border-block-end:0
+ }
+}
+/* Rich documentation has a measured sticky header and uses root scroll-padding;
+   compiled articles use their existing heading scroll-margin instead. */
+html:is([data-layout=academic],[data-layout=modern]):has(.layout .side){scroll-padding-top:calc(var(--header-height,113px) + 12px)}
+@media print{
+ html:is([data-layout=academic],[data-layout=modern]) :is(.sidebar,.side,#nav){display:none!important}
+ html:is([data-layout=academic],[data-layout=modern]) :is(.docs-layout,.layout,.shell){display:block}
 }

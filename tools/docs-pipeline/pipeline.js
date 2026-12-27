@@ -62,6 +62,7 @@
   const headerHeight=()=>html.style.setProperty('--header-height',header.getBoundingClientRect().height+'px');
   headerHeight();
   if(typeof ResizeObserver==='function')new ResizeObserver(headerHeight).observe(header);
+  else addEventListener('resize',headerHeight);
   function syncView(){
     for(const radio of view.querySelectorAll('input[type=radio]')) radio.checked=radio.value===pref[radio.name];
   }
@@ -76,7 +77,7 @@
     }
   }
   function readingPosition(){
-    const line=header.getBoundingClientRect().bottom;
+    const line=Math.max(0,header.getBoundingClientRect().bottom);
     for(const el of document.querySelectorAll('article h1,article h2,article h3,article p,article pre,article table')){
       const rect=el.getBoundingClientRect();if(rect.bottom>line+8)return {el,top:rect.top};
     }
@@ -230,8 +231,31 @@
   function scheduleHeading(){if(!headingFrame)headingFrame=requestAnimationFrame(markHeading);}
   addEventListener('scroll',scheduleHeading,{passive:true});addEventListener('resize',scheduleHeading);
   addEventListener('hashchange',markHash);
-  for(const {link} of headings)link.addEventListener('click',()=>{if(narrow.matches)index.open=false;});
+  // Keep keyboard users in the article after a local navigation. On mobile,
+  // closing the disclosure otherwise leaves focus on a now-hidden link.
+  function focusHeading(heading){
+    if(!heading.hasAttribute('tabindex')){
+      heading.setAttribute('tabindex','-1');
+      heading.addEventListener('blur',()=>heading.removeAttribute('tabindex'),{once:true});
+    }
+    heading.focus({preventScroll:true});
+  }
+  for(const {link,heading} of headings)link.addEventListener('click',e=>{
+    if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||(e.button!==undefined&&e.button!==0))return;
+    if(narrow.matches)index.open=false;
+    requestAnimationFrame(()=>{if(heading.isConnected)focusHeading(heading)});
+  });
   markHash();
+  // The browser can resolve an initial fragment before the sticky header's
+  // measured size (or the selected font) is available. Correct only a target
+  // actually hidden immediately behind the header, never a scrolled-away one.
+  addEventListener('load',()=>{
+    if(narrow.matches||!location.hash)return;
+    let target;try{target=document.getElementById(decodeURIComponent(location.hash.slice(1)))}catch{return}
+    if(!target)return;
+    const r=target.getBoundingClientRect(),line=Math.max(0,header.getBoundingClientRect().bottom);
+    if(r.top>=-4&&r.top<line+4&&r.bottom>=0)target.scrollIntoView({block:'start',behavior:'instant'});
+  },{once:true});
   // Keep the current page visible inside the independently scrollable rail.
   const current = document.querySelector('.sidebar [aria-current="page"]');
   if(current && !narrow.matches) {
