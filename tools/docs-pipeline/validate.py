@@ -92,7 +92,9 @@ def validate(kit,root,out,config=None):
   check(len(doc.xpath('//button[@aria-expanded="false" and @aria-haspopup="dialog"]'))==1,'missing expanded-state trigger')
   check(set(doc.xpath('//*[@role="dialog"]//input[@name="layout"]/@value'))=={'modern','academic','classic'},'missing layout choices')
   check(set(doc.xpath('//*[@role="dialog"]//input[@name="theme"]/@value'))=={'system','light','dark','contrast'},'missing appearance choices')
-  check(len(doc.xpath('//*[@role="dialog"]//input[@name="large"]'))==1,'missing large text override')
+  check(set(doc.xpath('//*[@role="dialog"]//input[@name="size" and @type="radio"]/@value'))=={'90','100','120','140','160'},'missing font-size choices')
+  check(set(doc.xpath('//*[@role="dialog"]//input[@name="motion" and @type="radio"]/@value'))=={'system','reduce','full'},'missing motion choices')
+  check(not doc.xpath('//*[@role="dialog"]//input[@name="large"]'),'obsolete larger-text control')
   check(doc.xpath('//header//a[normalize-space(text())=$label]',label=kit+' showcase') and doc.xpath('//footer//a[normalize-space(text())=$label]',label=kit+' showcase'),'missing kit-specific showcase link')
   check(doc.xpath('//footer//a[@href=$u]',u='https://github.com/'+profile['repository']),'missing repository footer link')
   for el in doc.xpath('//*[@href]|//*[@src]'):

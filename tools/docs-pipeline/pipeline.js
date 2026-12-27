@@ -6,30 +6,56 @@
   const html = document.documentElement;
   const key = 'physics-doc-reading-v1';
   const system = matchMedia('(prefers-color-scheme: dark)');
-  const defaults = {layout:'modern', theme:'system', large:false};
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const defaults = {layout:'modern', theme:'system', size:'100', motion:'system'};
   const layouts = ['modern','academic','classic'], themes = ['system','light','dark','contrast'];
-  let pref = {...defaults};
-  try { pref={...pref,...JSON.parse(localStorage.getItem(key)||'{}')}; } catch {}
+  const sizes = ['90','100','120','140','160'], motions = ['system','reduce','full'];
+  // Keep the established storage key. Valid new size wins over legacy large;
+  // a valid URL preference always wins over saved storage.
+  const legacySize = value => (value===true||value==='true'||value==='1')?'120':
+    (value===false||value==='false'||value==='0')?'100':null;
+  let stored = {};
+  try {
+    const value=JSON.parse(localStorage.getItem(key)||'{}');
+    if(value&&typeof value==='object'&&!Array.isArray(value))stored=value;
+  } catch {}
+  let pref = {...defaults,...stored,
+    size:sizes.includes(stored.size)?stored.size:legacySize(stored.large)||defaults.size};
+  delete pref.large;
   const query = new URLSearchParams(location.search);
   if (layouts.includes(query.get('layout'))) pref.layout=query.get('layout');
   if (themes.includes(query.get('theme'))) pref.theme=query.get('theme');
-  if (['0','1'].includes(query.get('large'))) pref.large=query.get('large')==='1';
+  if (sizes.includes(query.get('size'))) pref.size=query.get('size');
+  else if(legacySize(query.get('large')))pref.size=legacySize(query.get('large'));
+  if(motions.includes(query.get('motion')))pref.motion=query.get('motion');
   if (!layouts.includes(pref.layout)) pref.layout=defaults.layout;
   if (!themes.includes(pref.theme)) pref.theme=defaults.theme;
-  pref.large=pref.large===true;
+  if (!sizes.includes(pref.size)) pref.size=defaults.size;
+  if (!motions.includes(pref.motion)) pref.motion=defaults.motion;
   function apply() {
     html.dataset.layout=pref.layout;
     html.dataset.theme=pref.theme==='system'?(system.matches?'dark':'light'):pref.theme;
-    html.dataset.large=String(pref.large);
+    html.dataset.fontSize=pref.size;
+    html.dataset.motion=pref.motion==='system'?(reduced.matches?'reduce':'full'):pref.motion;
+    // Trusted future documentation animation/embedding adapters can read
+    // initial data attributes and subscribe to effective preference changes.
+    // No existing native Kit or TeXCast route gets guessed query parameters.
+    document.dispatchEvent(new CustomEvent('physics-doc-reading-change',{detail:{
+      layout:pref.layout,theme:pref.theme,size:pref.size,motion:pref.motion,
+      resolvedTheme:html.dataset.theme,resolvedMotion:html.dataset.motion
+    }}));
   }
   function withPrefs(url) {
     url.searchParams.set('layout',pref.layout);
     url.searchParams.set('theme',pref.theme);
-    url.searchParams.set('large',pref.large?'1':'0');
+    url.searchParams.set('size',pref.size);
+    url.searchParams.set('motion',pref.motion);
+    url.searchParams.delete('large');
     return url;
   }
   apply();
   system.addEventListener?.('change',apply);
+  reduced.addEventListener?.('change',apply);
   document.addEventListener('DOMContentLoaded',()=>{
   const view=document.querySelector('.view-dialog'), open=document.querySelector('.view-open');
   const header=document.querySelector('.site-header');
@@ -38,11 +64,10 @@
   if(typeof ResizeObserver==='function')new ResizeObserver(headerHeight).observe(header);
   function syncView(){
     for(const radio of view.querySelectorAll('input[type=radio]')) radio.checked=radio.value===pref[radio.name];
-    view.querySelector('[name=large]').checked=pref.large;
   }
   function applyLinks(){
     for(const a of document.querySelectorAll('a[href]')){
-      if(a.classList.contains('section-link'))continue;
+      if(a.classList.contains('section-link')||a.hasAttribute('data-native-route'))continue;
       const url=new URL(a.href,location.href);
       if(url.origin===root.origin&&url.pathname.startsWith(root.pathname)
          &&(url.pathname.endsWith('.html')||url.pathname===root.pathname)){
@@ -58,7 +83,7 @@
     return null;
   }
   function save(next){
-    const pos=('layout' in next||'large' in next)?readingPosition():null;
+    const pos=('layout' in next||'size' in next)?readingPosition():null;
     pref={...pref,...next};apply();syncView();applyLinks();
     try{localStorage.setItem(key,JSON.stringify(pref));}catch{}
     try{history.replaceState(null,'',withPrefs(new URL(location.href)));}catch{}
@@ -66,6 +91,7 @@
     if(pos)requestAnimationFrame(()=>{if(pos.el.isConnected){const dy=pos.el.getBoundingClientRect().top-pos.top;if(Math.abs(dy)>1)window.scrollBy(0,dy);}});
   }
   syncView();applyLinks();open.hidden=false;
+  if(query.has('large')) { try{history.replaceState(null,'',withPrefs(new URL(location.href)));}catch{} }
   let active=false,frame=0,native=typeof view.showPopover==='function'&&typeof view.hidePopover==='function';
   if(native)view.setAttribute('popover','manual');
   function fit(){
@@ -103,7 +129,8 @@
     const i=e.target;
     if(i.name==='layout'&&layouts.includes(i.value))save({layout:i.value});
     else if(i.name==='theme'&&themes.includes(i.value))save({theme:i.value});
-    else if(i.name==='large')save({large:i.checked});
+    else if(i.name==='size'&&sizes.includes(i.value))save({size:i.value});
+    else if(i.name==='motion'&&motions.includes(i.value))save({motion:i.value});
   });
   view.querySelector('.view-reset').addEventListener('click',()=>save({...defaults}));
 

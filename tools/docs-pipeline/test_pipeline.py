@@ -147,13 +147,78 @@ class Gates(unittest.TestCase):
    self.assertTrue(doc.xpath('//footer//a[text()="GRKit showcase"]'))
    self.assertEqual(set(doc.xpath('//*[@role="dialog"]//input[@name="layout"]/@value')),{'modern','academic','classic'})
    self.assertEqual(set(doc.xpath('//*[@role="dialog"]//input[@name="theme"]/@value')),{'system','light','dark','contrast'})
-   self.assertTrue(doc.xpath('//*[@role="dialog"]//input[@name="large"]'))
+   self.assertEqual(set(doc.xpath('//*[@role="dialog"]//input[@name="size"]/@value')),{'90','100','120','140','160'})
+   self.assertEqual(set(doc.xpath('//*[@role="dialog"]//input[@name="motion"]/@value')),{'system','reduce','full'})
+   self.assertFalse(doc.xpath('//*[@role="dialog"]//input[@name="large"]'))
    rows=json.loads((out/'docs/search-index.json').read_text())
    self.assertEqual(rows[0]['route'],'index.html')
    self.assertIn('Unique corpus phrase',rows[0]['text'])
    self.assertTrue(any(x['anchor']=='searchable-heading' for x in rows[0]['sections']))
    (out/'docs/pipeline.js').write_text('alert(1)')
    with self.assertRaisesRegex(AssertionError,'artifact differs'):validate('GRKit',src,out,c)
+ def test_reading_preference_migration_and_motion(self):
+  # Execute the actual compiler-owned browser script in Node with a deliberately
+  # minimal DOM/event harness (no runtime libraries, external pages or writes).
+  # Browser visual/popover geometry remains a separate manual test.
+  script=r"""
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const code=fs.readFileSync(process.argv[1],'utf8');
+function make(saved,query,osReduced=false){
+  const events=[],handlers={},media={},writes=[],rewrites=[];
+  function element(extra={}){
+    const obj={events:{},style:{setProperty(){}},hidden:false,classList:{contains(){return false}},getBoundingClientRect(){return {top:0,bottom:50,right:500}},addEventListener(k,f){this.events[k]=f},querySelector(){return null},querySelectorAll(){return []},setAttribute(){},removeAttribute(){},hasAttribute(){return false},...extra};
+    return obj;
+  }
+  const radios=[];
+  for(const [name,vals] of Object.entries({layout:['modern','academic','classic'],theme:['system','light','dark','contrast'],size:['90','100','120','140','160'],motion:['system','reduce','full']}))
+    for(const value of vals)radios.push(element({name,value,checked:false}));
+  const done=element(),reset=element(),vf=element(),input=element({value:''}),status=element(),results=element(),index=element(),sidebar=element();
+  const view=element({querySelectorAll(){return radios},querySelector(name){return {'.view-done':done,'.view-reset':reset,form:vf}[name]||null}});
+  const form=element({querySelector(name){return {input,'.search-status':status,'.search-results':results}[name]||null}});
+  const open=element(),header=element();
+  const same=element({href:'https://example.invalid/SRKit/docs/labs.html?large=1&mode=test#twins'});
+  const section=element({href:'https://example.invalid/SRKit/docs/index.html#intro',classList:{contains(c){return c==='section-link'}}});
+  const native=element({href:'https://example.invalid/SRKit/docs/rust/index.html?native=1',hasAttribute(name){return name==='data-native-route'}});
+  const lab=element({href:'https://example.invalid/SRKit/lab/twins/index.html'});
+  const cross=element({href:'https://example.invalid/GRKit/docs/index.html'});
+  const html=element({dataset:{},clientWidth:1200,scrollHeight:1500});
+  const document={currentScript:{src:'https://example.invalid/SRKit/docs/pipeline.js'},documentElement:html,
+    addEventListener(k,f){handlers[k]=f},dispatchEvent(e){events.push(e)},
+    querySelector(name){return ({'.view-dialog':view,'.view-open':open,'.site-header':header,'.docs-search':form,'.index-panel':index,'.sidebar nav':sidebar})[name]||null},
+    querySelectorAll(name){return name==='a[href]'?[same,section,native,lab,cross]:[]}};
+  const context={URL,URLSearchParams,document,location:new URL('https://example.invalid/SRKit/docs/index.html'+query),innerHeight:900,scrollY:0,
+    localStorage:{getItem(k){assert.equal(k,'physics-doc-reading-v1');return JSON.stringify(saved)},setItem(k,v){assert.equal(k,'physics-doc-reading-v1');writes.push(JSON.parse(v))}},
+    history:{replaceState(_a,_b,url){context.location=new URL(url);rewrites.push(context.location)}},
+    matchMedia(q){return media[q]={matches:q.includes('reduced-motion')&&osReduced,addEventListener(k,f){this.change=f}}},
+    CustomEvent:class {constructor(type,o){this.type=type;this.detail=o.detail}},addEventListener(){},requestAnimationFrame(){return 1},cancelAnimationFrame(){},setTimeout,clearTimeout};
+  vm.runInNewContext(code,context);handlers.DOMContentLoaded();
+  const change=(name,value)=>view.events.change({target:{name,value}});
+  return {html,media,events,writes,rewrites,same,section,native,lab,cross,radios,reset,change};
+}
+let f=make({layout:'academic',theme:'dark',large:true,other:'keep'},'?large=1&unrelated=ok#intro',true);
+assert.deepEqual({...f.html.dataset},{layout:'academic',theme:'dark',fontSize:'120',motion:'reduce'});
+let u=new URL(f.same.href);assert.equal(u.searchParams.get('size'),'120');assert.equal(u.searchParams.get('motion'),'system');assert.equal(u.searchParams.has('large'),false);assert.equal(u.searchParams.get('mode'),'test');assert.equal(u.hash,'#twins');
+assert.equal(f.rewrites.at(-1).searchParams.get('unrelated'),'ok');assert.equal(f.rewrites.at(-1).hash,'#intro');
+assert.equal(f.section.href,'https://example.invalid/SRKit/docs/index.html#intro');
+assert.equal(f.native.href,'https://example.invalid/SRKit/docs/rust/index.html?native=1');
+assert.equal(f.lab.href,'https://example.invalid/SRKit/lab/twins/index.html');
+assert.equal(f.cross.href,'https://example.invalid/GRKit/docs/index.html');
+assert.equal(f.radios.find(r=>r.name==='size'&&r.checked).value,'120');
+f.change('size','140');assert.equal(f.html.dataset.fontSize,'140');assert.equal(f.writes.at(-1).size,'140');assert.equal(f.writes.at(-1).other,'keep');assert.equal('large'in f.writes.at(-1),false);
+f.change('motion','full');assert.equal(f.html.dataset.motion,'full');assert.equal(f.writes.at(-1).motion,'full');
+f.media['(prefers-reduced-motion: reduce)'].matches=false;f.media['(prefers-reduced-motion: reduce)'].change();assert.equal(f.html.dataset.motion,'full');
+f.change('motion','system');assert.equal(f.html.dataset.motion,'full');
+f.media['(prefers-reduced-motion: reduce)'].matches=true;f.media['(prefers-reduced-motion: reduce)'].change();assert.equal(f.html.dataset.motion,'reduce');assert.equal(f.events.at(-1).detail.resolvedMotion,'reduce');
+f.reset.events.click();assert.deepEqual({...f.html.dataset},{layout:'modern',theme:'light',fontSize:'100',motion:'reduce'});assert.equal(f.writes.at(-1).motion,'system');
+f=make({size:'90',large:true,motion:'reduce'},'?size=160&large=0&motion=full',true);assert.equal(f.html.dataset.fontSize,'160');assert.equal(f.html.dataset.motion,'full');
+f=make({size:'140',motion:'reduce'},'?large=0');assert.equal(f.html.dataset.fontSize,'100');assert.equal(f.html.dataset.motion,'reduce');
+f=make({size:'bad',large:false,motion:'bogus',layout:'bad',theme:'bad'},'?size=99&motion=bad');assert.deepEqual({...f.html.dataset},{layout:'modern',theme:'light',fontSize:'100',motion:'full'});
+for(const size of ['90','100','120','140','160']){f.change('size',size);assert.equal(f.html.dataset.fontSize,size)}
+console.log('validated migration, all font sizes, system motion, override/reset, same-kit links and native exclusions');
+"""
+  result=subprocess.run(['node','-e',script,str(HERE/'pipeline.js')],capture_output=True,text=True)
+  self.assertEqual(result.returncode,0,result.stderr)
+  self.assertIn('validated migration',result.stdout)
  def test_latex_typesetting_and_local_font(self):
   with tempfile.TemporaryDirectory() as tmp:
    body=r"""## Dispersion and $x^2$

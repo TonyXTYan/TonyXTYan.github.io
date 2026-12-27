@@ -188,3 +188,7 @@ The SRKit lab aggregate now links to 25 authored sections (22 actual labs plus c
 
 Academic is now a restrained scholarly reading design rather than browser defaults. Modern uses the actual showcase light/dark palette and Optima/CMU Sans type roles. One shared documentation theme stylesheet covers compiled guides, the rich kit preview, and PhysLib; Classic, the canonical sources, chapter layout, math font, and code/declaration identities remain unchanged. The compiler includes the same licensed CMU Latin reading-font subsets and verifies asset hashes.
 Inline code and fenced/Lean code blocks now have explicit shared monospaced treatments and isolated scroll/frames. The independent design pass tightened borderline control-border contrast and removed double code frames and duplicate Academic rail rules.
+
+### V41: barebone Academic and accessibility preferences
+
+Academic is intentionally close to the actual hand-authored home page, with plain document colours, link affordances, readable CMU text and no decorative panel fills. Modern is unchanged. Font-size and motion preferences now use validated explicit settings with legacy text-size migration. Preserve them across document navigation and forward motion only to explicitly compatible animation embeds. Address PhysLib stale route preferences on index navigation; see DOCUMENTATION.md §11.

@@ -160,3 +160,112 @@ html:is([data-layout=academic],[data-layout=modern],[data-layout=classic]) :is(.
 html:is([data-layout=academic],[data-layout=modern],[data-layout=classic]) :is(.codebox pre,.code-block pre){border:0;border-radius:0}
 html:is([data-layout=academic],[data-layout=modern]) .sidebar .nav-disclosure>summary.nav-group{border-bottom:0}
 @media(max-width:800px){html:is([data-layout=academic],[data-layout=modern],[data-layout=classic]) pre{padding:10px 12px}}
+
+/* V41 Academic: deliberately close to Tony's literal HTML home page.
+   The only retained styling is readable typesetting, the responsive index,
+   focus/contrast, and the necessary code/math/overflow treatment. */
+:root[data-layout=academic][data-theme=light]{
+ --doc-paper:#fff;--doc-ink:#000;--doc-text:#000;--doc-muted:#555;--doc-line:#b8b8b8;
+ --doc-edge:#888;--doc-well:#fff;--doc-code:#f5f5f5;--doc-active:#fff;--doc-link:#0000ee;--doc-syntax:#0000ee;--doc-visited:#551a8b
+}
+:root[data-layout=academic][data-theme=dark]{
+ --doc-paper:#111;--doc-ink:#eee;--doc-text:#eee;--doc-muted:#bbb;--doc-line:#666;
+ --doc-edge:#888;--doc-well:#111;--doc-code:#1d1d1d;--doc-active:#111;--doc-link:#9dbfff;--doc-syntax:#9dbfff;--doc-visited:#d1a6ec
+}
+:root[data-layout=academic][data-theme=contrast]{--doc-visited:#e6c5ff}
+html[data-layout=academic] :is(.site-header,header,.head,.bar,.kits,.sidebar,.side,#nav,.index-panel,.docs-search,.guide-group,.nav-disclosure,.chapter-branch,.page-sections,.current-sections,.chapter-list,.module-context,.chapter-range,footer,.note,.source,.scope,.try-note,.unit,.evidence){
+ background:transparent;box-shadow:none;border-radius:0
+}
+html[data-layout=academic] :is(.site-header,header){background:var(--doc-paper);border-bottom:1px solid var(--doc-line)}
+html[data-layout=academic] :is(.site-header .brand,.brand,.brand a,.head .brand,.bar .brand){font-family:var(--doc-reading);font-size:1.04rem;letter-spacing:normal}
+html[data-layout=academic] :is(.site-header a,.head a,.bar a,.kits a){text-decoration:underline;color:var(--doc-link)}
+html[data-layout=academic] :is(.site-header .brand a,.head .brand,.bar .brand){text-decoration:none;color:var(--doc-ink);font-weight:700}
+html[data-layout=academic] :is(.sidebar,.side,#nav){border:0;border-inline-end:1px solid var(--doc-line);padding:10px 14px 20px 0}
+html[data-layout=academic] :is(.guide-group,.nav-disclosure,#tree>.topic-branch,#tree .index-branch,.chapter-range){border:0;padding:3px 0;margin:0}
+html[data-layout=academic] :is(.nav-disclosure>summary.nav-group,.guide-group>summary,.chapter-branch>summary,#tree summary){background:none;border:0;padding:3px 0;margin:0;font-weight:600;color:var(--doc-ink);letter-spacing:normal}
+html[data-layout=academic] :is(.sidebar nav a,.side a,#tree .nav-link,#tree summary .branch-title,#navEvidence a,main a,footer a){color:var(--doc-link);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.12em;background:none;border-radius:0;padding-inline:0}
+html[data-layout=academic] :is(.sidebar nav a,.side a,#tree .nav-link,#tree summary .branch-title,#navEvidence a,main a,footer a):visited{color:var(--doc-visited,var(--doc-link))}
+html[data-layout=academic] :is(.sidebar nav a[aria-current],.side a[aria-current],#tree a[aria-current=page],#libOverview[aria-current=page],#tree summary .branch-title[aria-current=page]){
+ color:var(--doc-ink);font-weight:700;background:none;border:0;text-decoration:none;padding-inline:0
+}
+html[data-layout=academic] :is(.sidebar nav a,.side a,#tree .nav-link):hover{background:none;text-decoration:underline}
+html[data-layout=academic] :is(.sidebar .current-sections,.sidebar .chapter-list,.side .page-sections,#tree .branch-children){border:0;margin:2px 0 4px 10px;padding:0 0 0 7px}
+html[data-layout=academic] :is(.sidebar .current-sections a,.side .page-sections a){font-size:.85em;padding-block:2px}
+html[data-layout=academic] :is(main h1,.directory h1){font-size:2em;font-weight:700;line-height:1.17;margin:.65em 0 .6em}
+html[data-layout=academic] main h2{font-size:1.5em;font-weight:700;margin:1.4em 0 .5em;border:0;padding:0}
+html[data-layout=academic] main h3{font-size:1.17em;font-weight:700;margin:1.1em 0 .4em}
+html[data-layout=academic] :is(.source,.scope,.note,.try-note,.unit,.evidence){border:0;padding-inline:0}
+html[data-layout=academic] .source span{background:none;border:0;padding:0}
+html[data-layout=academic] :is(.table-scroll,.table th,article th){background:none;border-block-start:0}
+html[data-layout=academic] :is(button,input[type=search],select,.view-open,.docs-search input,.docs-search button,.header-links button){
+ appearance:auto;box-shadow:none;border-radius:2px;background:var(--doc-paper);color:var(--doc-ink);border:1px solid var(--doc-edge);
+ min-height:26px;padding:2px 6px
+}
+html[data-layout=academic] :is(.view-popover,dialog){background:var(--doc-paper);border:1px solid var(--doc-edge);border-radius:0;box-shadow:none}
+html[data-layout=academic] :is(.view-popover fieldset,dialog fieldset){border:0;padding:.25em 0 .6em}
+html[data-layout=academic] :not(pre)>code{border:0;background:var(--doc-code);padding:.04em .18em;border-radius:0}
+html[data-layout=academic] :is(pre,.code-block,.codebox){border:1px solid var(--doc-line);border-radius:0;background:var(--doc-code)}
+html[data-layout=academic] :is(.codebox pre,.code-block pre){border:0;background:transparent}
+html[data-layout=academic] :is(footer,.site-footer){border:0;border-block-start:1px solid var(--doc-line);padding-inline:0}
+@media(min-width:801px){
+ html[data-layout=academic] :is(.docs-layout,.layout){max-width:1200px;grid-template-columns:minmax(190px,235px) minmax(0,1fr);gap:28px}
+ html[data-layout=academic] :is(.docs-layout,.layout)>main{margin:0;padding:12px 0 48px;min-width:0;width:100%;max-width:none}
+ html[data-layout=academic] :is(.docs-layout,.layout) article{max-width:80ch;margin:0}
+ html[data-layout=academic] .shell{max-width:1400px;grid-template-columns:minmax(200px,245px) minmax(0,1fr)}
+}
+@media(max-width:800px){
+ html[data-layout=academic] :is(.sidebar,.side,#nav){border:0;border-bottom:1px solid var(--doc-line);padding:8px}
+}
+@media(pointer:coarse){
+ html[data-layout=academic] :is(button,input,select,.guide-group>summary,.nav-disclosure>summary,#tree summary){min-height:44px}
+}
+
+/* V41 document accessibility. The root size controls reading typography,
+   navigation and code without scaling diagrams or changing their units. */
+:root{--doc-scale:1}
+:root[data-font-size="90"]{--doc-scale:.9}
+:root[data-font-size="100"]{--doc-scale:1}
+:root[data-font-size="120"]{--doc-scale:1.2}
+:root[data-font-size="140"]{--doc-scale:1.4}
+:root[data-font-size="160"]{--doc-scale:1.6}
+html[data-font-size]{font-size:calc(16px * var(--doc-scale));--size:calc(16px * var(--doc-scale))}
+html[data-font-size] body{font-size:calc(16px * var(--doc-scale))}
+html[data-font-size][data-layout=academic] :is(main article,main#content){font-size:calc(16px * var(--doc-scale))}
+html[data-font-size][data-layout=modern] :is(main article,main#content){font-size:calc(16px * var(--doc-scale))}
+html[data-font-size][data-layout=classic] :is(main article,main#content){font-size:calc(16px * var(--doc-scale))}
+html[data-font-size] :is(.sidebar,.side,#nav){font-size:calc(13px * var(--doc-scale))}
+html[data-font-size] :is(.sidebar nav a,.side nav a,#nav .nav-link,.rail summary,#tree summary){font-size:inherit}
+html[data-font-size] :is(button,input[type=search],input[type=text],select,textarea){font-size:calc(14px * var(--doc-scale))}
+html[data-font-size] :is(.site-header,.head,.bar,.preferences,#searchForm){flex-wrap:wrap}
+html[data-font-size] :is(.site-header .header-links,.head>div,.preferences){min-width:0;flex-wrap:wrap;max-width:100%}
+html[data-font-size] :is(.source,.scope,.note,.breadcrumb,.meta,.source-actions,.footer-links){font-size:.82rem}
+html[data-font-size] :is(.view-dialog,.view-popover,dialog){max-width:calc(100vw - 16px)}
+html[data-font-size] :is(.view-dialog,.view-popover,dialog) :is(label,legend){font-size:.88rem}
+html[data-font-size] :is(.view-dialog,.view-popover,dialog) :is(fieldset){flex-wrap:wrap;max-width:100%;min-width:0}
+html[data-font-size] pre{font-size:.88rem}
+html[data-font-size] table{font-size:.92em}
+@media(min-width:801px){
+ html[data-font-size] .side{top:var(--header-height,113px);max-height:calc(100svh - var(--header-height,113px) - 10px)}
+}
+@media(max-width:800px){
+ html[data-font-size] :is(.site-header,.head,.bar){justify-content:space-between}
+ html[data-font-size] .sidebar{max-width:100%}
+}
+html[data-motion=reduce] *,html[data-motion=reduce] *::before,html[data-motion=reduce] *::after{
+ animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important
+}
+@media(prefers-reduced-motion:reduce){
+ html:not([data-motion]) *,html:not([data-motion]) *::before,html:not([data-motion]) *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+}
+
+/* Scale formal-reference secondary text and exact names as well as prose. */
+html[data-font-size] #navName{font-size:calc(17px * var(--doc-scale))}
+html[data-font-size] :is(#libOverview,.result-link,.module-context summary){font-size:calc(14px * var(--doc-scale))}
+html[data-font-size] :is(.qualified,.mono,#tree .declaration-link){font-size:calc(13px * var(--doc-scale));font-family:var(--doc-mono)}
+html[data-font-size] :is(.rail #navEvidence,.result-meta,.module-list small){font-size:calc(12px * var(--doc-scale))}
+html[data-font-size] .rail .mini{font-size:calc(11px * var(--doc-scale))}
+html[data-layout=academic] :is(.header-links a,.head a:not(.brand),.bar a:not(.brand),.kits a):visited{color:var(--doc-visited,var(--doc-link))}
+html[data-layout=academic] .module-context{border:0;padding-inline:0}
+@media print{
+ :root:is([data-layout=academic],[data-layout=modern])[data-theme]{--doc-paper:#fff;--doc-ink:#111;--doc-text:#111;--doc-muted:#444;--doc-line:#aaa;--doc-edge:#aaa;--doc-well:#fff;--doc-code:#f5f5f5;--doc-active:#fff;--doc-link:#111;--doc-syntax:#111;--doc-visited:#111}
+}
