@@ -164,7 +164,7 @@ function towerImpactText(fallen,graph,bossId){
 
 const towerView={
  canvas:null,ctx:null,hud:null,ready:false,boss:-1,mode:'sandbox',
- remaining:[],fallen:[],history:[],blocks:[],cursor:0,hover:-1,focus:-1,
+ remaining:[],challenge:[],fallen:[],history:[],blocks:[],cursor:0,hover:-1,focus:-1,
  yaw:.62,pitch:.42,zoom:1,drag:null,anim:null,raf:0,impact:'',impactUntil:0,
  pulledSafe:0,guess:null,revealed:false,chain:new Set(),popup:null
 };
@@ -199,6 +199,7 @@ function towerRebuild(){
  if(boss<0)return;
  const ids=towerSample(graph,boss);
  towerView.remaining=ids.slice();
+ towerView.challenge=ids.slice();
  towerView.fallen=[];
  towerLayout();
 }
@@ -364,7 +365,7 @@ function towerStatus(){
   return 'Keep the boss: '+towerView.pulledSafe+' safe pull'+(towerView.pulledSafe===1?'':'s')+'. Dashed nearby blocks do not support the boss. A pull that the boss depends on ends the run.'
  }
  if(towerView.revealed){
-  const best=towerMaxDamage(nodes,towerView.remaining,towerView.boss);
+  const best=towerMaxDamage(nodes,towerView.challenge.length?towerView.challenge:towerView.remaining,towerView.boss);
   if(best.id==null)return 'This tower has no supporting lemma to rank.';
   return 'Most load-bearing: '+short(nodes[best.id])+' drops '+best.drops+' blocks.'
  }
@@ -547,7 +548,7 @@ function towerDrawBlock(c,b){
   c.fillText(label,0,1,p.w-10)
  }
  if(towerView.mode==='max'&&towerView.revealed){
-  const best=towerMaxDamage(nodes,towerView.remaining,towerView.boss);
+  const best=towerMaxDamage(nodes,towerView.challenge.length?towerView.challenge:towerView.remaining,towerView.boss);
   if(best.id!=null&&b.id===best.id){
    c.strokeStyle='#c2410c';c.lineWidth=3;c.strokeRect(-p.w/2-2,-p.h/2-2,p.w+4,p.h+4)
   }

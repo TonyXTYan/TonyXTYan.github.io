@@ -168,7 +168,7 @@ test('Keep the boss fixture has one safe guest and one supporting lemma', () => 
   assert.equal(towerRunOpen('jenga', lost, 0), false);
 });
 
-test('Reveal ranks the stack still standing, not a lemma that was already pulled', () => {
+test('Reveal keeps the pre-pull optimum after the player chooses that lemma', () => {
   const graph = [
     { i: 0, name: 'A', kind: 'theorem', module: 'M', out: [], inc: [], depth: 2 },
     { i: 1, name: 'B', kind: 'theorem', module: 'M', out: [], inc: [], depth: 1 },
@@ -184,10 +184,10 @@ test('Reveal ranks the stack still standing, not a lemma that was already pulled
   assert.equal(opening.drops, 3);
   const standing = start.filter(id => !towerCollapse(graph, start, 3).includes(id));
   assert.equal(standing.join(','), '2,4');
-  const current = towerMaxDamage(graph, standing, 0);
-  assert.equal(current.id, 2);
-  assert.equal(current.drops, 1);
-  assert.equal(standing.includes(opening.id), false);
+  const afterPull = towerMaxDamage(graph, start, 0);
+  assert.equal(afterPull.id, opening.id);
+  assert.equal(afterPull.drops, opening.drops);
+  assert.equal(towerMaxDamage(graph, standing, 0).id, 2);
   assert.match(read('tower.js'), /towerView\.mode=b\.dataset\.towerMode;towerReset\(\)/);
-  assert.match(read('tower.js'), /towerMaxDamage\(nodes,towerView\.remaining,towerView\.boss\)/);
+  assert.match(read('tower.js'), /towerView\.challenge\.length\?towerView\.challenge:towerView\.remaining/);
 });
