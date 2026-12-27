@@ -602,7 +602,7 @@ button.flow-end:enabled:hover { background:none; color:#0000ee; text-decoration:
 #board.tower-mode #graph,#board.tower-mode #overlay,#board.tower-mode #labels,#board.tower-mode #tip,#board.tower-mode #axis { display:none !important }
 #towercanvas { cursor:default; touch-action:none; z-index:1 }
 #towerhud { position:absolute; inset:0; z-index:2; pointer-events:none; color:#000 }
-#towerhud button,#towerhud a { pointer-events:auto }
+#towerhud button,#towerhud a,.towerpop { pointer-events:auto }
 #towerpick { margin:8px 0 0; padding:8px 0 10px; background:#fff; border-bottom:1px solid var(--hair) }
 #towerpick .towerbar { display:flex; flex-wrap:wrap; gap:8px 14px; justify-content:space-between; align-items:center }
 .towerbar { display:flex; flex-wrap:wrap; gap:8px 14px; justify-content:space-between; align-items:center }

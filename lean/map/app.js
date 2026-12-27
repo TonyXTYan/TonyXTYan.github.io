@@ -396,7 +396,7 @@ function dialog(type){
  <p>Blue lines lead to the results a declaration uses. Orange lines lead to its users. Larger dots have more connections. The overview draws a selection of the links. Focus shows every direct connection and resets the library filters.</p>
  <p>Foundations and External repositories open the same diagram. The directory below it links to map entries, licences and pinned revisions. Pick a band or a grid cell, then a result to see one shortest path. The distance counts links between displayed declarations. The grid’s depth counts the longest chain in its smaller index.</p>
  <p>When the map rearranges, a ring and name follow the selected result. In Filters, set Map motion to Slow to follow the moves more closely or Off for instant changes. The map respects your device’s reduced motion setting.</p>
- <p>The Tower view stacks one theorem on the results it uses. Pull a block to drop exactly the proofs that depend on it. Use Sandbox to explore, Keep the boss to pull only safe blocks, or One-pull max to find the most load-bearing lemma. Arrow keys move between blocks, Enter inspects, and P pulls.</p>
+ <p>The Tower view stacks one theorem on the results it uses. Click a block to pull it and drop exactly the proofs that depend on it. Hover a block to preview it, then use Read statement or I to open the details. Use Sandbox to explore, Keep the boss to pull only safe blocks, or One-pull max to find the most load-bearing lemma. Arrow keys move between blocks, and Enter or P pulls.</p>
  <p>The list and search box work with the keyboard. Use <kbd>/</kbd> for search, <kbd>+</kbd> and <kbd>−</kbd> to zoom, <kbd>F</kbd> to fit the graph and <kbd>Esc</kbd> to close a selection.</p>`;
  d.innerHTML=`<div class="dialoghead"><button data-do="closedialog">Close</button><h2>${type==='code'?p.title:type==='data'?'Coverage and licences':'How to use the map'}</h2></div>${text}`;if(!d.open)d.showModal();d.scrollTop=0
 }
@@ -542,7 +542,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='/'){e.preventDefault();(el('find').hidden?el('listquery'):el('q'))?.focus();return}
  if(e.key==='?')dialog('about');
   if(!el('board').hidden){
-  if(state.layout==='tower'&&['p','P','u','U','r','R',' ','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter'].includes(e.key)&&e.target!==el('towercanvas')&&!e.target.closest?.('button,a,input,select,textarea,summary')){
+  if(state.layout==='tower'&&['p','P','u','U','r','R','i','I',' ','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter'].includes(e.key)&&e.target!==el('towercanvas')&&!e.target.closest?.('button,a,input,select,textarea,summary')){
    towerKey(e);return
   }
   const a={'+':'in','=':'in','-':'out',f:'fit'}[e.key.toLowerCase()];

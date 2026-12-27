@@ -1,6 +1,6 @@
 'use strict';
 // Proof-dependency towers. Logic is DOM-free so Node tests can load this file
-// in a vm. The view draws a studio-lit stack and plays DAG-truthful collapses.
+// in a vm. The view draws a light 2D stack and plays DAG-truthful collapses.
 const TOWER_FLAGSHIPS=[
  ['PhyslibQuantumMechanics.CHSH.bell_chsh','CHSH / Bell inequality'],
  ['PhyslibQuantumOptics.hom_visibility','Hong–Ou–Mandel visibility'],
@@ -213,8 +213,8 @@ function towerPlace(blocks,graph,id,boss,x,y,w,h,depth,layer){
   state:'stack',pull:0,alpha:1
  })
 }
-function towerLayout(){
- const graph=nodes,ids=towerView.remaining,boss=towerView.boss;
+function towerPlacements(ids){
+ const graph=nodes,boss=towerView.boss;
  const support=ids.filter(id=>id===boss||towerDepends(graph,boss,id));
  const guests=ids.filter(id=>!support.includes(id));
  const depths=towerSampledDepth(graph,support);
@@ -244,14 +244,19 @@ function towerLayout(){
    y+=(chunk.some(id=>id===boss)?.56:.44)+.05
   })
  }
-  guests.slice().sort((a,b)=>short(graph[a]).localeCompare(short(graph[b]))).forEach((id,k)=>{
+ guests.slice().sort((a,b)=>short(graph[a]).localeCompare(short(graph[b]))).forEach((id,k)=>{
   towerPlace(blocks,graph,id,boss,3.15,k*.5,2.05,.42,.86,-1)
  });
- towerView.blocks=blocks;
- towerView.top=Math.max(y,guests.length*.5);
+ return {blocks,top:Math.max(y,guests.length*.5)}
+}
+function towerLayout(){
+ const placed=towerPlacements(towerView.remaining);
+ towerView.blocks=placed.blocks;
+ towerView.top=placed.top;
 }
 function towerBlock(id){return towerView.blocks.find(b=>b.id===id)}
 function towerLive(){return towerView.blocks.filter(b=>b.state!=='gone')}
+function towerStanding(){return towerView.blocks.filter(b=>b.state==='stack'||b.state==='settle'||b.state==='pull')}
 function towerChain(id){
  const set=new Set([id]);
  const walk=(start,rel)=>{
@@ -274,7 +279,7 @@ function towerEnsure(){
  canvas.addEventListener('pointerdown',towerPointerDown);
  canvas.addEventListener('pointermove',towerPointerMove);
  canvas.addEventListener('pointerup',towerPointerUp);
- canvas.addEventListener('pointerleave',()=>{if(!towerView.drag){towerView.hover=-1;towerPaint()}});
+ canvas.addEventListener('pointerleave',()=>{if(!towerView.drag)towerPaint()});
  canvas.addEventListener('wheel',e=>{
   if(!isTower())return;
   e.preventDefault();
@@ -329,10 +334,11 @@ function towerPaintChrome(){
  }).join('');
  const modes=[['sandbox','Sandbox'],['jenga','Keep the boss'],['max','One-pull max']].map(([k,label])=>
   `<button type="button" class="towermode" data-tower-mode="${k}" aria-pressed="${towerView.mode===k}">${label}</button>`).join('');
- const focus=nodes[towerView.focus]||nodes[towerView.hover];
+ const focus=nodes[towerView.hover]||nodes[towerView.focus];
  pick.innerHTML=`<div class="towerbar">
   <div class="towermodes" role="group" aria-label="Tower mode">${modes}</div>
   <div class="toweracts">
+   <button type="button" data-tower-act="inspect" ${towerView.focus<0&&towerView.hover<0?'disabled':''}>Read statement</button>
    <button type="button" data-tower-act="pull" ${towerView.focus<0&&towerView.hover<0||!towerRunOpen(towerView.mode,towerView.remaining,towerView.boss)?'disabled':''}>Pull block</button>
    <button type="button" data-tower-act="undo" ${towerView.history.length?'':'disabled'}>Undo</button>
    <button type="button" data-tower-act="reset" ${boss?'':'disabled'}>Reset</button>
@@ -343,9 +349,10 @@ function towerPaintChrome(){
  <div class="towermeta"><aside class="towerlegend" aria-label="Library colours">${repos.slice(0,6).map((r,i)=>`<span><i style="background:${(typeof colors!=='undefined'?colors[i]:TOWER_LIB_COLORS[i])}"></i>${esc(r.name)}</span>`).join('')}<span><i class="boss"></i>Boss theorem</span><span><i class="guest"></i>Nearby, does not support the boss</span></aside>
  <div class="towerstatus" role="status">${towerStatus()}</div></div>`;
  hud.innerHTML=`
- ${focus?`<div class="towerpop"><div class="overline">${esc(repos[focus.lib].name)} · ${kindLabel(focus.kind)}</div><b>${esc(short(focus))}</b>${focus.summary?`<p>${esc(focus.summary)}</p>`:''}<small>${fmt(focus.out.length)} used · ${fmt(focus.inc.length)} users</small></div>`:''}
+ ${focus?`<div class="towerpop"><div class="overline">${esc(repos[focus.lib].name)} · ${kindLabel(focus.kind)}</div><b>${esc(short(focus))}</b>${focus.summary?`<p>${esc(focus.summary)}</p>`:''}<small>${fmt(focus.out.length)} used · ${fmt(focus.inc.length)} users</small><p><button type="button" class="textlink" data-tower-inspect="${focus.i}">Read statement</button></p></div>`:''}
  <div class="towerimpact" ${towerView.impact?'':'hidden'}><b>${esc(towerView.impact)}</b></div>
- <p class="towerhelp">Click to inspect · drag a block sideways or press P to pull · arrows move · U undo · R reset</p>`;
+ <p class="towerhelp">Click a block to pull it · hover to preview · Read statement opens the details · arrows move · U undo · R reset</p>`;
+ hud.querySelector('[data-tower-inspect]')?.addEventListener('click',e=>inspect(+e.currentTarget.dataset.towerInspect));
  pick.querySelectorAll('[data-tower-root]').forEach(b=>b.onclick=()=>towerSetRoot(b.dataset.towerRoot,true));
  pick.querySelectorAll('[data-tower-mode]').forEach(b=>b.onclick=()=>{
   if(towerView.mode===b.dataset.towerMode)return;
@@ -373,7 +380,8 @@ function towerStatus(){
  return 'One-pull max: choose the single lemma that drops the most results, then pull it.'
 }
 function towerAct(act){
- if(act==='pull')towerPull(towerView.focus>=0?towerView.focus:towerView.hover);
+ if(act==='inspect'){const id=towerView.hover>=0?towerView.hover:towerView.focus;if(id>=0)inspect(id)}
+ else if(act==='pull')towerPull(towerView.focus>=0?towerView.focus:towerView.hover);
  else if(act==='undo')towerUndo();
  else if(act==='reset')towerReset();
  else if(act==='reveal'){towerView.revealed=true;towerPaintChrome();towerPaint()}
@@ -412,14 +420,43 @@ function towerPull(id){
  }
  const scale=towerMotionScale();
  block.state='pull';
- towerView.anim={kind:'pull',id,fallen,t:0,dur:320*scale,phase:'out'};
+ towerView.anim={kind:'pull',id,fallen,t:0,dur:280*scale,phase:'out'};
  towerLoop()
+}
+function towerBeginSettle(fallen){
+ const gone=new Set(fallen);
+ const remaining=towerView.remaining.filter(id=>!gone.has(id));
+ const placed=towerPlacements(remaining);
+ const targets=new Map(placed.blocks.map(b=>[b.id,b]));
+ towerView.remaining=remaining;
+ towerView.fallen=towerView.fallen.concat(fallen);
+ towerView.top=placed.top;
+ if(towerView.focus>=0&&gone.has(towerView.focus))towerView.focus=-1;
+ if(towerView.hover>=0&&gone.has(towerView.hover))towerView.hover=-1;
+ if(state.sel>=0&&gone.has(state.sel))closeInspector(false);
+ for(const b of towerView.blocks){
+  if(gone.has(b.id)){
+   b.state='debris';
+   b.vx=-1.6+(Math.random()-.5)*.8;
+   b.vy=-.4-Math.random()*.6;
+   b.spin=(Math.random()-.5)*6;
+   continue
+  }
+  const target=targets.get(b.id);
+  if(!target)continue;
+  b.tx=target.x;b.ty=target.y;b.tw=target.w;b.th=target.h;
+  b.state='settle';
+  b.vy=b.y>target.y+.02?Math.min(b.vy,-.35):0;
+ }
+ towerView.anim={kind:'settle',fallen,t:0,dur:1400*towerMotionScale(),phase:'settle'};
+ towerPaintChrome()
 }
 function towerFinishPull(fallen){
  const gone=new Set(fallen);
- towerView.fallen=towerView.fallen.concat(fallen);
+ towerView.fallen=towerView.fallen.concat(fallen.filter(id=>!towerView.fallen.includes(id)));
  towerView.remaining=towerView.remaining.filter(id=>!gone.has(id));
- if(towerView.focus>=0&&gone.has(towerView.focus))towerView.focus=towerView.remaining[0]??-1;
+ if(towerView.focus>=0&&gone.has(towerView.focus))towerView.focus=-1;
+ if(towerView.hover>=0&&gone.has(towerView.hover))towerView.hover=-1;
  if(state.sel>=0&&gone.has(state.sel))closeInspector(false);
  towerLayout();
  towerView.anim=null;
@@ -449,34 +486,48 @@ function towerStep(dt,now){
   const block=towerBlock(anim.id);
   const u=Math.min(1,anim.t/anim.dur);
   if(block){block.pull=u;block.x=block.ox-u*block.w*1.15}
-  if(u>=1){
-   anim.phase='fall';anim.t=0;anim.dur=980*towerMotionScale();
-   const fallen=new Set(anim.fallen);
-   for(const b of towerView.blocks){
-    if(!fallen.has(b.id))continue;
-    b.state='fall';
-    b.vx=(b.id===anim.id?-2.4:.2*Math.sin(b.id))+(Math.random()-.5)*.5;
-    b.vy=.15+Math.random()*.25;
-    b.spin=(Math.random()-.5)*5
-   }
-  }
+  if(u>=1)towerBeginSettle(anim.fallen);
   return true
  }
- if(anim.phase==='fall'){
+ if(anim.phase==='settle'){
   let moving=false;
   for(const b of towerView.blocks){
-   if(b.state!=='fall')continue;
-   b.vy-=16*dt;
-   b.x+=b.vx*dt;b.y+=b.vy*dt;
-   b.rot+=b.spin*dt;
-   if(b.y<b.h/2){
-    b.y=b.h/2;b.vy*=-.22;b.vx*=.7;b.spin*=.55;
-    if(Math.abs(b.vy)<.3)b.vy=0
+   if(b.state==='debris'){
+    b.vy-=18*dt;
+    b.x+=b.vx*dt;b.y+=b.vy*dt;
+    b.rot+=b.spin*dt;
+    b.alpha=Math.max(0,b.alpha-dt*.55);
+    if(b.y<b.h/2){b.y=b.h/2;b.vy*=-.18;b.vx*=.65;b.spin*=.5}
+    if(b.alpha>.05)moving=true;
+    else b.state='gone';
+    continue
    }
-   if(b.y>b.h/2+.02||Math.abs(b.vy)>.05||Math.abs(b.vx)>.05)moving=true
+   if(b.state!=='settle')continue;
+   b.x+=(b.tx-b.x)*Math.min(1,dt*7);
+   b.rot*=Math.max(0,1-dt*8);
+   b.w+=(b.tw-b.w)*Math.min(1,dt*8);
+   b.h+=(b.th-b.h)*Math.min(1,dt*8);
+   if(b.y>b.ty+.01){
+    b.vy-=18*dt;
+    b.y+=b.vy*dt;
+    if(b.y<=b.ty){
+     b.y=b.ty;
+     if(b.vy<-1.1){b.vy*=-.16;moving=true}
+     else b.vy=0
+    }else moving=true
+   }else if(b.y<b.ty-.01){
+    b.y+=(b.ty-b.y)*Math.min(1,dt*8);
+    b.vy=0;moving=true
+   }else{b.y=b.ty;b.vy=0}
+   if(Math.abs(b.x-b.tx)>.02||Math.abs(b.rot)>.02||Math.abs(b.w-b.tw)>.02||Math.abs(b.h-b.th)>.02)moving=true;
+   else{b.x=b.tx;b.rot=0;b.w=b.tw;b.h=b.th}
   }
-  if(anim.t>anim.dur&&!moving||anim.t>anim.dur*1.8){
-   towerFinishPull(anim.fallen);return false
+  if(!moving||anim.t>anim.dur*1.6){
+   towerView.blocks=towerView.blocks.filter(b=>b.state!=='gone'&&b.state!=='debris');
+   towerLayout();
+   towerView.anim=null;
+   towerPaintChrome();
+   return false
   }
   return true
  }
@@ -531,6 +582,7 @@ function towerDrawBlock(c,b){
  const chain=towerView.chain.has(b.id);
  const fill=b.boss?'#fff8e8':guest?'#f4f7fb':towerLibColor(b.n.lib);
  c.save();
+ c.globalAlpha=b.alpha??1;
  c.translate(p.x,p.y);c.rotate(p.rot);
  c.fillStyle=fill;
  c.strokeStyle=selected?'#000':hover||chain?'#172d67':'#455469';
@@ -557,7 +609,7 @@ function towerDrawBlock(c,b){
 }
 function towerPick(px,py){
  let hit=-1,best=-Infinity;
- for(const b of towerLive()){
+ for(const b of towerStanding()){
   const p=towerScreen(b);
   const dx=px-p.x,dy=py-p.y;
   const c=Math.cos(-p.rot),s=Math.sin(-p.rot);
@@ -589,9 +641,9 @@ function towerPointerMove(e){
   return
  }
  const id=towerPick(p.x,p.y);
- if(id!==towerView.hover){
-  towerView.hover=id;towerView.chain=id>=0?towerChain(id):new Set();
-  towerView.canvas.style.cursor=id>=0?'pointer':'default';
+ towerView.canvas.style.cursor=id>=0?'pointer':'default';
+ if(id>=0&&id!==towerView.hover){
+  towerView.hover=id;towerView.chain=towerChain(id);
   towerPaintChrome();towerPaint()
  }
 }
@@ -607,14 +659,14 @@ function towerPointerUp(e){
  if(!d.moved){
   const id=d.id>=0?d.id:towerPick(p.x,p.y);
   if(id>=0){
-   towerView.focus=id;towerView.cursor=Math.max(0,towerLive().findIndex(b=>b.id===id));
-   towerView.chain=towerChain(id);inspect(id);towerPaintChrome();towerPaint()
+   towerView.focus=id;towerView.cursor=Math.max(0,towerStanding().findIndex(b=>b.id===id));
+   towerView.chain=towerChain(id);towerPull(id)
   }else if(state.sel>=0)closeInspector()
  }else towerPaint()
 }
 function towerKey(e){
  if(!isTower())return;
- const live=towerLive();
+ const live=towerStanding();
  if(!live.length)return;
  if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key==='ArrowLeft'||e.key==='ArrowUp'){
   e.preventDefault();
@@ -624,9 +676,13 @@ function towerKey(e){
   towerView.focus=b.id;towerView.hover=b.id;towerView.chain=towerChain(b.id);
   towerPaintChrome();towerPaint();return
  }
- if(e.key==='Enter'&&towerView.focus>=0){e.preventDefault();inspect(towerView.focus);return}
- if(e.key==='p'||e.key==='P'||e.key===' '){
+ if(e.key==='Enter'||e.key==='p'||e.key==='P'||e.key===' '){
   e.preventDefault();towerPull(towerView.focus>=0?towerView.focus:live[towerView.cursor]?.id);return
+ }
+ if(e.key==='i'||e.key==='I'){
+  const id=towerView.focus>=0?towerView.focus:live[towerView.cursor]?.id;
+  if(id>=0){e.preventDefault();inspect(id)}
+  return
  }
  if(e.key==='u'||e.key==='U'){e.preventDefault();towerUndo();return}
  if(e.key==='r'||e.key==='R'){e.preventDefault();towerReset()}
@@ -635,7 +691,6 @@ function towerLaunch(name,push=true){
  if(!idx.has(name))return;
  if(!isTower())showLayout('tower',-1,false);
  towerSetRoot(name,false);
- inspect(idx.get(name),false);
  if(push)updateURL(true)
 }
 

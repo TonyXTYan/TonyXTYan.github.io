@@ -35,6 +35,10 @@ test('the map page loads the tower module beside the existing views', () => {
   assert.match(html, /id="towercanvas"/);
   assert.match(read('proofs.js'), /\['tower','Tower'\]/);
   assert.match(read('app.js'), /state\.layout==='tower'/);
+  assert.match(read('tower.js'), /Click a block to pull it/);
+  assert.match(read('tower.js'), /towerPull\(id\)/);
+  assert.match(read('tower.js'), /Read statement/);
+  assert.match(read('app.js'), /Click a block to pull it/);
 });
 
 test('flagship theorems are in the snapshot and raise a readable tower', () => {
