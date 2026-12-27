@@ -163,3 +163,7 @@ Documentation task clarified separately: [DOCUMENTATION.md](DOCUMENTATION.md) de
 ### Documentation shell follow-up (V35)
 
 The compact standalone compiler output now carries the same documentation navigation expectation as the richer review: persistent grouped left index, full-text/page/section search, current-page highlighting, local contents, responsive collapsible navigation, repository/issue/source/Agent index footer, and native API links. The compiler owns its local script and deterministic search index, and validates both against a pinned rebuild. Native production pages are unchanged; exact snapshot and browser verification recorded separately.
+
+### Documentation appearance contract (V36)
+
+The compiled shell uses the same View preferences as the rich documentation preview: Academic, Modern, retained Classic, System/Light/Dark/High contrast and Larger text; controls remain system sans, numeric and code roles remain monospaced. Preferences are applied before first paint and retained in kit-local document navigation. Header/footer use the kit-specific showcase label. No production rollout.

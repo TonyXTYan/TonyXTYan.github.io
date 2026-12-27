@@ -106,3 +106,48 @@ article [id] { scroll-margin-top: 72px; }
  .docs-search { position: sticky; top: 1.75rem; z-index: 1; background: var(--bg); padding-bottom: .4rem; }
  .search-results { max-height: 52vh; overflow: auto; }
 }
+
+/* Shared appearance role contract: preserve Classic while offering compact
+   Academic and contemporary Modern; all retain the documentation index. */
+:root{--size:16px;--corner:4px;--ui:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--reading:Optima,"CMU Sans Serif",var(--ui)}
+:root[data-theme=light]{color-scheme:light;--bg:#fff;--panel:#f5f5f4;--line:#d9dadd;--text:#222;--muted:#575b60;--accent:#22518b}
+:root[data-theme=dark]{color-scheme:dark;--bg:#151717;--panel:#202424;--line:#454849;--text:#edeceb;--muted:#bdc0c1;--accent:#a8c9fa}
+:root[data-theme=contrast]{color-scheme:dark;--bg:#000;--panel:#111;--line:#aaa;--text:#fff;--muted:#eee;--accent:#b9dfff}
+:root[data-layout=classic][data-theme=light]{--bg:#f7f6f2;--panel:#fff;--line:#dedcd3;--text:#1a1a19;--muted:#5f5e58;--accent:#1f6fd1;--reading:var(--ui)}
+:root[data-layout=classic][data-theme=dark]{--bg:#0d0f14;--panel:#151922;--line:#262c3a;--text:#e6e4dc;--muted:#b4b4ac;--accent:#6fb0ff;--reading:var(--ui)}
+:root[data-layout=academic]{--corner:0;--reading:"CMU Serif","Latin Modern Roman",Georgia,serif}
+:root[data-layout=academic][data-theme=light]{--accent:#0000bb}
+:root[data-layout=academic][data-theme=dark]{--accent:#b9dfff}
+:root[data-large=true]{--size:19px}
+body {font-size:var(--size);font-family:var(--reading)}
+.site-header,.sidebar,.page-toc,.docs-search,.view-dialog,.footer-links,footer{font-family:var(--ui)}
+[data-large=true] .sidebar,[data-large=true] .page-toc,[data-large=true] .header-links,[data-large=true] .docs-search label,[data-large=true] .view-dialog,[data-large=true] footer {font-size:1.05rem}
+[data-large=true] .nav-group,[data-large=true] .search-status,[data-large=true] .page-toc li {font-size:.95rem}
+[data-large=true] h1{font-size:2.15rem}
+[data-layout=modern] article h1{font-size:2.2rem;letter-spacing:0;margin-top:22px}
+[data-layout=academic] article h1{font-size:1.85rem}
+[data-layout=academic] article h2{border-top:0;padding-top:0;margin-top:28px}
+[data-layout=academic] .sidebar nav a,[data-layout=academic] .page-toc a{color:var(--accent);text-decoration:underline}
+[data-layout=academic] .sidebar nav a[aria-current]{background:none;color:var(--text)}
+[data-layout=academic] pre,[data-layout=academic] .docs-search input,[data-layout=academic] .docs-search button{border-radius:0}
+button,.view-dialog input{font-family:var(--ui)}
+.header-links{align-items:center}
+.view-open,.view-dialog button{border:1px solid var(--line);border-radius:var(--corner);padding:.35rem .7rem;color:var(--text);background:var(--panel);font:inherit;cursor:pointer}
+.view-open:hover,.view-dialog button:hover{border-color:var(--accent)}
+.view-dialog{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:var(--corner);padding:1.1rem;width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+.view-dialog::backdrop{background:#0007}
+.view-dialog h2{border:0;margin:0 0 .6rem;padding:0}
+.view-dialog fieldset{border:0;border-top:1px solid var(--line);padding:.5rem 0 .8rem;margin:.4rem 0;display:flex;flex-wrap:wrap;gap:.65rem 1rem}
+.view-dialog legend{font-weight:650;padding:0 .25rem 0 0}
+.view-dialog label{display:inline-flex;align-items:center;gap:.3rem;cursor:pointer}
+.view-dialog input{accent-color:var(--accent)}
+.view-actions{display:flex;justify-content:space-between;gap:1rem;margin-top:.5rem}
+@media(min-width:1151px){[data-layout=academic] .docs-layout{max-width:1280px;grid-template-columns:minmax(190px,230px) minmax(0,760px) minmax(150px,180px);gap:24px}}
+@media(max-width:800px){.view-dialog button,.view-open{min-height:38px}}
+@media(pointer:coarse){.view-dialog label,.view-dialog button,.view-open{min-height:44px}}
+@media print{.view-dialog,.view-open{display:none!important}}
+:root[data-layout=classic]{--reading:var(--ui)}
+@media(min-width:801px){
+ .sidebar,.page-toc{top:var(--header-height,52px);max-height:calc(100vh - var(--header-height,52px))}
+ article [id]{scroll-margin-top:calc(var(--header-height,52px) + 20px)}
+}

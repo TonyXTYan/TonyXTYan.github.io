@@ -3,6 +3,67 @@
   'use strict';
   const script = document.currentScript;
   const root = new URL('.', script.src);
+  const html = document.documentElement;
+  const key = 'physics-doc-reading-v1';
+  const system = matchMedia('(prefers-color-scheme: dark)');
+  const defaults = {layout:'modern', theme:'system', large:false};
+  const layouts = ['modern','academic','classic'], themes = ['system','light','dark','contrast'];
+  let pref = {...defaults};
+  try { pref={...pref,...JSON.parse(localStorage.getItem(key)||'{}')}; } catch {}
+  const query = new URLSearchParams(location.search);
+  if (layouts.includes(query.get('layout'))) pref.layout=query.get('layout');
+  if (themes.includes(query.get('theme'))) pref.theme=query.get('theme');
+  if (['0','1'].includes(query.get('large'))) pref.large=query.get('large')==='1';
+  if (!layouts.includes(pref.layout)) pref.layout=defaults.layout;
+  if (!themes.includes(pref.theme)) pref.theme=defaults.theme;
+  pref.large=pref.large===true;
+  function apply() {
+    html.dataset.layout=pref.layout;
+    html.dataset.theme=pref.theme==='system'?(system.matches?'dark':'light'):pref.theme;
+    html.dataset.large=String(pref.large);
+  }
+  function withPrefs(url) {
+    url.searchParams.set('layout',pref.layout);
+    url.searchParams.set('theme',pref.theme);
+    url.searchParams.set('large',pref.large?'1':'0');
+    return url;
+  }
+  apply();
+  system.addEventListener?.('change',apply);
+  document.addEventListener('DOMContentLoaded',()=>{
+  const view=document.querySelector('.view-dialog'), open=document.querySelector('.view-open');
+  const header=document.querySelector('.site-header');
+  const headerHeight=()=>html.style.setProperty('--header-height',header.getBoundingClientRect().height+'px');
+  headerHeight();
+  if(typeof ResizeObserver==='function')new ResizeObserver(headerHeight).observe(header);
+  function syncView(){
+    for(const radio of view.querySelectorAll('input[type=radio]')) radio.checked=radio.value===pref[radio.name];
+    view.querySelector('[name=large]').checked=pref.large;
+  }
+  function applyLinks(){
+    for(const a of document.querySelectorAll('a[href]')){
+      const url=new URL(a.href,location.href);
+      if(url.origin===root.origin&&url.pathname.startsWith(root.pathname)
+         &&(url.pathname.endsWith('.html')||url.pathname===root.pathname)){
+        a.href=withPrefs(url).href;
+      }
+    }
+  }
+  function save(next){
+    pref={...pref,...next};apply();syncView();applyLinks();
+    try{localStorage.setItem(key,JSON.stringify(pref));}catch{}
+    try{history.replaceState(null,'',withPrefs(new URL(location.href)));}catch{}
+  }
+  syncView();applyLinks();open.hidden=false;
+  open.addEventListener('click',()=>{syncView();view.showModal();});
+  view.addEventListener('change',e=>{
+    const i=e.target;
+    if(i.name==='layout'&&layouts.includes(i.value))save({layout:i.value});
+    else if(i.name==='theme'&&themes.includes(i.value))save({theme:i.value});
+    else if(i.name==='large')save({large:i.checked});
+  });
+  view.querySelector('.view-reset').addEventListener('click',()=>save({...defaults}));
+  view.addEventListener('close',()=>open.focus());
   const form = document.querySelector('.docs-search');
   const input = form.querySelector('input');
   const status = form.querySelector('.search-status');
@@ -29,7 +90,7 @@
     if (url.origin !== root.origin || !url.pathname.startsWith(root.pathname)) return;
     if (row.anchor) url.hash = row.anchor;
     const li = document.createElement('li'), a = document.createElement('a');
-    a.href = url.href; a.textContent = row.title; li.append(a);
+    a.href = withPrefs(url).href; a.textContent = row.title; li.append(a);
     if (row.page) { const small = document.createElement('small'); small.textContent = row.page; li.append(small); }
     return li;
   }
@@ -71,8 +132,8 @@
     if (a && new URL(a.href).pathname===location.pathname) { input.value=''; clear(); }
   });
   results.addEventListener('keydown',e=>{ if(e.key==='Escape') { e.preventDefault(); input.value=''; clear(); input.focus(); } });
-  const query = new URLSearchParams(location.search).get('q');
-  if(query){index.open=true;input.value=query;search();}
+  const initialQuery = new URLSearchParams(location.search).get('q');
+  if(initialQuery){index.open=true;input.value=initialQuery;search();}
   // Keep the current page visible without scrolling the article.
   const current = document.querySelector('.sidebar [aria-current="page"]');
   if(current && !narrow.matches) {
@@ -80,4 +141,5 @@
     const a = current.getBoundingClientRect(), b = side.getBoundingClientRect();
     if(a.bottom>b.bottom) side.scrollTop += a.bottom-b.bottom+12;
   }
+  });
 })();
