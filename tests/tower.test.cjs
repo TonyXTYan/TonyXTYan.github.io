@@ -47,6 +47,7 @@ test('flagship theorems are in the snapshot and raise a readable tower', () => {
     assert.ok(cone.has(boss.i), name);
     assert.ok(sample.includes(boss.i), name);
     assert.ok(sample.length <= 42, name + ' sample ' + sample.length);
+    if (cone.size > 42) assert.ok(sample.length <= 30, name + ' sampled ' + sample.length);
     assert.ok(sample.length >= Math.min(cone.size, 12) || cone.size < 12, name);
     for (const id of sample) assert.ok(cone.has(id), name + ' kept a result outside the cone');
   }
@@ -105,7 +106,7 @@ test('sampled towers keep every remaining collapse inside the Lean cone', () => 
   const cone = towerCone(nodes, boss.i);
   assert.ok(cone.size > 42);
   const remaining = towerSample(nodes, boss.i);
-  assert.ok(remaining.length >= 15 && remaining.length <= 42);
+  assert.ok(remaining.length >= 15 && remaining.length <= 30);
   const pulled = remaining.find(id => id !== boss.i);
   const fallen = towerCollapse(nodes, remaining, pulled);
   for (const id of fallen) assert.ok(cone.has(id));

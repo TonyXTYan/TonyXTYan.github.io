@@ -67,6 +67,7 @@ function towerScore(graph,n,cone,bossId){
  return s
 }
 function towerSample(graph,bossId,limit=TOWER_MAX){
+ if(limit===TOWER_MAX&&towerCone(graph,bossId).size>TOWER_MAX)limit=30;
  const cone=towerCone(graph,bossId);
  const ids=[...cone];
  if(ids.length<=limit)return ids.sort((a,b)=>a-b);
@@ -178,28 +179,27 @@ function towerLayout(){
  let y=0;
  for(let d=0;d<=maxD;d++){
   const row=(layers.get(d)||[]).slice().sort((a,b)=>short(graph[a]).localeCompare(short(graph[b])));
-  const chunks=[];
-  for(let i=0;i<row.length;i+=3)chunks.push(row.slice(i,i+3));
-  chunks.forEach((chunk,ci)=>{
-   const odd=(d+ci)%2===1;
+  const chunks=[],per=ids.length>30?2:3;
+  for(let i=0;i<row.length;i+=per)chunks.push(row.slice(i,i+per));
+  chunks.forEach(chunk=>{
    const span=chunk.length;
    chunk.forEach((id,k)=>{
     const n=graph[id],bossBlock=id===boss;
-    const w=bossBlock?2.55:span===1?2.15:span===2?1.22:.92;
-    const h=bossBlock?.5:.38;
-    const depth=bossBlock?1.05:.78;
-    const x=odd?(k-(span-1)/2)*depth:(k-(span-1)/2)*w;
-    const z=odd?(k-(span-1)/2)*w:(k-(span-1)/2)*depth;
+    const w=bossBlock?3.15:span===1?2.55:span===2?1.48:1.12;
+    const h=bossBlock?.56:.44;
+    const depth=bossBlock?1.18:.92;
+    const x=(k-(span-1)/2)*(w+.06);
+    const z=0;
     blocks.push({
      id,n,boss:bossBlock,layer:d,
      x,y:y+h/2,z,w,h,d:depth,
      ox:x,oy:y+h/2,oz:z,
-     rx:0,ry:odd?Math.PI/2:0,rz:0,
+     rx:0,ry:0,rz:0,
      vx:0,vy:0,vz:0,wx:0,wy:0,wz:0,
      state:'stack',pull:0,alpha:1
     })
    });
-   y+= (chunk.some(id=>id===boss)?.5:.38)+.035
+   y+=(chunk.some(id=>id===boss)?.56:.44)+.05
   })
  }
  towerView.blocks=blocks;
@@ -241,11 +241,12 @@ function towerEnsure(){
 }
 function towerShow(){
  towerEnsure();
- const board=el('board');
+ const board=el('board'),stage=el('stage');
  board.classList.add('tower-mode');
+ stage.style.height='';stage.classList.remove('depth-grid');
  el('graph').hidden=true;el('overlay').hidden=true;el('labels').hidden=true;el('tip').hidden=true;
  el('axis').hidden=true;el('jump').hidden=true;
- el('towercanvas').hidden=false;el('towerhud').hidden=false;
+ el('towercanvas').hidden=false;el('towerhud').hidden=false;el('towerpick').hidden=false;
  el('expand').hidden=false;
  el('less').disabled=false;el('more').disabled=false;
  el('zoom').title='Reset tower view (F)';
@@ -261,6 +262,7 @@ function towerHide(){
  el('board')?.classList.remove('tower-mode');
  if(el('towercanvas'))el('towercanvas').hidden=true;
  if(el('towerhud'))el('towerhud').hidden=true;
+ if(el('towerpick'))el('towerpick').hidden=true;
  if(el('graph'))el('graph').hidden=false;
  if(el('overlay'))el('overlay').hidden=false;
  if(el('labels'))el('labels').hidden=false;
@@ -275,15 +277,15 @@ function towerPaintChrome(){
   :`<span class="stats">Pick a boss theorem to raise a tower</span>`;
  el('key').innerHTML='<span class="towerkey">Whatever a proof uses sits underneath it. Pull a block to drop exactly the results that depend on it.</span>';
  el('loading').hidden=true;
- const hud=el('towerhud');
- const flags=TOWER_FLAGSHIPS.filter(([name])=>idx.has(name)).map(([name,title])=>{
+ const hud=el('towerhud'),pick=el('towerpick');
+  const flags=TOWER_FLAGSHIPS.filter(([name])=>idx.has(name)).map(([name,title])=>{
   const n=nodes[idx.get(name)];
-  return `<button type="button" class="towerflag${state.towerRoot===name?' on':''}" data-tower-root="${esc(name)}">${dot(n.lib)}<span><b>${esc(title)}</b><small>${esc(short(n))}</small></span></button>`
+  return `<button type="button" class="towerflag${state.towerRoot===name?' on':''}" data-tower-root="${esc(name)}" title="${esc(name)}">${dot(n.lib)}<span><b>${esc(title)}</b><small>${esc(short(n))}</small></span></button>`
  }).join('');
  const modes=[['sandbox','Sandbox'],['jenga','Keep the boss'],['max','One-pull max']].map(([k,label])=>
   `<button type="button" class="towermode" data-tower-mode="${k}" aria-pressed="${towerView.mode===k}">${label}</button>`).join('');
  const focus=nodes[towerView.focus]||nodes[towerView.hover];
- hud.innerHTML=`<div class="towerbar">
+ pick.innerHTML=`<div class="towerbar">
   <div class="towermodes" role="group" aria-label="Tower mode">${modes}</div>
   <div class="toweracts">
    <button type="button" data-tower-act="pull" ${towerView.focus<0&&towerView.hover<0?'disabled':''}>Pull block</button>
@@ -292,15 +294,15 @@ function towerPaintChrome(){
    ${towerView.mode==='max'?`<button type="button" data-tower-act="reveal">Reveal</button>`:''}
   </div>
  </div>
- <div class="towerflags">${flags}</div>
- <aside class="towerlegend" aria-label="Library colours">${repos.slice(0,6).map((r,i)=>`<span><i style="background:${TOWER_LIB_COLORS[i]}"></i>${esc(r.name)}</span>`).join('')}<span><i class="boss"></i>Boss theorem</span></aside>
+ <div class="towerflags">${flags}</div>`;
+ hud.innerHTML=`<aside class="towerlegend" aria-label="Library colours">${repos.slice(0,6).map((r,i)=>`<span><i style="background:${TOWER_LIB_COLORS[i]}"></i>${esc(r.name)}</span>`).join('')}<span><i class="boss"></i>Boss theorem</span></aside>
  <div class="towerstatus" role="status">${towerStatus()}</div>
  ${focus?`<div class="towerpop"><div class="overline">${esc(repos[focus.lib].name)} · ${kindLabel(focus.kind)}</div><b>${esc(short(focus))}</b>${focus.summary?`<p>${esc(focus.summary)}</p>`:''}<small>${fmt(focus.out.length)} used · ${fmt(focus.inc.length)} users</small></div>`:''}
  <div class="towerimpact" ${towerView.impact?'':'hidden'}><b>${esc(towerView.impact)}</b></div>
  <p class="towerhelp">Drag to orbit · click to inspect · drag a block out or press P to pull · arrows move · U undo · R reset</p>`;
- hud.querySelectorAll('[data-tower-root]').forEach(b=>b.onclick=()=>towerSetRoot(b.dataset.towerRoot,true));
- hud.querySelectorAll('[data-tower-mode]').forEach(b=>b.onclick=()=>{towerView.mode=b.dataset.towerMode;towerView.guess=null;towerView.revealed=false;towerView.pulledSafe=0;towerPaintChrome();towerPaint()});
- hud.querySelectorAll('[data-tower-act]').forEach(b=>b.onclick=()=>towerAct(b.dataset.towerAct));
+ pick.querySelectorAll('[data-tower-root]').forEach(b=>b.onclick=()=>towerSetRoot(b.dataset.towerRoot,true));
+ pick.querySelectorAll('[data-tower-mode]').forEach(b=>b.onclick=()=>{towerView.mode=b.dataset.towerMode;towerView.guess=null;towerView.revealed=false;towerView.pulledSafe=0;towerPaintChrome();towerPaint()});
+ pick.querySelectorAll('[data-tower-act]').forEach(b=>b.onclick=()=>towerAct(b.dataset.towerAct));
  el('zoom').textContent=Math.round(towerView.zoom*100)+'%'
 }
 function towerStatus(){
@@ -333,6 +335,7 @@ function towerUndo(){
  if(!prev)return;
  towerStop();
  towerView.remaining=prev.remaining;towerView.fallen=prev.fallen;towerView.pulledSafe=prev.pulledSafe;towerView.guess=prev.guess;
+ towerView.focus=towerView.remaining.includes(towerView.boss)?towerView.boss:towerView.remaining[0]??-1;
  towerLayout();towerPaintChrome();towerPaint()
 }
 function towerPull(id){
@@ -344,7 +347,8 @@ function towerPull(id){
  if(towerView.mode==='jenga'&&!bossHit&&id!==towerView.boss)towerView.pulledSafe++;
  if(towerView.mode==='max')towerView.guess=fallen.length;
  towerView.impact=towerImpactText(fallen,nodes,towerView.boss);
- towerView.impactUntil=performance.now()+2200;
+ towerView.impactUntil=performance.now()+2800;
+ towerPaintChrome();
  const block=towerBlock(id);
  if(towerMotionOff()||!block){
   towerFinishPull(fallen);return
@@ -358,7 +362,8 @@ function towerFinishPull(fallen){
  const gone=new Set(fallen);
  towerView.fallen=towerView.fallen.concat(fallen);
  towerView.remaining=towerView.remaining.filter(id=>!gone.has(id));
- if(towerView.focus>=0&&gone.has(towerView.focus))towerView.focus=-1;
+ if(towerView.focus>=0&&gone.has(towerView.focus))towerView.focus=towerView.remaining[0]??-1;
+ if(state.sel>=0&&gone.has(state.sel))closeInspector(false);
  towerLayout();
  towerView.anim=null;
  towerPaintChrome();towerPaint()
@@ -425,6 +430,7 @@ function towerStep(dt,now){
 towerView.resize=function(){
  towerEnsure();
  const stage=el('stage'),canvas=towerView.canvas;if(!stage||!canvas||canvas.hidden)return;
+ stage.style.height='';
  const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
  const scale=Math.min(2,window.devicePixelRatio||1);
  canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
@@ -440,10 +446,10 @@ function towerProject(x,y,z){
  const cp=Math.cos(towerView.pitch),sp=Math.sin(towerView.pitch);
  const x1=x*cy-z*sy,z1=x*sy+z*cy;
  const y1=y*cp-z1*sp,z2=y*sp+z1*cp;
- const dist=9.2,f=dist/(dist+z2);
- const scale=Math.min(towerView.w,towerView.h)*0.11*towerView.zoom;
- const lift=(towerView.top||2)*.28;
- return {x:towerView.w*.5+x1*f*scale,y:towerView.h*.72-(y1-lift)*f*scale,z:z2,f}
+ const dist=11.5,f=dist/(dist+z2);
+ const span=Math.max(3.2,(towerView.top||2)+.9);
+ const scale=Math.min(towerView.w*.4,towerView.h*.56)/span*towerView.zoom*1.38;
+ return {x:towerView.w*.5+x1*f*scale,y:towerView.h*.86-y1*f*scale,z:z2,f}
 }
 function towerCorners(b){
  const hw=b.w/2,hh=b.h/2,hd=b.d/2;
@@ -504,11 +510,11 @@ function towerDrawBlock(c,b,reflect){
  const corners=towerCorners(b);
  const faces=[
   {idx:[0,1,2,3],k:.42},
-  {idx:[4,5,6,7],k:1.12},
-  {idx:[0,1,5,4],k:.78},
-  {idx:[3,2,6,7],k:.62},
-  {idx:[0,3,7,4],k:.7},
-  {idx:[1,2,6,5],k:.88}
+  {idx:[4,5,6,7],k:1.18},
+  {idx:[0,1,5,4],k:.84},
+  {idx:[3,2,6,7],k:.58},
+  {idx:[0,3,7,4],k:.68},
+  {idx:[1,2,6,5],k:.92}
  ];
  const color=b.boss?'#f3efe4':TOWER_LIB_COLORS[b.n.lib]||'#8b97a8';
  const selected=b.id===towerView.focus||b.id===state.sel;
@@ -553,16 +559,11 @@ function towerDrawBlock(c,b,reflect){
 }
 function towerFrontFace(corners){
  const faces=[[0,1,5,4],[3,2,6,7],[0,3,7,4],[1,2,6,5]];
- let best=faces[0],score=-Infinity;
+ let pick=faces[0],best=-1;
  for(const idx of faces){
-  const z=idx.reduce((s,i)=>s+corners[i].z,0);
-  if(z<score||score===-Infinity){best=idx;score=z}
- }
- // camera looks toward decreasing z after projection? keep the face with smallest average z (closer)
- let pick=faces[0],bestZ=Infinity;
- for(const idx of faces){
-  const z=idx.reduce((s,i)=>s+corners[i].z,0)/4;
-  if(z<bestZ){bestZ=z;pick=idx}
+  const pts=idx.map(i=>corners[i]);
+  const area=Math.abs((pts[1].x-pts[0].x)*(pts[2].y-pts[0].y)-(pts[1].y-pts[0].y)*(pts[2].x-pts[0].x));
+  if(area>best){best=area;pick=idx}
  }
  return pick.map(i=>corners[i])
 }
@@ -572,15 +573,17 @@ function towerLabel(c,b,front){
  const width=Math.hypot(front[1].x-front[0].x,front[1].y-front[0].y);
  if(width<28)return;
  const name=short(b.n);
- const size=Math.max(9,Math.min(b.boss?16:13,width/Math.max(6,name.length)*.92));
+ const size=Math.max(11,Math.min(b.boss?20:16,width/Math.max(5,name.length)*1.05));
  c.save();
  c.beginPath();c.moveTo(front[0].x,front[0].y);
  for(let i=1;i<4;i++)c.lineTo(front[i].x,front[i].y);
  c.closePath();c.clip();
- c.fillStyle=b.boss?'#1a1408':'#10160f';
- c.font=(b.boss?'700 ':'600 ')+size+'px "Segoe UI", system-ui, sans-serif';
+ c.font=(b.boss?'700 ':'700 ')+size+'px "Segoe UI", system-ui, sans-serif';
  c.textAlign='center';c.textBaseline='middle';
  const label=name.length>22?name.slice(0,10)+'…'+name.slice(-8):name;
+ c.lineWidth=3;c.strokeStyle=b.boss?'rgba(255,255,255,.7)':'rgba(8,12,16,.55)';
+ c.strokeText(label,cx,cy,width-8);
+ c.fillStyle=b.boss?'#1a1408':'#f7fbff';
  c.fillText(label,cx,cy,width-8);
  c.restore()
 }

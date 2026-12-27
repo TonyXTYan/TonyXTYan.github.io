@@ -78,7 +78,7 @@ class ExplorerGraph {
   this.el.style.cursor=isGrid()?'default':'grab';
   el('axis').hidden=!isGrid();
   if(isGrid()){gridLayout(this,w);return}
-  if(state.layout==='tower'){s.classList.remove('depth-grid');this.el.tabIndex=-1;towerView.resize();return}
+  if(state.layout==='tower'){s.classList.remove('depth-grid');s.style.height='';this.el.tabIndex=-1;towerView.resize();return}
   el('jump').hidden=true;el('less').disabled=false;el('more').disabled=false;
   el('zoom').title='Reset network position and zoom (F)';
   s.style.height='';

@@ -80,7 +80,7 @@ function render(){
  };
  el('intro').innerHTML=intro[here()];
  el('find').hidden=['list','saved'].includes(here())||(here()==='sources'&&state.source>=0);
- el('examples').hidden=!isMap||state.trace>=0;
+ el('examples').hidden=!isMap||state.trace>=0||state.layout==='tower';
  el('meaning').hidden=!isMap;
  const v=visibility();
  el('lookup').hidden=el('find').hidden;
