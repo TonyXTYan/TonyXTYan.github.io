@@ -377,6 +377,8 @@ function towerAct(act){
 function towerReset(){
  if(towerView.boss<0)return;
  towerStop();towerRebuild();towerView.history=[];towerView.pulledSafe=0;towerView.guess=null;towerView.revealed=false;towerView.impact='';
+ towerView.focus=towerView.boss;
+ if(state.sel>=0&&towerView.boss>=0)inspect(towerView.boss,false);
  towerPaintChrome();towerPaint()
 }
 function towerUndo(){
@@ -385,6 +387,7 @@ function towerUndo(){
  towerStop();
  towerView.remaining=prev.remaining;towerView.fallen=prev.fallen;towerView.pulledSafe=prev.pulledSafe;towerView.guess=prev.guess;
  towerView.focus=towerView.remaining.includes(towerView.boss)?towerView.boss:towerView.remaining[0]??-1;
+ if(state.sel>=0&&towerView.focus>=0)inspect(towerView.focus,false);
  towerLayout();towerPaintChrome();towerPaint()
 }
 function towerPull(id){
