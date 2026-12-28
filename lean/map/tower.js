@@ -281,7 +281,8 @@ const towerView={
  canvas:null,ctx:null,hud:null,ready:false,chrome:false,boss:-1,
  remaining:[],fallen:[],history:[],blocks:[],cursor:0,hover:-1,focus:-1,
  zoom:1,panX:0,panY:0,drag:null,anim:null,raf:0,impact:'',impactUntil:0,impactTimer:0,
- chain:new Set(),perRow:0,coneSize:0,sampleSize:0,missingRoot:'',top:0,w:0,h:0
+ chain:new Set(),perRow:0,coneSize:0,sampleSize:0,missingRoot:'',top:0,w:0,h:0,
+ supports:[],layoutW:0,userPan:false
 };
 function isTower(){return typeof state!=='undefined'&&state.layout==='tower'}
 function towerMotionOff(){
@@ -345,7 +346,7 @@ function towerRebuild(){
  towerView.fallen=[];
  towerView.coneSize=towerCone(graph,boss).size;
  towerView.sampleSize=ids.length;
- towerView.perRow=0;
+ towerView.perRow=0;towerView.userPan=false;
  towerLayout();
 }
 function towerPerRow(width){
@@ -361,6 +362,53 @@ function towerPlace(blocks,graph,id,boss,x,y,w,h){
   state:'stack',pull:0,alpha:1
  })
 }
+function towerHasseEdges(graph,ids){
+ const keep=[...new Set(ids)];
+ const edges=[];
+ for(const user of keep){
+  for(const used of keep){
+   if(user===used||!towerDepends(graph,user,used))continue;
+   let reduced=true;
+   for(const mid of keep){
+    if(mid===user||mid===used)continue;
+    if(towerDepends(graph,user,mid)&&towerDepends(graph,mid,used)){reduced=false;break}
+   }
+   if(reduced)edges.push({user,used})
+  }
+ }
+ return edges
+}
+function towerSupportMaps(edges){
+ const supportsOf=new Map(),usersOf=new Map();
+ for(const e of edges){
+  if(!supportsOf.has(e.user))supportsOf.set(e.user,[]);
+  if(!usersOf.has(e.used))usersOf.set(e.used,[]);
+  supportsOf.get(e.user).push(e.used);
+  usersOf.get(e.used).push(e.user)
+ }
+ return {supportsOf,usersOf}
+}
+function towerBarycenter(id,neighbors,x,fallback=0){
+ const list=(neighbors.get(id)||[]).filter(n=>x.has(n));
+ if(!list.length)return x.has(id)?x.get(id):fallback;
+ return list.reduce((s,n)=>s+x.get(n),0)/list.length
+}
+function towerResolveLayer(row,desired,size,gapX,branchGap){
+ const xs=[];
+ let cursor=-Infinity;
+ for(let i=0;i<row.length;i++){
+  const w=size.get(row[i]).w;
+  let cx=desired[i];
+  const extra=i&&branchGap.has(row[i]+':'+row[i-1])?branchGap.get(row[i]+':'+row[i-1]):0;
+  const minCx=cursor+(i?gapX+extra:0)+w/2;
+  if(cx<minCx)cx=minCx;
+  xs.push(cx);
+  cursor=cx+w/2
+ }
+ if(!xs.length)return xs;
+ const mid=(xs[0]+xs[xs.length-1])/2;
+ return xs.map(v=>v-mid)
+}
 function towerPlacements(ids){
  const graph=typeof nodes!=='undefined'?nodes:[];
  const boss=towerView.boss;
@@ -374,36 +422,82 @@ function towerPlacements(ids){
  }
  const maxD=Math.max(0,...depths.values(),0);
  const width=towerView.w||800;
- if(!towerView.perRow)towerView.perRow=towerPerRow(width);
- const per=Math.max(1,towerView.perRow);
- const gap=TOWER_GAP;
- const usable=Math.max(160,width-32);
+ const mobile=width<520;
+ const gapX=mobile?12:16;
+ const gapY=22;
  const blockH=TOWER_MIN_H;
- const blocks=[];
- let y=blockH/2+18;
+ const minW=mobile?108:132;
+ const edges=towerHasseEdges(graph,support);
+ const {supportsOf,usersOf}=towerSupportMaps(edges);
+ const size=new Map();
+ for(const id of support){
+  const supports=supportsOf.get(id)||[];
+  const label=towerShort(graph[id]);
+  let w=Math.max(minW,Math.min(mobile?210:250,Math.ceil(label.length*7.1)+22));
+  if(id===boss)w=Math.max(w,200);
+  if(supports.length>=2)w=Math.min(mobile?230:280,Math.max(w,minW+supports.length*18));
+  size.set(id,{w,h:id===boss?blockH+4:blockH})
+ }
+ const order=new Map();
+ const x=new Map();
  for(let d=0;d<=maxD;d++){
-  const row=(layers.get(d)||[]).slice().sort((a,b)=>towerShort(graph[a]).localeCompare(towerShort(graph[b])));
-  for(let i=0;i<row.length;i+=per){
-   const chunk=row.slice(i,i+per);
-   const span=chunk.length;
-   const maxW=span===1?Math.min(usable*.72,420):span===2?Math.min(280,(usable-gap)/2):Math.min(220,(usable-gap*(span-1))/span);
-   const blockW=Math.max(span===1?168:96,maxW);
-   const rowW=span*blockW+(span-1)*gap;
-   chunk.forEach((id,k)=>{
-    const x=-rowW/2+blockW/2+k*(blockW+gap);
-    const h=id===boss?blockH+4:blockH;
-    const w=id===boss?Math.min(usable,Math.max(blockW,220)):blockW;
-    towerPlace(blocks,graph,id,boss,x,y+(h-blockH)/2,w,h)
-   });
-   y+=blockH+gap
+  const row=(layers.get(d)||[]).slice().sort((a,b)=>towerShort(graph[a]).localeCompare(towerShort(graph[b]))||a-b);
+  order.set(d,row);
+  let cursor=0;
+  for(const id of row){
+   const w=size.get(id).w;
+   x.set(id,cursor+w/2);
+   cursor+=w+gapX
+  }
+  const mid=row.length?(x.get(row[0])+x.get(row[row.length-1]))/2:0;
+  for(const id of row)x.set(id,x.get(id)-mid)
+ }
+ const related=(a,b)=>{
+  if(towerDepends(graph,a,b)||towerDepends(graph,b,a))return true;
+  const sa=new Set(supportsOf.get(a)||[]),sb=supportsOf.get(b)||[];
+  return sb.some(id=>sa.has(id))
+ };
+ for(let pass=0;pass<8;pass++){
+  for(let d=1;d<=maxD;d++){
+   const row=order.get(d);
+   row.sort((a,b)=>towerBarycenter(a,supportsOf,x)-towerBarycenter(b,supportsOf,x)||a-b);
+   const branchGap=new Map();
+   for(let i=1;i<row.length;i++)if(!related(row[i],row[i-1]))branchGap.set(row[i]+':'+row[i-1],mobile?22:36);
+   const desired=row.map(id=>towerBarycenter(id,supportsOf,x,x.get(id)||0));
+   const xs=towerResolveLayer(row,desired,size,gapX,branchGap);
+   row.forEach((id,i)=>x.set(id,xs[i]))
+  }
+  for(let d=maxD-1;d>=0;d--){
+   const row=order.get(d);
+   row.sort((a,b)=>towerBarycenter(a,usersOf,x,x.get(a)||0)-towerBarycenter(b,usersOf,x,x.get(b)||0)||a-b);
+   const branchGap=new Map();
+   for(let i=1;i<row.length;i++)if(!related(row[i],row[i-1]))branchGap.set(row[i]+':'+row[i-1],mobile?22:36);
+   const desired=row.map(id=>towerBarycenter(id,usersOf,x,x.get(id)||0));
+   const xs=towerResolveLayer(row,desired,size,gapX,branchGap);
+   row.forEach((id,i)=>x.set(id,xs[i]))
   }
  }
- return {blocks,top:y}
+ const blocks=[];
+ let y=blockH/2+18;
+ let minX=0,maxX=0;
+ for(let d=0;d<=maxD;d++){
+  for(const id of order.get(d)||[]){
+   const dim=size.get(id);
+   const px=x.get(id)||0;
+   towerPlace(blocks,graph,id,boss,px,y+(dim.h-blockH)/2,dim.w,dim.h);
+   minX=Math.min(minX,px-dim.w/2);
+   maxX=Math.max(maxX,px+dim.w/2)
+  }
+  y+=blockH+gapY
+ }
+ return {blocks,top:y,supports:edges,layoutW:Math.max(0,maxX-minX)}
 }
 function towerLayout(){
  const placed=towerPlacements(towerView.remaining);
  towerView.blocks=placed.blocks;
  towerView.top=placed.top;
+ towerView.supports=placed.supports||[];
+ towerView.layoutW=placed.layoutW||0;
 }
 function towerBlock(id){return towerView.blocks.find(b=>b.id===id)}
 function towerLive(){return towerView.blocks.filter(b=>b.state!=='gone')}
@@ -797,15 +891,19 @@ towerView.resize=function(){
  const minH=mobile?Math.max(520,Math.round((window.innerHeight||700)*.72)):360;
  const maxH=Math.round(((typeof window!=='undefined'&&window.innerHeight)||800)*(mobile?.62:.58));
  const height=Math.max(minH,Math.min(maxH,content));
+ const layoutW=Math.max(stage.clientWidth,Math.ceil((towerView.layoutW||0)+48));
  stage.style.height=height+'px';
  stage.style.overflowY=content>height?'auto':'hidden';
- const w=stage.clientWidth,h=Math.max(height,content);
+ stage.style.overflowX=layoutW>stage.clientWidth?'auto':'hidden';
+ const w=layoutW,h=Math.max(height,content);
  const scale=Math.min(2,(typeof window!=='undefined'&&window.devicePixelRatio)||1);
  canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
  canvas.style.width=w+'px';canvas.style.height=h+'px';
  canvas.style.position='relative';canvas.style.inset='auto';
  towerView.ctx.setTransform(scale,0,0,scale,0,0);
- towerView.w=w;towerView.h=h;towerPaint()
+ towerView.w=w;towerView.h=h;
+ if(layoutW>stage.clientWidth&&!towerView.userPan)stage.scrollLeft=Math.max(0,(layoutW-stage.clientWidth)/2);
+ towerPaint()
 };
 towerView.zoomBy=function(f){towerView.zoom=Math.max(.55,Math.min(2.1,towerView.zoom*f));towerPaintChrome();towerPaint()};
 towerView.fit=function(){towerView.zoom=1;towerView.panX=0;towerView.panY=0;towerPaintChrome();towerPaint()};
@@ -838,6 +936,38 @@ function towerFitLabel(c,name,maxW,boss){
  }
  return best?{text:best,size:11}:null
 }
+function towerFallSet(){
+ const id=towerView.hover>=0?towerView.hover:(towerView.focus>=0&&towerView.focus!==towerView.boss?towerView.focus:-1);
+ if(id<0||typeof nodes==='undefined'||!towerView.remaining.includes(id))return null;
+ return new Set(towerCollapse(nodes,towerView.remaining,id))
+}
+function towerDrawStruts(c){
+ const byId=new Map(towerStanding().map(b=>[b.id,b]));
+ const fallen=towerFallSet();
+ for(const e of towerView.supports||[]){
+  const user=byId.get(e.user),used=byId.get(e.used);
+  if(!user||!used)continue;
+  const a=towerScreen(user),b=towerScreen(used);
+  const hot=!!(fallen&&fallen.has(e.user));
+  const skip=Math.abs((user.y-user.h/2)-(used.y+used.h/2))>8||Math.abs(user.x-used.x)>Math.max(user.w,used.w)*.55;
+  c.save();
+  c.globalAlpha=fallen?(hot?.95:.12):.55;
+  c.strokeStyle=hot?'#172d67':'#b7c1ce';
+  c.lineWidth=hot?2.2:1.1;
+  c.beginPath();
+  const x1=a.x,y1=a.y+a.h/2,x2=b.x,y2=b.y-b.h/2;
+  if(skip){
+   const mid=(y1+y2)/2;
+   c.moveTo(x1,y1);
+   if(typeof c.bezierCurveTo==='function')c.bezierCurveTo(x1,mid,x2,mid,x2,y2);
+   else{c.lineTo(x1,mid);c.lineTo(x2,mid);c.lineTo(x2,y2)}
+  }else{
+   c.moveTo(x1,y1);c.lineTo(x2,y2)
+  }
+  c.stroke();
+  c.restore()
+ }
+}
 function towerPaint(){
  const c=towerView.ctx;if(!c||!towerView.w)return;
  const w=towerView.w,h=towerView.h;
@@ -845,6 +975,7 @@ function towerPaint(){
  c.fillStyle='#f7f9fc';c.fillRect(0,h-28,w,28);
  c.strokeStyle='#c7cfd9';c.lineWidth=1;
  c.beginPath();c.moveTo(16,h-28);c.lineTo(w-16,h-28);c.stroke();
+ towerDrawStruts(c);
  for(const b of towerLive())if(b.state==='debris'||b.state==='pull')towerDrawBlock(c,b);
  for(const b of towerLive())if(b.state!=='debris'&&b.state!=='pull')towerDrawBlock(c,b);
  if(towerView.boss<0){
@@ -858,8 +989,9 @@ function towerDrawBlock(c,b){
  const p=towerScreen(b);
  const selected=b.id===towerView.focus||(typeof state!=='undefined'&&b.id===state.sel);
  const hover=b.id===towerView.hover;
- const chain=towerView.chain.has(b.id);
- const dim=towerView.chain.size>1&&!chain;
+ const fallen=towerFallSet();
+ const chain=fallen?fallen.has(b.id):towerView.chain.has(b.id);
+ const dim=!!(fallen&&!fallen.has(b.id));
  const fill=b.boss?'#fff8e8':towerLibColor(b.n.lib);
  c.save();
  c.globalAlpha=(b.alpha??1)*(dim?.38:1);
@@ -901,8 +1033,7 @@ function towerPointerDown(e){
 }
 towerView.point=function(e){
  const r=towerView.canvas.getBoundingClientRect();
- const stage=typeof el==='function'?el('stage'):null;
- return {x:e.clientX-r.left,y:e.clientY-r.top+(stage?stage.scrollTop:0)}
+ return {x:e.clientX-r.left,y:e.clientY-r.top}
 };
 function towerPointerMove(e){
  if(!isTower())return;
@@ -920,6 +1051,7 @@ function towerPointerMove(e){
     towerPaint();return
    }
   }
+  if(d.panning&&d.moved)towerView.userPan=true;
   if(d.panning&&d.moved&&(towerView.zoom>1||Math.abs(d.oy-p.y)>0)){
    if(d.touch&&Math.abs(p.y-d.oy)>Math.abs(p.x-d.ox))return;
    towerView.panX=d.panX+(p.x-d.ox);
@@ -1026,6 +1158,6 @@ if(typeof globalThis!=='undefined'){
   towerAltChain,towerKeystones,towerPairIndex,towerCollapse,towerImpactText,towerSampleLabel,
   towerResolveRoot,isTower,towerView,towerShow,towerHide,towerCommitAnim,
   towerSetRoot,towerLaunch,towerPull,towerTarget,towerCanPull,towerChain,
-  towerPlacements,towerUndo,towerReset,towerKey,towerLayout
+  towerPlacements,towerHasseEdges,towerUndo,towerReset,towerKey,towerLayout
  })
 }

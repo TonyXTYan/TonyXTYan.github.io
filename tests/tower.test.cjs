@@ -35,6 +35,7 @@ function makeEl(id) {
       return {
         setTransform() {}, fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
         fill() {}, save() {}, restore() {}, translate() {}, rotate() {}, rect() {}, clip() {},
+        bezierCurveTo() {},
         fillText() {}, measureText(text) { return { width: String(text).length * 7 }; }
       };
     },
@@ -88,7 +89,7 @@ const {
   TOWER_FLAGSHIPS, towerCone, towerDepends, towerSample, towerSampledDepth, towerLongestChain,
   towerDirectDeps, towerNontrivialDeps, towerAltChain, towerKeystones, towerDiamondStats, towerPairIndex,
   towerCollapse, towerImpactText, towerSampleLabel, towerResolveRoot,
-  towerTarget, towerView, towerPlacements, towerSetRoot, towerPull, towerUndo, towerReset,
+  towerTarget, towerView, towerPlacements, towerHasseEdges, towerSetRoot, towerPull, towerUndo, towerReset,
   towerHide, towerShow, towerKey, towerChain, towerCanPull
 } = context;
 
@@ -255,9 +256,64 @@ test('layout keeps lower depths underneath and uses readable block sizes', () =>
       if ((depths.get(a.id) || 0) < (depths.get(b.id) || 0)) assert.ok(a.y <= b.y + 0.01, nodes[a.id].name + ' should sit under ' + nodes[b.id].name);
     }
   }
-  const wide = placed.blocks[0].w;
   const fewer = towerPlacements(sample.slice(0, 20));
-  assert.ok(Math.abs(fewer.blocks[0].w - wide) < 1, 'row width jumped after the tower shrank');
+  assert.ok(fewer.blocks.every(b => b.w >= 88 && b.h >= 32));
+});
+
+test('layout stays honest to Hasse supports and never rests a block on an unrelated neighbour', () => {
+  const graph = [
+    { i: 0, name: 'Boss', kind: 'theorem', module: 'M', out: [], inc: [], depth: 3 },
+    { i: 1, name: 'Left', kind: 'theorem', module: 'M', out: [], inc: [], depth: 2 },
+    { i: 2, name: 'Right', kind: 'theorem', module: 'M', out: [], inc: [], depth: 2 },
+    { i: 3, name: 'Keystone', kind: 'theorem', module: 'M', out: [], inc: [], depth: 1 },
+    { i: 4, name: 'Leaf', kind: 'def', module: 'M', out: [], inc: [], depth: 0 },
+    { i: 5, name: 'Other', kind: 'def', module: 'M', out: [], inc: [], depth: 0 }
+  ];
+  const link = (a, b) => { graph[a].out.push(graph[b]); graph[b].inc.push(graph[a]); };
+  link(0, 1); link(0, 2); link(1, 3); link(2, 3); link(3, 4); link(2, 5);
+  const ids = [0, 1, 2, 3, 4, 5];
+  const edges = towerHasseEdges(graph, ids).map(e => e.user + '>' + e.used).sort();
+  assert.equal(edges.join(','), '0>1,0>2,1>3,2>3,2>5,3>4');
+  assert.equal(edges.includes('0>3'), false);
+  towerView.boss = 0;
+  towerView.w = 960;
+  const snapshot = context.nodes;
+  context.nodes = graph;
+  const placed = towerPlacements(ids);
+  context.nodes = snapshot;
+  const byId = new Map(placed.blocks.map(b => [b.id, b]));
+  for (const upper of placed.blocks) {
+    for (const lower of placed.blocks) {
+      if (upper.id === lower.id || upper.y <= lower.y) continue;
+      const overlap = Math.abs(upper.x - lower.x) < (upper.w + lower.w) / 2 - 1;
+      const flush = Math.abs((upper.y - upper.h / 2) - (lower.y + lower.h / 2)) < 2;
+      if (overlap && flush) assert.equal(towerDepends(graph, upper.id, lower.id), true, graph[upper.id].name + ' rests on unrelated ' + graph[lower.id].name);
+    }
+  }
+  for (const edge of towerHasseEdges(graph, ids)) {
+    assert.ok(byId.get(edge.user).y > byId.get(edge.used).y, graph[edge.user].name + ' should sit above ' + graph[edge.used].name);
+  }
+  const boss = byName.get('PhyslibQuantumOptics.chsh_bragg');
+  const sample = towerSample(nodes, boss.i);
+  towerView.boss = boss.i;
+  const live = towerPlacements(sample);
+  for (const upper of live.blocks) {
+    for (const lower of live.blocks) {
+      if (upper.id === lower.id || upper.y <= lower.y) continue;
+      const overlap = Math.abs(upper.x - lower.x) < (upper.w + lower.w) / 2 - 1;
+      const flush = Math.abs((upper.y - upper.h / 2) - (lower.y + lower.h / 2)) < 2;
+      if (overlap && flush) assert.equal(towerDepends(nodes, upper.id, lower.id), true, nodes[upper.id].name + ' rests on unrelated ' + nodes[lower.id].name);
+    }
+  }
+  const liveEdges = towerHasseEdges(nodes, sample);
+  assert.ok(liveEdges.length >= 1);
+  for (const edge of liveEdges) {
+    assert.equal(towerDepends(nodes, edge.user, edge.used), true);
+    for (const mid of sample) {
+      if (mid === edge.user || mid === edge.used) continue;
+      assert.equal(towerDepends(nodes, edge.user, mid) && towerDepends(nodes, mid, edge.used), false);
+    }
+  }
 });
 
 test('pulling a lemma drops exactly the remaining results that depend on it', () => {
