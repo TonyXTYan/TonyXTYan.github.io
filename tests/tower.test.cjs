@@ -572,7 +572,11 @@ test('broken blocks pop forward, shatter on the floor, and leave survivors fixed
             if (floorY >= towerView.h - 22) hitFloor = true;
             assert.ok(screenY > -40, nodes[block.id].name + ' left the top of the stage');
           }
-          if (block.state === 'shard') { shattered = true; hitFloor = true; }
+          if (block.state === 'shard') {
+            shattered = true;
+            hitFloor = true;
+            assert.ok(Array.isArray(block.poly) && block.poly.length >= 3, 'shard is not an irregular polygon');
+          }
         }
         if (!towerView.anim) break;
       }
