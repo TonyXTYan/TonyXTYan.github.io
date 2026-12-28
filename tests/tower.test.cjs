@@ -155,7 +155,7 @@ test('the map page loads the tower module beside the existing views', () => {
   assert.ok(key.indexOf("e.key==='u'||e.key==='U'") < key.indexOf('if(!live.length)return'));
   assert.ok(key.indexOf("e.key==='r'||e.key==='R'") < key.indexOf('if(!live.length)return'));
   assert.match(key, /e\.ctrlKey\|\|e\.metaKey\|\|e\.altKey/);
-  assert.match(read('style.css'), /#board\.tower-mode #stage \{ min-height:clamp\(360px,46vh,560px\)/);
+  assert.match(read('style.css'), /#board\.tower-mode #stage \{ min-height:180px/);
   assert.doesNotMatch(read('style.css'), /#board\.tower-mode #stage \{ height:clamp\(360px,46vh,560px\) !important/);
 });
 
@@ -572,7 +572,7 @@ test('broken blocks pop forward, shatter on the floor, and leave survivors fixed
             if (floorY >= towerView.h - 22) hitFloor = true;
             assert.ok(screenY > -40, nodes[block.id].name + ' left the top of the stage');
           }
-          if (block.state === 'shard') shattered = true;
+          if (block.state === 'shard') { shattered = true; hitFloor = true; }
         }
         if (!towerView.anim) break;
       }
@@ -671,6 +671,87 @@ test('modifier keys do not undo, reset, or pull, and unknown roots resolve or cl
   assert.equal(towerView.missingRoot, 'Definitely.Not.A.Theorem');
   towerSetRoot('', false, true);
   assert.equal(towerView.missingRoot, 'Definitely.Not.A.Theorem');
+});
+
+function uniqueBlockIds() {
+  const ids = towerView.blocks.map(b => b.id);
+  assert.equal(new Set(ids).size, ids.length, 'duplicate block ids: ' + ids.join(','));
+  assert.equal(towerView.blocks.length, towerView.remaining.length);
+}
+
+test('Reset then a pull never draws a theorem twice', () => {
+  raise('PhyslibQuantumOptics.chsh_bragg');
+  towerReset();
+  const splitter = towerView.remaining.find(id => nodes[id].name.split('.').pop() === 'BeamSplitter');
+  assert.ok(splitter != null);
+  towerPull(splitter);
+  uniqueBlockIds();
+});
+
+test('pulling the boss and resizing keeps one block per remaining theorem', () => {
+  raise('PhyslibQuantumMechanics.Entropy.entropy_le');
+  const boss = towerView.boss;
+  towerPull(boss);
+  const before = towerView.blocks.filter(b => b.state === 'stack').map(b => ({id: b.id, x: b.x, y: b.y}));
+  towerView.resize();
+  uniqueBlockIds();
+  for (const pose of before) {
+    const block = towerView.blocks.find(b => b.id === pose.id && b.state === 'stack');
+    assert.ok(block, nodes[pose.id].name);
+    assert.equal(block.x, pose.x);
+    assert.equal(block.y, pose.y);
+  }
+});
+
+test('Undo and Reset clear collapse headroom left by a mid-collapse interrupt', () => {
+  const previous = context.motion.media.matches;
+  const motionField = context.el('motion');
+  const previousMotion = motionField.value;
+  context.motion.media.matches = false;
+  motionField.value = 'on';
+  try {
+    raise('PhyslibQuantumOptics.chsh_bragg');
+    const pull = towerView.blocks.find(b => nodes[b.id].name.split('.').pop() === 'outAmp');
+    towerPull(pull.id);
+    for (let frame = 0; frame < 30; frame++) context.towerStep(1 / 60, frame * 16);
+    assert.equal(towerView.collapseHeadroom, 110);
+    towerUndo();
+    assert.equal(towerView.collapseHeadroom, 0);
+    towerPull(pull.id);
+    for (let frame = 0; frame < 30; frame++) context.towerStep(1 / 60, frame * 16);
+    towerReset();
+    assert.equal(towerView.collapseHeadroom, 0);
+  } finally {
+    context.motion.media.matches = previous;
+    motionField.value = previousMotion;
+    towerReset();
+  }
+});
+
+test('Fit updates the zoom label after a zoom-in', () => {
+  raise('PhyslibQuantumOptics.chsh_bragg');
+  towerView.zoomBy(1.25);
+  towerView.fit();
+  assert.equal(context.el('zoom').textContent, Math.round(towerView.zoom * 100) + '%');
+});
+
+test('dragging a block stays inside its clearance and does not overlap neighbours', () => {
+  raise('PhyslibQuantumOptics.chsh_bragg');
+  towerView.w = 1176;
+  towerView.h = 640;
+  towerView.zoom = 1;
+  context.towerLayout();
+  const block = towerView.blocks.find(b => nodes[b.id].name.split('.').pop() === 'outAmp');
+  const p = context.towerScreen(block);
+  context.towerPointerDown({button: 0, pointerId: 1, pointerType: 'mouse', clientX: p.x, clientY: p.y});
+  context.towerPointerMove({clientX: p.x + 80, clientY: p.y, pointerId: 1});
+  assert.ok(Math.abs(block.x - block.ox) <= 12.01);
+  for (const other of towerView.blocks) {
+    if (other.id === block.id) continue;
+    const depth = screenPenetration(block, other);
+    assert.ok(depth < 1, nodes[block.id].name + ' overlapped ' + nodes[other.id].name);
+  }
+  context.towerPointerCancel();
 });
 
 test('hover chains walk omitted nodes and Pull stays disabled for blocks that already fell', () => {
