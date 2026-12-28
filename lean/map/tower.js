@@ -987,9 +987,10 @@ function towerAddMatterBody(block,dynamic){
   frictionAir:dynamic?.01:0,
   density:dynamic?.002:.001,
   angle:block.rot||0,
-  collisionFilter:dynamic?{category:0x0002,mask:0x0002|0x0004}:{category:0x0001,mask:0}
+  collisionFilter:dynamic?{group:0,category:0x0002,mask:0x0002|0x0004}:{group:0,category:0x0001,mask:0}
  });
  block.body=body;
+ body.towerBlock=block;
  if(dynamic&&block.startScreenY==null)block.startScreenY=p.y;
  M.Composite.add(towerView.matter.engine.world,body)
 }
@@ -1000,9 +1001,32 @@ function towerStartMatter(){
  engine.gravity.x=0;engine.gravity.y=1.8;engine.gravity.scale=.001;
  engine.positionIterations=10;engine.velocityIterations=8;
  const w=towerView.w||800,h=towerView.h||640;
- const floor=M.Bodies.rectangle(w/2,h-2,w+2400,28,{isStatic:true,friction:.62,restitution:.22,collisionFilter:{category:0x0004,mask:0x0002}});
+ const floor=M.Bodies.rectangle(w/2,h-2,w+2400,28,{isStatic:true,friction:.62,restitution:.22,collisionFilter:{group:0,category:0x0004,mask:0x0002}});
  M.Composite.add(engine.world,floor);
- towerView.matter={engine,floor,acc:0,floorY:h-16}
+ towerView.matter={engine,floor,acc:0,floorY:h-16};
+ M.Events.on(engine,'collisionStart',towerOnCollision)
+}
+function towerOnCollision(ev){
+ const now=towerView.anim?towerView.anim.t:0;
+ const floor=towerView.matter&&towerView.matter.floor;
+ const note=(body,other)=>{
+  const block=body&&body.towerBlock;
+  if(!block||block.shattered)return;
+  const otherBlock=other&&other.towerBlock;
+  const floorHit=other===floor;
+  if(!floorHit){
+   if(!otherBlock)return;
+   if(block.parentKey&&block.parentKey===otherBlock.parentKey&&now<(block.graceUntil||0))return;
+   const rel=Math.hypot(body.velocity.x-other.velocity.x,body.velocity.y-other.velocity.y);
+   if(rel<1)return
+  }
+  if(block.state==='debris'&&!block.crackUntil)block.crackUntil=now+60;
+  if(block.state==='shard'&&now>=(block.graceUntil||0))block.pendingSplit=true
+ };
+ for(const pair of ev.pairs){
+  note(pair.bodyA,pair.bodyB);
+  note(pair.bodyB,pair.bodyA)
+ }
 }
 function towerReleaseMatter(block){
  const M=towerMatterLib();
@@ -1098,7 +1122,7 @@ function towerSpawnDust(block,count){
   towerView.blocks.push({
    id:'dust-'+block.id+'-'+i+'-'+Math.round(now),n:block.n,boss:false,state:'dust',
    w:size,h:size*.6,x:block.x+(rnd()-.5)*10,y:block.y+(rnd()-.5)*6,
-   rot:rnd()*Math.PI,vx:(rnd()-.5)*46,vy:-18-rnd()*28,
+   rot:rnd()*Math.PI,vx:(rnd()-.5)*46,vy:-8-rnd()*16,
    alpha:1,born:now,life:350+rnd()*150
   })
  }
@@ -1120,17 +1144,20 @@ function towerSpawnShard(block,poly,index,gen){
  const shard={
   id:'shard-'+block.id+'-g'+gen+'-'+index+'-'+Math.round(now),n:block.n,boss:false,state:'shard',kind:gen===1?'chunk':'splinter',gen,
   poly:local,w,h,x:wx,y:wy,ox:wx,oy:wy,rot:ang,
-  alpha:1,fade:0,born:now,graceUntil:now+100,body:null
+  alpha:1,fade:0,born:now,graceUntil:now+(gen===1?160:140),parentKey:block.parentKey||block.id,body:null
  };
  const p=towerScreen(shard);
  const body=M.Bodies.rectangle(p.x,p.y,Math.max(5,w*z),Math.max(4,h*z),{
   friction:.38,restitution:.42,frictionAir:.012,density:.0016,angle:ang,
-  collisionFilter:{category:0x0002,mask:0x0002|0x0004}
+  collisionFilter:{group:0,category:0x0002,mask:0x0002|0x0004}
  });
  const burst=(index%2?1:-1)*(1.4+index*.2);
  M.Body.setVelocity(body,{x:(block.body?block.body.velocity.x:0)*.35+burst,y:-2.2-index*.15});
  M.Body.setAngularVelocity(body,(index%2?1:-1)*(.1+index*.015));
  shard.body=body;
+ body.towerBlock=shard;
+ const hop=gen===1?-(3.2+index*.35):-(2.4+index*.3);
+ M.Body.setVelocity(body,{x:(block.body?block.body.velocity.x:0)*.35+burst,y:hop});
  M.Composite.add(towerView.matter.engine.world,body);
  towerView.blocks.push(shard)
 }
@@ -1154,7 +1181,7 @@ function towerSplitShard(block){
  block.shattered=true;
  const gen=block.gen||1;
  if(gen>=2||towerShardBodies()>=110){
-  towerSpawnDust(block,3+(String(block.id).length%2));
+  towerSpawnDust(block,4+(String(block.id).length%3));
   towerRemoveBody(block);
   block.state='gone';
   return
@@ -1165,26 +1192,16 @@ function towerSplitShard(block){
  towerRemoveBody(block);
  block.state='gone'
 }
-function towerShardHit(block,now){
- if(!block.body||now<(block.graceUntil||0))return false;
- const lowest=Math.max(...towerDrawnCorners(block).map(p=>p.y));
- if(lowest>=towerFloorY()-2)return true;
- for(const other of towerView.blocks){
-  if(other===block||other.state!=='shard'||!other.body)continue;
-  if(Math.abs(other.x-block.x)<(other.w+block.w)/2&&Math.abs(other.y-block.y)<(other.h+block.h)/2)return true
- }
- return false
-}
 function towerStepDust(dt){
  const now=towerView.anim?towerView.anim.t:0;
  let moving=false;
  for(const d of towerView.blocks){
   if(d.state!=='dust')continue;
   const age=now-(d.born||0);
-  d.vy+=420*dt;
+  d.vy-=420*dt;
   d.x+=d.vx*dt; d.y+=d.vy*dt;
   d.vx*=Math.max(0,1-dt*1.4);
-  if(d.y<2){d.y=2;d.vy=0;d.vx*=.6}
+  if(d.y<2){d.y=2;d.vy=Math.abs(d.vy)*.28;d.vx*=.6}
   const u=Math.min(1,age/(d.life||420));
   d.alpha=1-u;
   d.w=Math.max(.4,(d.w||3)*(1-u*.7));
@@ -1225,13 +1242,12 @@ function towerStepMatter(dt){
    }
   }
   const lowest=Math.max(...towerDrawnCorners(b).map(p=>p.y));
-  if(b.state==='debris'&&!b.shattered&&lowest>=floorY-2){
-   if(!b.crackUntil)b.crackUntil=now+80;
-   if(now<b.crackUntil){moving=true;continue}
+  if(b.state==='debris'&&!b.shattered&&b.crackUntil&&now>=b.crackUntil){
    towerShatter(b);
    moving=true;
    continue
   }
+  if(b.state==='debris'&&b.crackUntil&&now<b.crackUntil){moving=true;continue}
   if(lowest>floorY+8){
    const sy=towerScreen(b).y-(lowest-floorY);
    const world=towerWorldFromScreen(towerScreen(b).x,sy);
@@ -1242,7 +1258,7 @@ function towerStepMatter(dt){
   if(b.state==='shard'&&!b.shattered){
    const speed=Math.hypot(b.body.velocity.x,b.body.velocity.y);
    const settled=(b.gen||1)>=2&&now>(b.graceUntil||0)&&speed<.35;
-   if(now>4000||towerShardHit(b,now)||settled){
+   if(now>4000||b.pendingSplit||settled){
     towerSplitShard(b);
     moving=true;
     continue

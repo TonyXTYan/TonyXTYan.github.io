@@ -548,6 +548,9 @@ test('broken blocks pop forward, shatter on the floor, and leave survivors fixed
       let shattered = false;
       let gen2 = false;
       let dust = false;
+      let dustFell = false;
+      let gen1Bounce = false;
+      const shatteredIds = new Set();
       const startY = new Map();
       for (let frame = 0; frame < 360; frame++) {
         context.towerStep(1 / 60, frame * 16);
@@ -574,13 +577,18 @@ test('broken blocks pop forward, shatter on the floor, and leave survivors fixed
             if (floorY >= towerView.h - 22) hitFloor = true;
             assert.ok(screenY > -40, nodes[block.id].name + ' left the top of the stage');
           }
+          if (block.state === 'shard' && block.gen === 1 && block.parentKey != null) shatteredIds.add(block.parentKey);
           if (block.state === 'shard') {
             shattered = true;
             hitFloor = true;
             if ((block.gen || 1) >= 2) gen2 = true;
+            if (block.gen === 1 && block.body && block.body.velocity.y < 0) gen1Bounce = true;
             assert.ok(Array.isArray(block.poly) && block.poly.length >= 3, 'shard is not an irregular polygon');
           }
-          if (block.state === 'dust') dust = true;
+          if (block.state === 'dust') {
+            dust = true;
+            if (block.vy < 0) dustFell = true;
+          }
         }
         if (!towerView.anim) break;
       }
@@ -591,6 +599,9 @@ test('broken blocks pop forward, shatter on the floor, and leave survivors fixed
       assert.ok(shattered, shortName + ' floor impact never spawned wooden fragments');
       assert.ok(gen2, shortName + ' shards never split into smaller splinters');
       assert.ok(dust, shortName + ' splinters never crumbled into dust');
+      assert.ok(gen1Bounce, shortName + ' gen-1 shards never hopped upward');
+      assert.ok(dustFell, shortName + ' dust never fell downward');
+      assert.equal(shatteredIds.size, fallen.size, shortName + ' did not shatter every broken block');
       assert.equal(towerView.anim, null);
       assert.equal(towerView.blocks.some(b => b.state === 'debris' || b.state === 'shard' || b.state === 'dust' || b.state === 'wait'), false);
       assert.equal(towerView.remaining.length, before.size);
