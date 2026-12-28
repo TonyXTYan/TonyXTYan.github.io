@@ -626,6 +626,7 @@ button.flow-end:enabled:hover { background:none; color:#0000ee; text-decoration:
 .towerimpact { margin:8px 0 0; text-align:center }
 .towerimpact b { display:inline-block; font-size:clamp(1.05rem,2.4vw,1.45rem); color:#000; background:#fff; border:1px solid #000; padding:.3em .55em; line-height:1.15 }
 .towerhelp { margin:8px 0 0; font-size:.82rem; color:var(--soft); text-align:center }
+.towercue { margin:8px 0 0; color:var(--soft); font-size:.82rem; text-align:center }
 .towerlive { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0) }
 #board.tower-mode .towerkey { color:var(--soft); font-size:.92rem }
 @media (max-width:740px) {

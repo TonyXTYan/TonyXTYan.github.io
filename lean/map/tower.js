@@ -282,7 +282,7 @@ const towerView={
  remaining:[],fallen:[],history:[],blocks:[],cursor:0,hover:-1,focus:-1,
  zoom:1,panX:0,panY:0,drag:null,anim:null,raf:0,impact:'',impactUntil:0,impactTimer:0,
  chain:new Set(),perRow:0,coneSize:0,sampleSize:0,missingRoot:'',top:0,w:0,h:0,
- supports:[],layoutW:0,userPan:false
+ supports:[],layoutW:0,userPan:false,userZoom:false,rows:0
 };
 function isTower(){return typeof state!=='undefined'&&state.layout==='tower'}
 function towerMotionOff(){
@@ -346,7 +346,7 @@ function towerRebuild(){
  towerView.fallen=[];
  towerView.coneSize=towerCone(graph,boss).size;
  towerView.sampleSize=ids.length;
- towerView.perRow=0;towerView.userPan=false;
+ towerView.perRow=0;towerView.userPan=false;towerView.userZoom=false;
  towerLayout();
 }
 function towerPerRow(width){
@@ -490,7 +490,7 @@ function towerPlacements(ids){
   }
   y+=blockH+gapY
  }
- return {blocks,top:y,supports:edges,layoutW:Math.max(0,maxX-minX)}
+ return {blocks,top:y,supports:edges,layoutW:Math.max(0,maxX-minX),rows:maxD+1}
 }
 function towerLayout(){
  const placed=towerPlacements(towerView.remaining);
@@ -498,6 +498,7 @@ function towerLayout(){
  towerView.top=placed.top;
  towerView.supports=placed.supports||[];
  towerView.layoutW=placed.layoutW||0;
+ towerView.rows=placed.rows||0;
 }
 function towerBlock(id){return towerView.blocks.find(b=>b.id===id)}
 function towerLive(){return towerView.blocks.filter(b=>b.state!=='gone')}
@@ -556,8 +557,9 @@ function towerEnsure(){
   if(!isTower())return;
   if(!e.shiftKey&&!(typeof document!=='undefined'&&document.body.classList.contains('expanded')))return;
   e.preventDefault();
-  towerView.zoom=Math.max(.55,Math.min(2.1,towerView.zoom*Math.exp(-e.deltaY*.0015)));
-  towerPaintChrome();towerPaint()
+  towerView.userZoom=true;
+  towerView.zoom=Math.max(.45,Math.min(2.1,towerView.zoom*Math.exp(-e.deltaY*.0015)));
+  towerPaintChrome();towerView.resize()
  },{passive:false});
  canvas.addEventListener('keydown',towerKey);
  towerView.ready=true
@@ -610,8 +612,10 @@ function towerHide(){
  el('board')?.classList.remove('tower-mode');
  if(el('towercanvas'))el('towercanvas').hidden=true;
  if(el('towerhud'))el('towerhud').hidden=true;
+ if(el('towercue'))el('towercue').hidden=true;
  if(el('towerpick'))el('towerpick').hidden=true;
  if(el('towerdock'))el('towerdock').hidden=true;
+ if(el('towercue'))el('towercue').hidden=true;
  if(el('q'))el('q').placeholder='Search by topic or Lean name';
  if(el('graph'))el('graph').hidden=false;
  if(el('overlay'))el('overlay').hidden=false;
@@ -642,6 +646,7 @@ function towerEnsureChrome(){
  <div class="towerstatus" role="status"></div></div>`;
  dock.innerHTML=`<div class="towerpreview" hidden></div>
  <div class="towerimpact" hidden><b></b></div>
+ <p id="towercue" class="towercue" hidden>Drag to pan · zoom out to see the full stack</p>
  <p class="towerhelp">Click a block to pull it · tap once to select, then tap again or use Pull block · hover to preview · dimmed blocks stay if you pull the highlighted one · Read statement opens the details · arrows move · U undo · R reset · Shift-scroll to zoom</p>`;
  hud.innerHTML=`<div id="towerlive" class="towerlive" aria-live="polite"></div>`;
  pick.querySelectorAll('[data-tower-root]').forEach(b=>b.onclick=()=>towerSetRoot(b.dataset.towerRoot,true));
@@ -891,7 +896,12 @@ towerView.resize=function(){
  const minH=mobile?Math.max(520,Math.round((window.innerHeight||700)*.72)):360;
  const maxH=Math.round(((typeof window!=='undefined'&&window.innerHeight)||800)*(mobile?.62:.58));
  const height=Math.max(minH,Math.min(maxH,content));
- const layoutW=Math.max(stage.clientWidth,Math.ceil((towerView.layoutW||0)+48));
+ const fitWide=(towerView.rows||0)>0&&(towerView.rows||0)<=8;
+ const needW=Math.ceil((towerView.layoutW||0)+48);
+ if(!towerView.userZoom){
+  towerView.zoom=fitWide&&needW>stage.clientWidth?Math.max(.45,Math.min(1,(stage.clientWidth-24)/needW)):1
+ }
+ const layoutW=fitWide||towerView.zoom<1?stage.clientWidth:Math.max(stage.clientWidth,needW);
  stage.style.height=height+'px';
  stage.style.overflowY=content>height?'auto':'hidden';
  stage.style.overflowX=layoutW>stage.clientWidth?'auto':'hidden';
@@ -903,10 +913,12 @@ towerView.resize=function(){
  towerView.ctx.setTransform(scale,0,0,scale,0,0);
  towerView.w=w;towerView.h=h;
  if(layoutW>stage.clientWidth&&!towerView.userPan)stage.scrollLeft=Math.max(0,(layoutW-stage.clientWidth)/2);
- towerPaint()
+ else if(layoutW<=stage.clientWidth)stage.scrollLeft=0;
+ towerPaint();
+ towerCue(stage,content>height||layoutW>stage.clientWidth)
 };
-towerView.zoomBy=function(f){towerView.zoom=Math.max(.55,Math.min(2.1,towerView.zoom*f));towerPaintChrome();towerPaint()};
-towerView.fit=function(){towerView.zoom=1;towerView.panX=0;towerView.panY=0;towerPaintChrome();towerPaint()};
+towerView.zoomBy=function(f){towerView.userZoom=true;towerView.zoom=Math.max(.45,Math.min(2.1,towerView.zoom*f));towerPaintChrome();towerView.resize()};
+towerView.fit=function(){towerView.userZoom=false;towerView.panX=0;towerView.panY=0;towerView.userPan=false;towerPaintChrome();towerView.resize()};
 
 function towerScreen(b){
  const z=towerView.zoom||1;
@@ -968,6 +980,17 @@ function towerDrawStruts(c){
   c.restore()
  }
 }
+function towerWash(hex,amount=.58){
+ const n=String(hex||'#888').replace('#','');
+ const r=parseInt(n.slice(0,2),16),g=parseInt(n.slice(2,4),16),b=parseInt(n.slice(4,6),16);
+ const mix=v=>Math.round(v+(255-v)*amount);
+ return '#'+[mix(r),mix(g),mix(b)].map(v=>v.toString(16).padStart(2,'0')).join('')
+}
+function towerCue(stage,show){
+ if(typeof document==='undefined')return;
+ const cue=el('towercue');
+ if(cue)cue.hidden=!show
+}
 function towerPaint(){
  const c=towerView.ctx;if(!c||!towerView.w)return;
  const w=towerView.w,h=towerView.h;
@@ -994,9 +1017,9 @@ function towerDrawBlock(c,b){
  const dim=!!(fallen&&!fallen.has(b.id));
  const fill=b.boss?'#fff8e8':towerLibColor(b.n.lib);
  c.save();
- c.globalAlpha=(b.alpha??1)*(dim?.38:1);
+ c.globalAlpha=b.alpha??1;
  c.translate(p.x,p.y);c.rotate(p.rot);
- c.fillStyle=fill;
+ c.fillStyle=dim?towerWash(fill):fill;
  c.strokeStyle=selected?'#000':hover||chain?'#172d67':'#455469';
  c.lineWidth=selected?2.4:1.2;
  c.beginPath();c.rect(-p.w/2,-p.h/2,p.w,p.h);c.fill();c.stroke();
@@ -1005,7 +1028,7 @@ function towerDrawBlock(c,b){
   c.beginPath();c.rect(-p.w/2+4,-p.h/2+2,p.w-8,p.h-4);c.clip();
   const fitted=towerFitLabel(c,towerShort(b.n),p.w-12,b.boss);
   if(fitted){
-   c.fillStyle=b.boss?'#000':'#fff';
+   c.fillStyle=dim?'#243044':(b.boss?'#000':'#fff');
    c.font=(b.boss?'bold ':'')+fitted.size+'px Georgia, "Times New Roman", serif';
    c.textAlign='center';c.textBaseline='middle';
    c.fillText(fitted.text,0,1)
