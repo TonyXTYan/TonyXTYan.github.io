@@ -6,6 +6,7 @@ User-agent: *
 Allow: /
 
 Sitemap: https://tonyxtyan.github.io/sitemap.xml
+Sitemap: https://tonyxtyan.github.io/physlib_Extensions/sitemap.xml
 Sitemap: https://tonyxtyan.github.io/SRKit/sitemap.xml
 Sitemap: https://tonyxtyan.github.io/demo_SRKit_Navigator/sitemap.xml
 Sitemap: https://tonyxtyan.github.io/demo_SRKit_first_person/sitemap.xml

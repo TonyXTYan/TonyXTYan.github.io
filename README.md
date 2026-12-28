@@ -19,8 +19,8 @@ GitHub Pages user site, served at https://tonyxtyan.github.io/.
 | `/demo_GRKit_first_person/` | GRKit first-person demo with single and binary black holes, built from `claude/dev` |
 | `/AIP26_DIST/` | Copied here by `pages.yml` from that repo's default branch as it is (below) |
 | `/QMKit/demo/` | QMKit's labs (once called demos, so the addresses still say `demo`), a grid and a page for each; `/QMKit/demos/` only forwards old links to it; published from the QMKit repo (GitHub Pages, Actions) |
-| `/lean/` | Physics in Lean: the four physlib libraries, written by hand in `lean/index.html` |
-| `/lean/map/` | Theorem map with six Lean physics libraries, proof comparisons and upstream dependencies (below) |
+| `/physlib_Extensions/` | Six Lean physics libraries, published by [physlib_Extensions](https://github.com/TonyXTYan/physlib_Extensions) |
+| `/lean/`, `/lean/map/` | Compatibility links to the project overview and theorem map |
 | `/previews/` | Index of preview builds, written at each deploy (below) |
 | `/Apple-Silicon-Pareto-Frontier/` | Apple Silicon work per joule, published from that repo |
 | `/TeXCast/` | TeXCast examples (demo, sample talk, sample article), published from the TeXCast repo (GitHub Pages, Actions) |
@@ -118,23 +118,12 @@ the commit isn't fetched).
 
 ## Theorem map
 
-[The map](https://tonyxtyan.github.io/lean/map/) is a static snapshot of Cold Atoms, Quantum Mechanics, Quantum Optics, Relativity,
-Statistical Mechanics and Electromagnetism. The [repository directory](https://tonyxtyan.github.io/lean/map/#map/foundations)
-shows the upstream revisions, licences and references. The footer lists all six physics revisions.
-
-Pages serves `lean/map/` as checked in. The grid, network and proof paths use `data/index.json`, `areas.json`,
-`positions.json`, `groups.json` and `pairs.json` in that directory's `data/` folder. Opening a result loads its
-statement and source record from `data/records/`. The connections diagram loads `data/flow.json`. Tracing a proof or
-expanding a list of users loads the larger `data/foundations.json`. The site keeps saved results in the reader's browser.
-
-Update the snapshot files together. Positions, edges and records refer to the same ordered declarations.
-Keep the attribution files in `notices/` with the snapshot. The older four-library export `lean/map/data.json`
-is retained for existing readers and bookmark tests. The generator in `tools/lean_map.py` produces only that
-older format. `bookmarks.js` resolves old result, file, subject and library links, including links to retired proofs.
-
-Run `node --test tests/theorem-map.test.cjs` to check the snapshot and bookmarks. To try the site at its public
-path, serve the repository root with `python3 -m http.server --bind 127.0.0.1 8000` and visit
-`http://127.0.0.1:8000/lean/map/`.
+The [project repository](https://github.com/TonyXTYan/physlib_Extensions) owns the
+[map](https://tonyxtyan.github.io/physlib_Extensions/map/), snapshot, notices and tests.
+These old entry points forward the query string and fragment so saved links still select the right result.
+The portfolio keeps the original scripts, style sheet, data and licence notices at their old URLs
+for open tabs and direct data readers. This includes the four-library export at `/lean/map/data.json`.
+The project site publishes future snapshot updates.
 
 ## Commit heat map
 
