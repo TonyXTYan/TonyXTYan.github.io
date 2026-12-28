@@ -583,7 +583,7 @@ test('broken blocks pop forward, shatter on the floor, and leave survivors fixed
             hitFloor = true;
             if ((block.gen || 1) >= 2) gen2 = true;
             if (block.gen === 1 && block.body && block.body.velocity.y < 0) gen1Bounce = true;
-            assert.ok(Array.isArray(block.poly) && block.poly.length >= 3, 'shard is not an irregular polygon');
+            assert.ok(Array.isArray(block.poly) && block.poly.length >= 4, 'shard is not a jagged seam polygon');
           }
           if (block.state === 'dust') {
             dust = true;
@@ -777,6 +777,46 @@ test('dragging a block stays inside its clearance and does not overlap neighbour
     assert.ok(depth < 1, nodes[block.id].name + ' overlapped ' + nodes[other.id].name);
   }
   context.towerPointerCancel();
+});
+
+test('jagged seams tile a wooden block and keep child shards on the parent', () => {
+  const area = poly => {
+    let sum = 0;
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length];
+      sum += a.x * b.y - b.x * a.y;
+    }
+    return Math.abs(sum) / 2;
+  };
+  const inside = (poly, x, y) => {
+    let hit = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const a = poly[i], b = poly[j];
+      if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / ((b.y - a.y) || 1e-9) + a.x) hit = !hit;
+    }
+    return hit;
+  };
+  for (const [w, h, count] of [[240, 28, 4], [160, 28, 3], [80, 28, 2], [28, 80, 2]]) {
+    const vertical = w >= h;
+    const polys = context.towerFracturePolys(w, h, 17, count, vertical);
+    assert.equal(polys.length, count);
+    const total = polys.reduce((sum, poly) => sum + area(poly), 0);
+    assert.ok(Math.abs(total - w * h) < 1, 'seam pieces left a gap or overlap: ' + total + ' vs ' + (w * h));
+    for (const poly of polys) {
+      assert.ok(poly.length >= 4, 'seam piece is not jagged');
+      assert.ok(area(poly) > 8, 'seam piece collapsed into a needle');
+    }
+    for (let x = -w / 2 + 1; x < w / 2; x += 3) {
+      for (let y = -h / 2 + 1; y < h / 2; y += 3) {
+        const hits = polys.filter(poly => inside(poly, x, y)).length;
+        assert.ok(hits <= 1, 'seam pieces overlapped at ' + x + ',' + y);
+      }
+    }
+  }
+  const parent = context.towerFracturePolys(160, 28, 21, 3, true)[1];
+  const halves = context.towerSplitPoly(parent, true, 9);
+  assert.equal(halves.length, 2);
+  assert.ok(Math.abs(halves.reduce((sum, poly) => sum + area(poly), 0) - area(parent)) < 2);
 });
 
 test('hover chains walk omitted nodes and Pull stays disabled for blocks that already fell', () => {

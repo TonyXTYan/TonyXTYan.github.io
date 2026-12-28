@@ -1020,8 +1020,9 @@ function towerOnCollision(ev){
    const rel=Math.hypot(body.velocity.x-other.velocity.x,body.velocity.y-other.velocity.y);
    if(rel<1)return
   }
-  if(block.state==='debris'&&!block.crackUntil)block.crackUntil=now+60;
-  if(block.state==='shard'&&now>=(block.graceUntil||0))block.pendingSplit=true
+  if(block.state==='debris'&&!block.crackUntil){block.crackUntil=now+60;block.splitFloor=floorHit}
+  else if(block.state==='debris'&&floorHit)block.splitFloor=true;
+  if(block.state==='shard'&&now>=(block.graceUntil||0)){block.pendingSplit=true;block.splitFloor=floorHit||block.splitFloor}
  };
  for(const pair of ev.pairs){
   note(pair.bodyA,pair.bodyB);
@@ -1084,32 +1085,103 @@ function towerPolyCentroid(poly){
  for(const p of poly){x+=p.x;y+=p.y}
  return {x:x/poly.length,y:y/poly.length}
 }
-function towerFracturePolys(w,h,seed,count){
- const rnd=towerRng(typeof seed==='number'?seed:1);
- const impact={x:(rnd()-.5)*w*.28,y:h*.5-1};
- const rim=[];
- const edge=(x0,y0,x1,y1,n)=>{
-  for(let i=0;i<n;i++){
-   const t=(i+.5)/n;
-   rim.push({x:x0+(x1-x0)*t,y:y0+(y1-y0)*t})
-  }
- };
- edge(-w/2,-h/2,w/2,-h/2,3);
- edge(w/2,-h/2,w/2,h/2,2);
- edge(w/2,h/2,-w/2,h/2,3);
- edge(-w/2,h/2,-w/2,-h/2,2);
- rim.sort((a,b)=>Math.atan2(a.y-impact.y,a.x-impact.x)-Math.atan2(b.y-impact.y,b.x-impact.x));
- const pieces=count||3;
- const step=rim.length/pieces;
- const polys=[];
- for(let i=0;i<pieces;i++){
-  const a=rim[Math.floor(i*step)%rim.length];
-  const b=rim[Math.floor((i+1)*step)%rim.length];
-  const mid={x:(a.x+b.x)/2+(rnd()-.5)*3,y:(a.y+b.y)/2+(rnd()-.5)*3};
-  const jag={x:(impact.x+mid.x)/2+(rnd()-.5)*5,y:(impact.y+mid.y)/2+(rnd()-.5)*4};
-  polys.push([impact,a,mid,b,jag])
+function towerJaggedSeam(cut,start,end,span,rnd){
+ const pts=[{x:start.x,y:start.y}];
+ const n=1+(rnd()>.5?1:0);
+ for(let i=1;i<=n;i++){
+  const t=i/(n+1);
+  const j=(rnd()-.5)*Math.min(7,span*.28);
+  pts.push({x:start.x+(end.x-start.x)*t+(end.x===start.x?j:0),y:start.y+(end.y-start.y)*t+(end.y===start.y?j:0)})
  }
- return polys
+ pts.push({x:end.x,y:end.y});
+ return pts
+}
+function towerSeamValue(seam,t,vertical){
+ const along=vertical?'y':'x',coord=vertical?'x':'y';
+ if(t<=seam[0][along])return seam[0][coord];
+ if(t>=seam[seam.length-1][along])return seam[seam.length-1][coord];
+ for(let i=0;i<seam.length-1;i++){
+  const a=seam[i],b=seam[i+1];
+  if(t>=Math.min(a[along],b[along])&&t<=Math.max(a[along],b[along])){
+   const u=(t-a[along])/((b[along]-a[along])||1);
+   return a[coord]+(b[coord]-a[coord])*u
+  }
+ }
+ return seam[seam.length-1][coord]
+}
+function towerClipPolySeam(poly,seam,vertical,keepLow){
+ const along=vertical?'y':'x',coord=vertical?'x':'y';
+ const inside=p=>{
+  const s=towerSeamValue(seam,p[along],vertical);
+  return keepLow?p[coord]<=s+1e-6:p[coord]>=s-1e-6
+ };
+ const hit=(a,b)=>{
+  let lo=0,hi=1;
+  const aIn=inside(a);
+  for(let i=0;i<22;i++){
+   const m=(lo+hi)/2;
+   const p={x:a.x+(b.x-a.x)*m,y:a.y+(b.y-a.y)*m};
+   if(inside(p)===aIn)lo=m;else hi=m
+  }
+  const m=(lo+hi)/2;
+  return {x:a.x+(b.x-a.x)*m,y:a.y+(b.y-a.y)*m}
+ };
+ const out=[];
+ for(let i=0;i<poly.length;i++){
+  const a=poly[i],b=poly[(i+1)%poly.length];
+  const aIn=inside(a),bIn=inside(b);
+  if(aIn&&bIn)out.push({x:b.x,y:b.y});
+  else if(aIn&&!bIn)out.push(hit(a,b));
+  else if(!aIn&&bIn){out.push(hit(a,b));out.push({x:b.x,y:b.y})}
+ }
+ const onSeam=p=>Math.abs(p[coord]-towerSeamValue(seam,p[along],vertical))<.45;
+ const jagged=[];
+ for(let i=0;i<out.length;i++){
+  const a=out[i],b=out[(i+1)%out.length];
+  jagged.push(a);
+  if(onSeam(a)&&onSeam(b)){
+   const lo=Math.min(a[along],b[along]),hi=Math.max(a[along],b[along]);
+   const mids=seam.filter(p=>p[along]>lo+.2&&p[along]<hi-.2).sort((p,q)=>(b[along]>a[along]?1:-1)*(p[along]-q[along]));
+   for(const m of mids)jagged.push({x:m.x,y:m.y})
+  }
+ }
+ return jagged
+}
+function towerSplitPoly(poly,vertical,seed){
+ const xs=poly.map(p=>p.x),ys=poly.map(p=>p.y);
+ const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+ const rnd=towerRng(typeof seed==='number'?seed:1);
+ const seam=vertical
+  ?towerJaggedSeam(0,{x:(minX+maxX)/2,y:minY-1},{x:(minX+maxX)/2,y:maxY+1},maxX-minX,rnd)
+  :towerJaggedSeam(0,{x:minX-1,y:(minY+maxY)/2},{x:maxX+1,y:(minY+maxY)/2},maxY-minY,rnd);
+ return [true,false].map(keep=>towerClipPolySeam(poly,seam,vertical,keep)).filter(p=>p.length>=3)
+}
+function towerFracturePolys(w,h,seed,count,vertical){
+ const rnd=towerRng(typeof seed==='number'?seed:1);
+ const pieces=Math.max(2,count||2);
+ const seams=[];
+ if(vertical){
+  seams.push([{x:-w/2,y:-h/2},{x:-w/2,y:h/2}]);
+  for(let i=1;i<pieces;i++){
+   const cut=-w/2+w*i/pieces;
+   seams.push(towerJaggedSeam(cut,{x:cut,y:-h/2},{x:cut,y:h/2},w/pieces,rnd))
+  }
+  seams.push([{x:w/2,y:-h/2},{x:w/2,y:h/2}]);
+  return seams.slice(0,-1).map((left,i)=>{
+   const right=seams[i+1];
+   return left.concat(right.slice().reverse())
+  })
+ }
+ seams.push([{x:-w/2,y:-h/2},{x:w/2,y:-h/2}]);
+ for(let i=1;i<pieces;i++){
+  const cut=-h/2+h*i/pieces;
+  seams.push(towerJaggedSeam(cut,{x:-w/2,y:cut},{x:w/2,y:cut},h/pieces,rnd))
+ }
+ seams.push([{x:-w/2,y:h/2},{x:w/2,y:h/2}]);
+ return seams.slice(0,-1).map((top,i)=>{
+  const bot=seams[i+1];
+  return top.concat(bot.slice().reverse())
+ })
 }
 function towerShardBodies(){
  return towerView.blocks.filter(b=>b.state==='shard'&&b.body).length
@@ -1136,28 +1208,32 @@ function towerSpawnShard(block,poly,index,gen){
  const xs=local.map(p=>p.x),ys=local.map(p=>p.y);
  const w=Math.max(6,Math.max(...xs)-Math.min(...xs));
  const h=Math.max(4,Math.max(...ys)-Math.min(...ys));
- const ang=block.rot||0;
+ const ang=block.body?block.body.angle:(block.rot||0);
  const cos=Math.cos(ang),sin=Math.sin(ang);
- const wx=block.x+c.x*cos-c.y*sin;
- const wy=block.y+c.x*sin+c.y*cos;
+ const parent=block.body?block.body.position:towerScreen(block);
+ const sx=parent.x+(c.x*cos-c.y*sin)*z;
+ const sy=parent.y+(c.x*sin+c.y*cos)*z;
+ const world=towerWorldFromScreen(sx,sy);
+ const wx=world.x,wy=world.y;
  const now=towerView.anim?towerView.anim.t:0;
  const shard={
   id:'shard-'+block.id+'-g'+gen+'-'+index+'-'+Math.round(now),n:block.n,boss:false,state:'shard',kind:gen===1?'chunk':'splinter',gen,
   poly:local,w,h,x:wx,y:wy,ox:wx,oy:wy,rot:ang,
   alpha:1,fade:0,born:now,graceUntil:now+(gen===1?160:140),parentKey:block.parentKey||block.id,body:null
  };
- const p=towerScreen(shard);
- const body=M.Bodies.rectangle(p.x,p.y,Math.max(5,w*z),Math.max(4,h*z),{
+ const body=M.Bodies.rectangle(sx,sy,Math.max(5,w*z),Math.max(4,h*z),{
   friction:.38,restitution:.42,frictionAir:.012,density:.0016,angle:ang,
   collisionFilter:{group:0,category:0x0002,mask:0x0002|0x0004}
  });
- const burst=(index%2?1:-1)*(1.4+index*.2);
- M.Body.setVelocity(body,{x:(block.body?block.body.velocity.x:0)*.35+burst,y:-2.2-index*.15});
- M.Body.setAngularVelocity(body,(index%2?1:-1)*(.1+index*.015));
+ const pvx=block.body?block.body.velocity.x:0;
+ const pvy=block.body?block.body.velocity.y:0;
+ const pav=block.body?block.body.angularVelocity:0;
+ const nudge=(index%2?1:-1)*(0.5+(index%3)*0.3);
+ const vy=block.splitFloor?-Math.max(1.1,Math.min(3.8,Math.abs(pvy)*.45+.8)):pvy*.6;
+ M.Body.setVelocity(body,{x:pvx+nudge,y:vy});
+ M.Body.setAngularVelocity(body,pav+(index%2?1:-1)*.04);
  shard.body=body;
  body.towerBlock=shard;
- const hop=gen===1?-(3.2+index*.35):-(2.4+index*.3);
- M.Body.setVelocity(body,{x:(block.body?block.body.velocity.x:0)*.35+burst,y:hop});
  M.Composite.add(towerView.matter.engine.world,body);
  towerView.blocks.push(shard)
 }
@@ -1170,8 +1246,8 @@ function towerShatter(block){
  const M=towerMatterLib();
  if(!M||!towerView.matter||!block.body||block.shattered)return;
  block.shattered=true;
- const count=3+(typeof block.id==='number'?block.id%2:0);
- const polys=towerFracturePolys(block.w,block.h,typeof block.id==='number'?block.id+17:17,count);
+ const count=block.w>220?4:block.w>110?3:2;
+ const polys=towerFracturePolys(block.w,block.h,typeof block.id==='number'?block.id+17:17,count,true);
  polys.forEach((poly,i)=>towerSpawnShard(block,poly,i,1));
  towerRemoveBody(block);
  block.state='gone'
@@ -1186,9 +1262,9 @@ function towerSplitShard(block){
   block.state='gone';
   return
  }
- const count=2+(String(block.id).length%2);
- const polys=towerFracturePolys(block.w,block.h,String(block.id).length+gen*13,count);
- polys.forEach((poly,i)=>towerSpawnShard(block,poly,i,gen+1));
+ const parentPoly=block.poly&&block.poly.length>=3?block.poly:[{x:-block.w/2,y:-block.h/2},{x:block.w/2,y:-block.h/2},{x:block.w/2,y:block.h/2},{x:-block.w/2,y:block.h/2}];
+ const polys=towerSplitPoly(parentPoly,block.w>=block.h,String(block.id).length+gen*13);
+ (polys.length>=2?polys:towerFracturePolys(block.w,block.h,String(block.id).length+gen*13,2,block.w>=block.h)).forEach((poly,i)=>towerSpawnShard(block,poly,i,gen+1));
  towerRemoveBody(block);
  block.state='gone'
 }
