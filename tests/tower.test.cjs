@@ -445,6 +445,44 @@ test('sampled towers contain only the boss and its Lean dependencies', () => {
   assert.equal(lost.includes(2), true);
 });
 
+test('surviving blocks keep their rigid pose after a pull, and Undo restores it', () => {
+  const name = 'PhyslibQuantumOptics.chsh_bragg';
+  raise(name);
+  const before = new Map(towerView.blocks.map(b => [b.id, { x: b.x, y: b.y, w: b.w, h: b.h }]));
+  const support = towerView.remaining.find(id => id !== towerView.boss && towerDepends(nodes, towerView.boss, id));
+  const fallen = new Set(towerCollapse(nodes, towerView.remaining, support));
+  towerPull(support);
+  for (const id of towerView.remaining) {
+    const prev = before.get(id);
+    const block = towerView.blocks.find(b => b.id === id);
+    assert.ok(prev && block, nodes[id].name);
+    assert.equal(block.x, prev.x, nodes[id].name + ' moved sideways');
+    assert.equal(block.y, prev.y, nodes[id].name + ' changed height');
+    assert.equal(block.w, prev.w, nodes[id].name + ' changed width');
+    assert.equal(block.h, prev.h, nodes[id].name + ' changed height size');
+  }
+  for (const id of fallen) assert.equal(towerView.blocks.some(b => b.id === id), false);
+  assert.doesNotMatch(read('tower.js').slice(read('tower.js').indexOf('function towerBeginSettle'), read('tower.js').indexOf('function towerFinishPull')), /towerPlacements/);
+  towerUndo();
+  for (const [id, prev] of before) {
+    const block = towerView.blocks.find(b => b.id === id);
+    assert.ok(block, nodes[id].name + ' missing after undo');
+    assert.equal(block.x, prev.x);
+    assert.equal(block.y, prev.y);
+    assert.equal(block.w, prev.w);
+    assert.equal(block.h, prev.h);
+  }
+  towerPull(support);
+  towerReset();
+  for (const [id, prev] of before) {
+    const block = towerView.blocks.find(b => b.id === id);
+    assert.equal(block.x, prev.x);
+    assert.equal(block.y, prev.y);
+    assert.equal(block.w, prev.w);
+    assert.equal(block.h, prev.h);
+  }
+});
+
 test('Undo and Reset restore remaining blocks, clear impact, and rebuild the chain', () => {
   const name = 'PhyslibQuantumOptics.hom_visibility';
   raise(name);
