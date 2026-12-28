@@ -546,8 +546,10 @@ test('broken blocks pop forward, shatter on the floor, and leave survivors fixed
       let rose = false;
       let hitFloor = false;
       let shattered = false;
+      let gen2 = false;
+      let dust = false;
       const startY = new Map();
-      for (let frame = 0; frame < 280; frame++) {
+      for (let frame = 0; frame < 360; frame++) {
         context.towerStep(1 / 60, frame * 16);
         travelled = Math.max(travelled, Math.hypot(pull.x - startX, pull.y - pull.oy));
         towerView.w = 1176;
@@ -575,8 +577,10 @@ test('broken blocks pop forward, shatter on the floor, and leave survivors fixed
           if (block.state === 'shard') {
             shattered = true;
             hitFloor = true;
+            if ((block.gen || 1) >= 2) gen2 = true;
             assert.ok(Array.isArray(block.poly) && block.poly.length >= 3, 'shard is not an irregular polygon');
           }
+          if (block.state === 'dust') dust = true;
         }
         if (!towerView.anim) break;
       }
@@ -585,8 +589,10 @@ test('broken blocks pop forward, shatter on the floor, and leave survivors fixed
       assert.ok(rose, shortName + ' broken blocks never arced upward');
       assert.ok(hitFloor, shortName + ' broken blocks never reached the floor');
       assert.ok(shattered, shortName + ' floor impact never spawned wooden fragments');
+      assert.ok(gen2, shortName + ' shards never split into smaller splinters');
+      assert.ok(dust, shortName + ' splinters never crumbled into dust');
       assert.equal(towerView.anim, null);
-      assert.equal(towerView.blocks.some(b => b.state === 'debris' || b.state === 'shard' || b.state === 'wait'), false);
+      assert.equal(towerView.blocks.some(b => b.state === 'debris' || b.state === 'shard' || b.state === 'dust' || b.state === 'wait'), false);
       assert.equal(towerView.remaining.length, before.size);
     }
   } finally {
