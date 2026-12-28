@@ -201,69 +201,61 @@ function towerSampleReaches(graph,keep,user,used){
  }
  return false
 }
-function towerSample(graph,bossId,limit=TOWER_MAX){
+function towerPyramidTree(graph,bossId,allow,limit=TOWER_MAX){
  const cone=towerCone(graph,bossId);
- const ids=[...cone];
- if(ids.length<=limit)return ids.sort((a,b)=>a-b);
+ const pool=allow?new Set([...allow].filter(id=>id===bossId||cone.has(id))):cone;
  const paths=towerPathCounts(graph,bossId,cone);
- const users=new Map();
- for(const id of ids)users.set(id,towerUsersIn(graph,id,cone).size);
- const score=id=>towerSampleScore(graph,id,cone,paths,users);
- const keep=new Set([bossId]);
- const add=id=>{if(keep.size<limit&&cone.has(id))keep.add(id)};
- const climb=start=>{
-  let cur=start,guard=0;
-  while(cur!==bossId&&guard++<16){
-   const ups=(graph[cur]?.inc||[]).map(u=>u.i??u).filter(id=>cone.has(id)).sort((a,b)=>score(b)-score(a)||a-b);
-   const next=ups.find(id=>keep.has(id))??ups[0];
-   if(next==null)break;
-   add(next);cur=next
-  }
- };
- for(const key of towerKeystones(graph,bossId,6)){
-  if(keep.size>=limit-8)break;
-  add(key);climb(key);
-  const ups=(graph[key]?.inc||[]).map(u=>u.i??u).filter(id=>cone.has(id)&&id!==bossId).sort((a,b)=>score(b)-score(a)||a-b);
-  for(const up of ups.slice(0,2)){add(up);climb(up)}
- }
- const linked=id=>{
+ const users=new Map([...cone].map(id=>[id,towerUsersIn(graph,id,cone).size]));
+ const coneOut=id=>(graph[id]?.out||[]).map(d=>d.i??d).filter(x=>cone.has(x)&&x!==bossId);
+ const pickOut=id=>coneOut(id).filter(x=>pool.has(x));
+ const score=id=>{
   const n=graph[id];
-  if(!n)return false;
-  return n.out.some(d=>keep.has(d.i??d))||n.inc.some(u=>keep.has(u.i??u))
+  if(!n)return 0;
+  let s=coneOut(id).length*16+(users.get(id)||0)*2;
+  if(n.kind==='theorem')s+=40;
+  if((paths.get(id)||0)>=2)s+=20;
+  if(!coneOut(id).length)s-=24;
+  return s
  };
- for(let pass=0;pass<12&&keep.size<limit;pass++){
-  const ranked=ids.filter(id=>!keep.has(id)&&linked(id)).sort((a,b)=>score(b)-score(a)||a-b);
-  for(const id of ranked){
-   if(keep.size>=limit)break;
-   keep.add(id);
-   if(id!==bossId&&!towerSampleReaches(graph,keep,bossId,id))keep.delete(id)
+ const kids=new Map([[bossId,[]]]);
+ const parent=new Map();
+ const keep=[bossId];
+ const queue=[bossId];
+ const attach=(user,dep)=>{
+  if(keep.length>=limit||parent.has(dep)||dep===bossId)return false;
+  kids.get(user).push(dep);
+  parent.set(dep,user);
+  keep.push(dep);
+  kids.set(dep,[]);
+  queue.push(dep);
+  return true
+ };
+ while(queue.length&&keep.length<limit){
+  const user=queue.pop();
+  const deps=pickOut(user).filter(id=>!parent.has(id)).sort((a,b)=>score(b)-score(a)||a-b);
+  let taken=0;
+  for(const dep of deps){
+   if(taken>=2||keep.length>=limit)break;
+   if(attach(user,dep))taken++
   }
  }
  let guard=0;
- while(guard++<28&&keep.size<limit){
+ while(keep.length<limit&&guard++<limit*4){
   let added=false;
-  for(const id of [...keep]){
-   const deps=(graph[id]?.out||[]).map(d=>d.i??d).filter(x=>cone.has(x));
-   if(!deps.length||deps.some(x=>keep.has(x)))continue;
-   deps.sort((a,b)=>score(b)-score(a)||a-b);
-   keep.add(deps[0]);added=true;
-   if(keep.size>=limit)break
+  for(const user of keep.slice()){
+   if(keep.length>=limit)break;
+   const dep=pickOut(user).filter(id=>!parent.has(id)).sort((a,b)=>score(b)-score(a)||a-b)[0];
+   if(dep!=null&&attach(user,dep))added=true
   }
   if(!added)break
  }
- for(const id of [...keep])if(id!==bossId&&!towerSampleReaches(graph,keep,bossId,id))keep.delete(id);
- if(keep.size<Math.min(TOWER_MIN,cone.size)){
-  const ranked=ids.filter(id=>!keep.has(id)).sort((a,b)=>score(b)-score(a)||a-b);
-  for(const id of ranked){
-   if(keep.size>=Math.min(TOWER_MIN,cone.size))break;
-   keep.add(id);
-   if(id!==bossId&&!towerSampleReaches(graph,keep,bossId,id)){
-    climb(id);
-    if(!towerSampleReaches(graph,keep,bossId,id))keep.delete(id)
-   }
-  }
- }
- return [...keep].sort((a,b)=>a-b)
+ return {keep,kids,parent}
+}
+function towerSample(graph,bossId,limit=TOWER_MAX){
+ const cone=towerCone(graph,bossId);
+ if(!graph[bossId])return [];
+ const cap=cone.size<=limit?cone.size:limit;
+ return towerPyramidTree(graph,bossId,null,Math.max(1,cap)).keep.slice().sort((a,b)=>a-b)
 }
 function towerSampledDepth(graph,ids){
  const keep=new Set(ids),memo=new Map();
@@ -532,105 +524,71 @@ function towerResolveLayer(row,desired,size,gapX,branchGap){
 function towerPlacements(ids){
  const graph=typeof nodes!=='undefined'?nodes:[];
  const boss=towerView.boss;
- const support=ids.filter(id=>id===boss||towerDepends(graph,boss,id));
- const depths=towerSampledDepth(graph,support);
- const maxD=Math.max(0,...support.map(id=>depths.get(id)||0),0);
+ const allow=[...new Set(ids)];
  const width=towerView.w||800;
  const mobile=width<520;
  const gap=TOWER_GAP;
  const blockH=TOWER_MIN_H;
- const edges=towerHasseEdges(graph,support);
- const {supportsOf}=towerSupportMaps(edges);
- const {contactSupports,contactUsers,claimed,primary}=towerAssignContacts(graph,support,depths,supportsOf);
- const kids=new Map(support.map(id=>[id,[]]));
- for(const u of support){
-  const p=primary.get(u);
-  if(p!=null&&kids.has(p))kids.get(p).push(u)
- }
- for(const list of kids.values())list.sort((a,b)=>a-b);
- const label=new Map(support.map(id=>[id,towerLabelWidth(graph,id,boss,mobile)]));
- const subtree=new Map();
- const visiting=new Set();
- const subtreeW=id=>{
-  if(subtree.has(id))return subtree.get(id);
-  if(visiting.has(id))return label.get(id);
-  visiting.add(id);
-  const ch=kids.get(id)||[];
-  let inner=0;
-  ch.forEach((c,i)=>{inner+=subtreeW(c)+(i?gap:0)});
-  const w=Math.max(label.get(id),inner||0);
-  visiting.delete(id);
-  subtree.set(id,w);
-  return w
- };
- for(const id of support)subtreeW(id);
- const geom=new Map();
- const place=(id,left)=>{
-  const d=depths.get(id)||0;
-  const top=claimed.has(id)?Math.max(d+1,claimed.get(id)):d+1;
-  const h=Math.max(blockH,(top-d)*blockH);
-  const w=subtree.get(id);
-  const ch=kids.get(id)||[];
-  let inner=0;
-  ch.forEach((c,i)=>{inner+=subtree.get(c)+(i?gap:0)});
-  let x=left+Math.max(0,(w-inner)/2);
-  for(const c of ch){
-   place(c,x);
-   x+=subtree.get(c)+gap
+ const roots=[];
+ if(allow.includes(boss))roots.push(boss);
+ else{
+  for(const id of allow){
+   const usedBy=allow.some(u=>u!==id&&towerDepends(graph,u,id));
+   if(!usedBy)roots.push(id)
   }
-  geom.set(id,{id,d,top,w,h,left,right:left+w,x:left+w/2,y:d*blockH+h/2})
- };
- const roots=support.filter(id=>primary.get(id)==null).sort((a,b)=>(depths.get(a)||0)-(depths.get(b)||0)||a-b);
- let cursor=0;
- for(const id of roots){
-  place(id,cursor);
-  cursor+=subtree.get(id)+gap*2
- }
- for(const id of support)if(!geom.has(id)){
-  place(id,cursor);
-  cursor+=subtree.get(id)+gap*2
- }
- const snapshot=()=>[...geom.values()].map(b=>({id:b.id,left:b.left,right:b.right,w:b.w,x:b.x}));
- const restore=snap=>{for(const s of snap){const b=geom.get(s.id);b.left=s.left;b.right=s.right;b.w=s.w;b.x=s.x}};
- const walkKids=id=>{
-  const out=[];
-  const walk=n=>{out.push(n);for(const c of kids.get(n)||[])walk(c)};
-  walk(id);
-  return out
- };
- for(const u of support){
-  const g=geom.get(u);
-  if(!g)continue;
-  for(const s of contactSupports.get(u)||[]){
-   if(s===primary.get(u))continue;
-   const users=contactUsers.get(s)||[];
-   if(users.length!==1||users[0]!==u)continue;
-   const sg=geom.get(s);
-   if(!sg)continue;
-   if(Math.abs((sg.y+sg.h/2)-(g.y-g.h/2))>.6)continue;
-   if(g.left<sg.right-.5&&sg.left<g.right-.5)continue;
-   const dx=(g.right+gap)-sg.left;
-   const move=walkKids(s);
-   const snap=snapshot();
-   for(const id of move){const m=geom.get(id);m.left+=dx;m.right+=dx;m.x+=dx}
-   g.right=Math.max(g.right,geom.get(s).right);
-   g.w=g.right-g.left;g.x=(g.left+g.right)/2;
-   if(!towerLayoutHealthy(graph,geom))restore(snap)
-  }
+  if(!roots.length&&allow.length)roots.push(allow[0])
  }
  const blocks=[];
- let minX=0,maxX=0,topY=blockH;
- if(geom.size){
-  minX=Math.min(...[...geom.values()].map(b=>b.left));
-  maxX=Math.max(...[...geom.values()].map(b=>b.right));
-  const mid=(minX+maxX)/2;
-  for(const g of geom.values()){
-   towerPlace(blocks,graph,g.id,boss,g.x-mid,g.y,g.w,g.h);
-   topY=Math.max(topY,g.y+g.h/2)
-  }
- }
  const contacts=[];
- for(const [user,list] of contactSupports)for(const used of list)contacts.push({user,used});
+ let cursor=0,maxD=0,topY=blockH;
+ for(const root of roots){
+  const tree=towerPyramidTree(graph,root,allow,allow.length);
+  const depth=new Map();
+  const walkD=(id,d)=>{depth.set(id,d);for(const c of tree.kids.get(id)||[])walkD(c,d+1)};
+  walkD(root,0);
+  const localMax=Math.max(0,...tree.keep.map(id=>depth.get(id)||0));
+  maxD=Math.max(maxD,localMax);
+  const label=new Map(tree.keep.map(id=>[id,towerLabelWidth(graph,id,boss,mobile)]));
+  const subtree=new Map();
+  const subtreeW=id=>{
+   if(subtree.has(id))return subtree.get(id);
+   const ch=tree.kids.get(id)||[];
+   let inner=0;
+   ch.forEach((c,i)=>{inner+=subtreeW(c)+(i?gap:0)});
+   const w=Math.max(label.get(id)||88,inner||0);
+   subtree.set(id,w);
+   return w
+  };
+  subtreeW(root);
+  const place=(id,left)=>{
+   const ch=tree.kids.get(id)||[];
+   const w=subtree.get(id);
+   let inner=0;
+   ch.forEach((c,i)=>{inner+=subtree.get(c)+(i?gap:0)});
+   let x=left+Math.max(0,(w-inner)/2);
+   for(const c of ch){
+    place(c,x);
+    contacts.push({user:id,used:c});
+    x+=subtree.get(c)+gap
+   }
+   const d=depth.get(id)||0;
+   const yTop=(localMax-d+1)*blockH;
+   const leaf=!ch.length;
+   const yBot=leaf?0:yTop-blockH;
+   const h=Math.max(blockH,yTop-yBot);
+   towerPlace(blocks,graph,id,boss,left+w/2,yBot+h/2,w,h);
+   topY=Math.max(topY,yTop)
+  };
+  place(root,cursor);
+  cursor+=subtree.get(root)+gap*3
+ }
+ let minX=0,maxX=0;
+ if(blocks.length){
+  minX=Math.min(...blocks.map(b=>b.x-b.w/2));
+  maxX=Math.max(...blocks.map(b=>b.x+b.w/2));
+  const mid=(minX+maxX)/2;
+  for(const b of blocks){b.x-=mid;b.ox=b.x}
+ }
  return {blocks,top:topY+18,supports:contacts,layoutW:Math.max(0,maxX-minX),rows:maxD+1}
 }
 function towerLayout(){

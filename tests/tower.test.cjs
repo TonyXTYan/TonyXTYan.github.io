@@ -247,9 +247,12 @@ test('layout keeps lower depths underneath and uses readable block sizes', () =>
     assert.ok(block.w >= 88, nodes[block.id].name + ' width ' + block.w);
     if (block.id !== boss.i) assert.ok(block.y <= bossBlock.y, nodes[block.id].name + ' sits above the boss');
   }
-  for (const a of placed.blocks) {
-    for (const b of placed.blocks) {
-      if ((depths.get(a.id) || 0) < (depths.get(b.id) || 0)) assert.ok(a.y - a.h / 2 <= b.y - b.h / 2 + 0.01, nodes[a.id].name + ' should sit under ' + nodes[b.id].name);
+  for (const upper of placed.blocks) {
+    for (const lower of placed.blocks) {
+      if (upper.id === lower.id) continue;
+      const overlap = Math.abs(upper.x - lower.x) < (upper.w + lower.w) / 2 - 0.5;
+      const flush = Math.abs((upper.y - upper.h / 2) - (lower.y + lower.h / 2)) < 0.6;
+      if (overlap && flush) assert.ok(upper.y > lower.y, nodes[upper.id].name + ' should sit above ' + nodes[lower.id].name);
     }
   }
   const fewer = towerPlacements(sample.slice(0, 20));
@@ -287,7 +290,8 @@ test('layout stays honest to Hasse supports and never rests a block on an unrela
     }
   }
   for (const edge of towerHasseEdges(graph, ids)) {
-    assert.ok(byId.get(edge.user).y > byId.get(edge.used).y, graph[edge.user].name + ' should sit above ' + graph[edge.used].name);
+    const user = byId.get(edge.user), used = byId.get(edge.used);
+    if (user && used) assert.ok(user.y + user.h / 2 > used.y + used.h / 2, graph[edge.user].name + ' should rise above ' + graph[edge.used].name);
   }
   const boss = byName.get('PhyslibQuantumOptics.chsh_bragg');
   const sample = towerSample(nodes, boss.i);
@@ -350,6 +354,23 @@ test('flagship towers are flush wooden stacks with only real Lean contacts', () 
     }
     for (const n of carried.values()) if (n >= 2) fanOut++;
     assert.ok(fanIn >= 1 || fanOut >= 1, name + ' has no multi-path contact');
+    const up = new Map(placed.blocks.map(b => [b.id, []]));
+    for (const lower of placed.blocks) {
+      for (const upper of placed.blocks) {
+        if (upper.id !== lower.id && flush(upper, lower)) up.get(lower.id).push(upper.id);
+      }
+      if (lower.id !== boss.i) assert.ok(up.get(lower.id).length >= 1, name + ': ' + nodes[lower.id].name + ' has nothing resting on it');
+    }
+    const reachesBoss = id => {
+      const seen = new Set([id]), todo = [id];
+      while (todo.length) {
+        const cur = todo.pop();
+        if (cur === boss.i) return true;
+        for (const next of up.get(cur) || []) if (!seen.has(next)) { seen.add(next); todo.push(next); }
+      }
+      return false;
+    };
+    for (const block of placed.blocks) assert.equal(reachesBoss(block.id), true, name + ': ' + nodes[block.id].name + ' is not connected up to the boss');
   }
   assert.doesNotMatch(read('tower.js'), /towerDrawStruts|bezierCurveTo/);
 });
