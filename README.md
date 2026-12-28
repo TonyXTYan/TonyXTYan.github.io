@@ -122,17 +122,18 @@ the commit isn't fetched).
 Statistical Mechanics and Electromagnetism. The [repository directory](https://tonyxtyan.github.io/lean/map/#map/foundations)
 shows the upstream revisions, licences and references. The footer lists all six physics revisions.
 
-Pages serves `lean/map/` as checked in. The grid, network and proof paths use `data/index.json`, `areas.json`,
+Pages serves `lean/map/` as checked in. The grid, network, tower and proof paths use `data/index.json`, `areas.json`,
 `positions.json`, `groups.json` and `pairs.json` in that directory's `data/` folder. Opening a result loads its
 statement and source record from `data/records/`. The connections diagram loads `data/flow.json`. Tracing a proof or
-expanding a list of users loads the larger `data/foundations.json`. The site keeps saved results in the reader's browser.
+expanding a list of users loads the larger `data/foundations.json`. The Tower view stacks one theorem on the results
+it uses and drops exactly the proofs that depend on a pulled block. The site keeps saved results in the reader's browser.
 
 Update the snapshot files together. Positions, edges and records refer to the same ordered declarations.
 Keep the attribution files in `notices/` with the snapshot. The older four-library export `lean/map/data.json`
 is retained for existing readers and bookmark tests. The generator in `tools/lean_map.py` produces only that
 older format. `bookmarks.js` resolves old result, file, subject and library links, including links to retired proofs.
 
-Run `node --test tests/theorem-map.test.cjs` to check the snapshot and bookmarks. To try the site at its public
+Run `node --test tests/theorem-map.test.cjs tests/tower.test.cjs` to check the snapshot, bookmarks and tower logic. To try the site at its public
 path, serve the repository root with `python3 -m http.server --bind 127.0.0.1 8000` and visit
 `http://127.0.0.1:8000/lean/map/`.
 

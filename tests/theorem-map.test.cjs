@@ -17,7 +17,7 @@ const libraryOf = i => old.libraries[old.areas[old.files[i][0]][0]];
 
 test('the explorer loads scripts, styles and records from the Pages directory', () => {
   for (const [, file] of read('index.html').matchAll(/(?:script defer src|link rel="stylesheet" href)="([^"]+)"/g)) {
-    assert.match(file, /^[\w.-]+$/);
+    assert.match(file, /^(?:vendor\/)?[\w.-]+$/);
     assert.ok(read(file).length);
   }
   assert.equal(data('positions').length, nodes.length);
