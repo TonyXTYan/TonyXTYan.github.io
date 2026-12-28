@@ -1,0 +1,602 @@
+[
+  {
+    "kit": "QMKit",
+    "name": "tunnelling",
+    "topic": "Waves and interference",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "double-slit",
+    "topic": "Waves and interference",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "interpretations",
+    "topic": "Measurement and foundations",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "path-integral",
+    "topic": "Waves and interference",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "aharonov-bohm",
+    "topic": "Waves and interference",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "hofstadter",
+    "topic": "Waves and interference",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "carpet",
+    "topic": "Waves and interference",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "bloch-oscillations",
+    "topic": "Waves and interference",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "cat",
+    "topic": "Measurement and foundations",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "decoherence",
+    "topic": "Measurement and foundations",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "quantum-field",
+    "topic": "Measurement and foundations",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "qubit-decoherence",
+    "topic": "Measurement and foundations",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "collapse",
+    "topic": "Measurement and foundations",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "hydrogen",
+    "topic": "Matter and symmetries",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "bloch",
+    "topic": "Quantum control and information",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "jaynes-cummings",
+    "topic": "Quantum control and information",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "zeno",
+    "topic": "Measurement and foundations",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "polarisers",
+    "topic": "Light and atom optics",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "epr",
+    "topic": "Measurement and foundations",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "bell",
+    "topic": "Measurement and foundations",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "eraser",
+    "topic": "Measurement and foundations",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "ghost",
+    "topic": "Light and atom optics",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "spdc",
+    "topic": "Light and atom optics",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "hong-ou-mandel",
+    "topic": "Light and atom optics",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "reference-frames",
+    "topic": "Measurement and foundations",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "gravity-entanglement",
+    "topic": "Measurement and foundations",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "grover",
+    "topic": "Quantum control and information",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "shor",
+    "topic": "Quantum control and information",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "ion-gate",
+    "topic": "Quantum control and information",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "hanbury-brown-twiss",
+    "topic": "Light and atom optics",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "condensate",
+    "topic": "Matter and symmetries",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "fermi-sea",
+    "topic": "Matter and symmetries",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "calm-condensate",
+    "topic": "Matter and symmetries",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "feedback-cooling",
+    "topic": "Matter and symmetries",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "stern-gerlach",
+    "topic": "Light and atom optics",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "squeezing",
+    "topic": "Light and atom optics",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "teleportation",
+    "topic": "Quantum control and information",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "noether",
+    "topic": "Matter and symmetries",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "symmetry",
+    "topic": "Matter and symmetries",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "standard-model",
+    "topic": "Matter and symmetries",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "sandbox",
+    "topic": "Interactive puzzles",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "laser",
+    "topic": "Light and atom optics",
+    "kind": "bridge"
+  },
+  {
+    "kit": "QMKit",
+    "name": "laser-amplifier",
+    "topic": "Light and atom optics",
+    "kind": "bridge"
+  },
+  {
+    "kit": "QMKit",
+    "name": "universe",
+    "topic": "Matter and symmetries",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "eigenstates",
+    "topic": "Waves and interference",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "fourier-flight",
+    "topic": "Waves and interference",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "bowling",
+    "topic": "Interactive puzzles",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "golf",
+    "topic": "Interactive puzzles",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "galton",
+    "topic": "Interactive puzzles",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "sculptor",
+    "topic": "Interactive puzzles",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "catch",
+    "topic": "Interactive puzzles",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "cooling-arcade",
+    "topic": "Interactive puzzles",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "interferometer",
+    "topic": "Light and atom optics",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "stirap-courier",
+    "topic": "Light and atom optics",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "topological-conveyor",
+    "topic": "Waves and interference",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "noughts",
+    "topic": "Interactive puzzles",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "starlight",
+    "topic": "Light and atom optics",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "periodic",
+    "topic": "Matter and symmetries",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "pool",
+    "topic": "Interactive puzzles",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "gate-noughts",
+    "topic": "Quantum control and information",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "density-matrix",
+    "topic": "Measurement and foundations",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "number-states",
+    "topic": "Measurement and foundations",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "quantum-fluid",
+    "topic": "Matter and symmetries",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "scars",
+    "topic": "Waves and interference",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "bragg",
+    "topic": "Waves and interference",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "superposed-bragg",
+    "topic": "Waves and interference",
+    "kind": "shared"
+  },
+  {
+    "kit": "QMKit",
+    "name": "perturbation",
+    "topic": "Waves and interference",
+    "kind": "shared"
+  },
+  {
+    "kit": "SRKit",
+    "name": "twins",
+    "topic": "Spacetime and motion",
+    "kind": "shared"
+  },
+  {
+    "kit": "SRKit",
+    "name": "flyby",
+    "topic": "Spacetime and motion",
+    "kind": "shared"
+  },
+  {
+    "kit": "SRKit",
+    "name": "barn",
+    "topic": "Spacetime and motion",
+    "kind": "shared"
+  },
+  {
+    "kit": "SRKit",
+    "name": "train",
+    "topic": "Spacetime and motion",
+    "kind": "shared"
+  },
+  {
+    "kit": "SRKit",
+    "name": "clock",
+    "topic": "Spacetime and motion",
+    "kind": "shared"
+  },
+  {
+    "kit": "SRKit",
+    "name": "bell",
+    "topic": "Spacetime and motion",
+    "kind": "shared"
+  },
+  {
+    "kit": "SRKit",
+    "name": "diagram",
+    "topic": "Spacetime and motion",
+    "kind": "shared"
+  },
+  {
+    "kit": "SRKit",
+    "name": "speeds",
+    "topic": "Spacetime and motion",
+    "kind": "shared"
+  },
+  {
+    "kit": "SRKit",
+    "name": "turn",
+    "topic": "Spacetime and motion",
+    "kind": "shared"
+  },
+  {
+    "kit": "SRKit",
+    "name": "horizon",
+    "topic": "Spacetime and motion",
+    "kind": "shared"
+  },
+  {
+    "kit": "SRKit",
+    "name": "sky",
+    "topic": "Light and observation",
+    "kind": "shared"
+  },
+  {
+    "kit": "SRKit",
+    "name": "jets",
+    "topic": "Light and observation",
+    "kind": "shared"
+  },
+  {
+    "kit": "SRKit",
+    "name": "muons",
+    "topic": "Spacetime and motion",
+    "kind": "shared"
+  },
+  {
+    "kit": "SRKit",
+    "name": "ring",
+    "topic": "Spacetime and motion",
+    "kind": "shared"
+  },
+  {
+    "kit": "SRKit",
+    "name": "billiards",
+    "topic": "Spacetime and motion",
+    "kind": "shared"
+  },
+  {
+    "kit": "SRKit",
+    "name": "bend",
+    "topic": "Gravity and orbits",
+    "kind": "shared"
+  },
+  {
+    "kit": "SRKit",
+    "name": "lens",
+    "topic": "Gravity and orbits",
+    "kind": "shared"
+  },
+  {
+    "kit": "SRKit",
+    "name": "radar",
+    "topic": "Gravity and orbits",
+    "kind": "shared"
+  },
+  {
+    "kit": "SRKit",
+    "name": "orbiter",
+    "topic": "Gravity and orbits",
+    "kind": "shared"
+  },
+  {
+    "kit": "SRKit",
+    "name": "orbit",
+    "topic": "Gravity and orbits",
+    "kind": "shared"
+  },
+  {
+    "kit": "SRKit",
+    "name": "laplace",
+    "topic": "Gravity and orbits",
+    "kind": "shared"
+  },
+  {
+    "kit": "SRKit",
+    "name": "hail",
+    "topic": "Light and observation",
+    "kind": "shared"
+  },
+  {
+    "kit": "GRKit",
+    "name": "orbits",
+    "topic": "Curved spacetime and orbits",
+    "kind": "shared"
+  },
+  {
+    "kit": "GRKit",
+    "name": "lens",
+    "topic": "Curved spacetime and orbits",
+    "kind": "shared"
+  },
+  {
+    "kit": "GRKit",
+    "name": "trip",
+    "topic": "Curved spacetime and orbits",
+    "kind": "shared"
+  },
+  {
+    "kit": "GRKit",
+    "name": "merger",
+    "topic": "Gravitational waves",
+    "kind": "shared"
+  },
+  {
+    "kit": "GRKit",
+    "name": "message",
+    "topic": "Gravitational waves",
+    "kind": "shared"
+  },
+  {
+    "kit": "GRKit",
+    "name": "generator",
+    "topic": "Curved spacetime and orbits",
+    "kind": "shared"
+  },
+  {
+    "kit": "EMKit",
+    "name": "nmr",
+    "topic": "Magnetic resonance",
+    "kind": "shared"
+  },
+  {
+    "kit": "EMKit",
+    "name": "spin-echo",
+    "topic": "Magnetic resonance",
+    "kind": "shared"
+  },
+  {
+    "kit": "EMKit",
+    "name": "slab",
+    "topic": "Wave experiments",
+    "kind": "shared"
+  },
+  {
+    "kit": "EMKit",
+    "name": "poling",
+    "topic": "Wave experiments",
+    "kind": "shared"
+  },
+  {
+    "kit": "EMKit",
+    "name": "metasurface",
+    "topic": "Wave experiments",
+    "kind": "shared"
+  }
+]

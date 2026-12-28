@@ -17,6 +17,12 @@
       ];
       var path = location.pathname;
       var first = path.split("/")[1] || "";
+      // Physics Kits has a finite set of aliases. Do not rewrite arbitrary unknown suffixes.
+      var kitAlias = /^(?:physicskits|physicskit|physickit)$/i.test(first);
+      if (kitAlias && (path === "/" + first || path === "/" + first + "/")) {
+        if (path !== "/PhysicsKits/") location.replace("/PhysicsKits/" + location.search + location.hash);
+        return;
+      }
       // HeLab's manual moved to the public HeLabCore repo; the old address forwards there.
       if (first.toLowerCase() === "helab") {
         location.replace("/HeLabCore" + (path.slice(first.length + 1) || "/") + location.search + location.hash);

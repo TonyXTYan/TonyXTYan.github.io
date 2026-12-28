@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="native">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Physics Kits · interactive simulations</title>
+<link rel="canonical" href="https://tonyxtyan.github.io/PhysicsKits/">
+<link rel="stylesheet" href="./ui/base.css"><link rel="stylesheet" href="./ui/themes.css"><link rel="stylesheet" href="./ui/catalogue.css"><link rel="stylesheet" href="./ui/fonts.css">
+<script type="module" src="./ui/home.mjs"></script>
+<link rel="stylesheet" href="./ui/roadmap.css">
+</head>
+<body class="catalogue-page" data-kit-page="showcase">
+<a class="skip" href="#catalogue">Skip to simulations</a>
+<header class="site-bar">
+ <a class="wordmark" href="/PhysicsKits/" aria-label="Physics Kits home">Physics Kits</a>
+ <div class="site-actions" aria-label="Preview debug controls" hidden><span class="debug-label">Preview debug</span><label class="font-debug">Font <select id="fontPreview" aria-label="Font preview"></select></label><label for="pilotOnly" class="pilot-only"><input type="checkbox" id="pilotOnly"> Shared workbenches only</label></div>
+</header>
+<div class="catalogue-shell">
+ <section class="catalogue-intro" aria-label="Introduction">
+  <h1>Interactive physics</h1>
+  <p>Explore matter, light, space and time across four public simulation kits.</p>
+
+
+ </section>
+ <nav class="subject-nav kit-subject-nav" aria-label="Kit homepages and subject filters">
+  <div class="kit-subject-pair"><span class="kit-nav-label">Physics Kits</span><button data-kit="all" type="button" aria-pressed="true">All <span>109</span></button></div>
+  <div class="kit-subject-pair"><a data-kit-destination="home" href="/QMKit/">QMKit</a><button data-kit="QMKit" type="button" aria-pressed="false">Quantum <span>71</span></button></div>
+  <div class="kit-subject-pair"><a data-kit-destination="home" href="/SRKit/">SRKit</a><button data-kit="SRKit" type="button" aria-pressed="false">Special relativity <span>22</span></button></div>
+  <div class="kit-subject-pair"><a data-kit-destination="home" href="/GRKit/">GRKit</a><button data-kit="GRKit" type="button" aria-pressed="false">General relativity <span>6</span></button></div>
+  <div class="kit-subject-pair"><a data-kit-destination="home" href="/EMKit/">EMKit</a><button data-kit="EMKit" type="button" aria-pressed="false">Electromagnetism <span>10</span></button></div>
+ </nav>
+ <div class="find-bar">
+   <label for="labSearch">Find a simulation</label><input type="search" id="labSearch" placeholder="Name or topic" autocomplete="off">
+   <details id="browseOptions" class="browse-options">
+    <summary>View <span id="viewFilterBadge" hidden></span></summary>
+    <div class="browse-tools" aria-label="Catalogue view options">
+     <div class="option-overview"><p id="browseSummary" class="option-summary"></p><span id="count" class="option-count"></span></div>
+     <fieldset id="layout"><legend>Theme</legend>
+      <div class="direct-choices"><label><input type="radio" name="layout" value="native"> Modern</label><label><input type="radio" name="layout" value="plain"> Academic</label></div>
+     </fieldset>
+     <fieldset id="theme"><legend>Appearance</legend>
+      <div class="direct-choices"><label><input type="radio" name="theme" value="system"> System</label><label><input type="radio" name="theme" value="light"> Light</label><label><input type="radio" name="theme" value="dark"> Dark</label><label><input type="radio" name="theme" value="contrast"> High contrast</label></div>
+     </fieldset>
+     <fieldset class="view-filters"><legend>Filter</legend>
+      <div class="filter-choices"><label for="topicFilter">Topic <select id="topicFilter"><option value="all">All topics</option></select></label>
+       <label for="savedOnly" class="saved-only"><input type="checkbox" id="savedOnly"> Saved only</label></div>
+     </fieldset>
+
+     <fieldset id="catalogueView"><legend>Layout</legend>
+      <div class="direct-choices"><label><input type="radio" name="catalogueView" value="grid"> Grid</label><label><input type="radio" name="catalogueView" value="list"> List</label></div>
+     </fieldset>
+     <fieldset id="catalogueDensity"><legend>Density</legend>
+      <div class="direct-choices"><label><input type="radio" name="catalogueDensity" value="compact"> Compact</label><label><input type="radio" name="catalogueDensity" value="normal"> Normal</label><label><input type="radio" name="catalogueDensity" value="spacious"> Spacious</label></div>
+     </fieldset>
+     <fieldset id="groupBy"><legend>Group by</legend>
+      <div class="direct-choices"><label><input type="radio" name="groupBy" value="level"> Learning level</label><label><input type="radio" name="groupBy" value="topic"> Topic</label><label><input type="radio" name="groupBy" value="kit"> Kit</label><label><input type="radio" name="groupBy" value="none"> None</label></div>
+     </fieldset>
+     <fieldset id="sortOrder"><legend>Sort</legend>
+      <div class="direct-choices"><label><input type="radio" name="sortOrder" value="recommended"> Learning order</label><label><input type="radio" name="sortOrder" value="newest"> Newest</label><label><input type="radio" name="sortOrder" value="updated"> Latest updated</label><label><input type="radio" name="sortOrder" value="featured"> Workbench first</label><label><input type="radio" name="sortOrder" value="title"> A–Z</label><label><input type="radio" name="sortOrder" value="title-desc"> Z–A</label><label><input type="radio" name="sortOrder" value="kit"> Kit, then title</label></div>
+      <p class="catalogue-recency-note">Latest updated and Newest sort the remaining labs by source commit dates (UTC), irrespective of grouping. Unknown dates last.</p>
+     </fieldset>
+     <fieldset><legend>Previews</legend><div class="preview-options"><label for="showDescriptions"><input id="showDescriptions" type="checkbox"> Show descriptions</label><button id="motion" type="button" aria-pressed="true">Animated previews</button></div></fieldset>
+     <div class="option-actions native-view-actions"><button id="resetBrowse" type="button">Reset browsing</button><button id="closeView" type="button">Done</button></div>
+    </div>
+   </details>
+   <span id="resultStatus" class="visually-hidden" role="status"></span>
+   <button id="browseToggle" class="wb-only" type="button" aria-expanded="true" aria-controls="catalogue">Hide index</button>
+ </div>
+ <div class="catalogue-body" id="workspace">
+   <main id="catalogue" aria-label="Simulation catalogue">
+<div id="groups"><p role="status">Loading the simulation catalogue…</p></div><details class="lab-roadmap" data-roadmap="all" hidden><summary>Planned labs</summary><div class="planned-list"></div></details></main>
+   <section id="workbench" aria-label="Selected experiment" hidden>
+    <div class="workbench-title"><div><h2 id="activeLab">Select an experiment</h2><p id="wb-pilot-flag"></p></div><div class="wb-appearance"><label id="wbCanvasWrap" hidden>Canvas <select id="wbCanvas" aria-label="Workbench simulation canvas appearance"><option value="kit">Scene default</option><option value="match">Match page colour mode</option><option value="dark">Black</option><option value="light">White</option></select></label><a id="fullLab" href="/" target="_blank" rel="noopener">Open full lab</a></div></div>
+    <p id="mobile-open">Open the full lab to use its controls on this smaller screen.</p>
+    <iframe id="labframe" title="Live selected simulation"></iframe>
+   </section>
+ </div>
+ <footer class="site-footer">
+  <nav class="showcase-links" aria-label="Documentation"><a data-kit-destination="docs" href="/QMKit/docs/">Quantum mechanics</a><a data-kit-destination="docs" href="/SRKit/docs/">Special relativity</a><a data-kit-destination="docs" href="/GRKit/docs/">General relativity</a><a data-kit-destination="docs" href="/EMKit/docs/">Electromagnetism</a><a href="/lean/map/">PhysLib theorem map</a><a href="/">Tony Yan</a></nav>
+  <details><summary>About this collection and its evidence</summary>
+   <p id="collection-evidence-scope">Experiments and tools from the public native collections.</p>
+   <p>Open a lab’s information panel to see its interface and subject. Stars save experiments in this browser. Previews use native recordings, live views or stills. Observational skies stay dark.</p>
+   <p><a href="./release.json">Catalogue source pins and generated asset evidence</a> · <a id="font-licenses" href="/QMKit/demo/shared-ui/533d1be3e7d4/fonts/cmu-sans/LICENSE.txt">Font licenses</a> · <a href="./ui/LICENSE">UI license</a></p>
+   <p>Design references: <a href="https://www.walter-fendt.de/html5/phen/">Walter Fendt</a>, <a href="https://www.falstad.com/mathphysics.html">Falstad</a>, <a href="https://phet.colorado.edu/en/simulations/filter">PhET</a>, and <a href="https://ciechanow.ski/mechanical-watch/">Ciechanowski's explorable explanations</a>. <a href="https://github.com/TonyXTYan/TonyXTYan.github.io/blob/labs-shared/PLAN.md">Plan</a> · <a href="https://github.com/TonyXTYan/TonyXTYan.github.io/blob/labs-shared/GRAPHICS.md">Graphics contract</a> · <a href="https://github.com/TonyXTYan/TonyXTYan.github.io/blob/labs-shared/CLAIMS.md">Claims and proofs</a>.</p>
+ </details></footer>
+</div>
+<noscript><p>JavaScript is required for this catalogue and the simulations.</p></noscript>
+<script type="module" src="./ui/roadmap.mjs"></script>
+</body></html>

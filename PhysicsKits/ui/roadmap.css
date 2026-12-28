@@ -1,0 +1,26 @@
+/* The paper-and-pencil stamp marks an issue, without imitating a lab preview. */
+.catalogue-page .lab-roadmap{margin:.45rem 0 0;color:var(--ink);font:inherit;overflow-wrap:anywhere}
+.lab-roadmap[hidden]{display:none!important}
+.lab-roadmap summary{color:var(--soft);width:fit-content;max-width:100%;font-size:.92rem;line-height:1.4;padding:.48rem .1rem;cursor:pointer}
+.lab-roadmap summary:hover,.lab-roadmap summary:focus-visible{color:var(--ink);text-decoration:underline}
+.lab-roadmap :is(summary,a):focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.catalogue-page .lab-roadmap .planned-group-name{margin:.3rem 0 .5rem;color:var(--soft);font-size:.87rem;line-height:1.4}
+.lab-roadmap .planned-list{max-width:54rem;padding:0 0 .75rem}
+.catalogue-page .lab-roadmap a.planned-link{display:grid;grid-template-columns:10rem minmax(0,1fr);align-items:center;gap:1.15rem;padding:.5rem 0;color:var(--ink);text-decoration:none;line-height:1.4;min-width:0}
+.planned-link .planned-tile{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.45rem;box-sizing:border-box;min-height:6.25rem;padding:.7rem .4rem;border:1px dashed var(--edge);background:var(--paper);font-size:.86rem;text-align:center;color:var(--ink);font-weight:500}
+.planned-tile::before{content:"";width:1.6rem;height:1.6rem;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='M5 27l2-7L23 4a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L12 25zM7 20l5 5M20 7l5 5M17 27h11'/%3E%3C/svg%3E") center/contain no-repeat}
+.planned-copy{display:block;min-width:0}
+.planned-copy .planned-title{display:block;font-size:1.13rem;line-height:1.25}
+.planned-copy .planned-description{display:block;margin:.28rem 0 .45rem;font-size:.96rem}
+.planned-copy .planned-issue{font-size:.88rem;text-decoration:underline;text-underline-offset:.14em;margin-right:1rem}
+.planned-copy .planned-date{display:inline-block;color:var(--soft);font-size:.82rem}
+.planned-link:is(:hover,:focus-visible) .planned-title{text-decoration:underline}
+.planned-sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+:root[data-layout=plain] .lab-roadmap :is(summary,.planned-issue){color:var(--academic-link,LinkText);text-decoration:underline}
+:root[data-layout=plain] .planned-copy .planned-title{font-weight:bold}
+@media(any-pointer:coarse){.lab-roadmap summary{box-sizing:border-box;min-height:44px;align-content:center}}
+@media(max-width:42rem){
+ .catalogue-page .lab-roadmap a.planned-link{grid-template-columns:minmax(0,1fr);gap:.65rem}
+ .planned-link .planned-tile{flex-direction:row;min-height:3rem;padding:.55rem;gap:.5rem}
+ .planned-tile::before{flex:none;width:1.25rem;height:1.25rem}
+}
