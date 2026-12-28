@@ -376,12 +376,12 @@ function towerRebuild(){
  towerView.fallen=[];
  towerView.coneSize=towerCone(graph,boss).size;
  towerView.sampleSize=ids.length;
- towerView.perRow=towerPerRow(towerView.w);towerView.userPan=false;towerView.userZoom=false;towerView.collapseHeadroom=0;towerView.matter=null;
+ towerView.perRow=towerPerRow(towerView.w);towerView.userPan=false;towerView.userZoom=false;towerView.matter=null;
  towerLayout();
 }
 function towerSampleLimit(){
  const w=typeof window!=='undefined'?window.innerWidth:1200;
- if(w<=520)return 16;
+ if(w<=520)return 12;
  if(w<=1080)return 24;
  return TOWER_MAX
 }
@@ -606,7 +606,7 @@ function towerPlacements(ids,widthScale=1){
   const mid=(minX+maxX)/2;
   for(const b of blocks){b.x-=mid;b.ox=b.x}
  }
- return {blocks,top:topY+18,supports:contacts,layoutW:Math.max(0,maxX-minX),rows:maxD+1}
+ return {blocks,top:topY+70,supports:contacts,layoutW:Math.max(0,maxX-minX),rows:maxD+1}
 }
 function towerLayout(){
  const stageW=towerView.w||800;
@@ -723,7 +723,7 @@ function towerCommitAnim(){
  towerStop();
  towerView.blocks=towerView.blocks.filter(b=>b.state!=='gone'&&b.state!=='debris'&&b.state!=='wait'&&b.state!=='shard');
  towerView.topTo=null;
- towerView.collapseHeadroom=0;towerView.matter=null;
+ towerView.matter=null;
  if(typeof towerView.resize==='function')towerView.resize()
 }
 function towerHide(){
@@ -857,7 +857,7 @@ function towerAct(act){
 }
 function towerReset(){
  if(towerView.boss<0)return;
- towerStop();towerView.collapseHeadroom=0;towerView.matter=null;towerRebuild();towerView.history=[];towerClearImpact();
+ towerStop();towerView.matter=null;towerRebuild();towerView.history=[];towerClearImpact();
  if(typeof towerView.resize==='function')towerView.resize();
  towerView.focus=towerView.boss;towerView.hover=-1;towerView.chain=towerChain(towerView.boss);towerSyncCursor();
  if(typeof state!=='undefined'&&state.sel>=0&&towerView.boss>=0&&typeof inspect==='function')inspect(towerView.boss,false);
@@ -867,7 +867,7 @@ function towerUndo(){
  const prev=towerView.history.pop();
  if(!prev)return;
  towerStop();towerClearImpact();
- towerView.collapseHeadroom=0;towerView.matter=null;
+ towerView.matter=null;
  towerView.remaining=prev.remaining;towerView.fallen=prev.fallen;
  towerView.focus=towerView.remaining.includes(towerView.boss)?towerView.boss:towerView.remaining[0]??-1;towerView.hover=-1;
  towerView.chain=towerView.focus>=0?towerChain(towerView.focus):new Set();
@@ -891,6 +891,7 @@ function towerPull(id){
  block.state='pull';
  block.pullDir=towerPullDir(block);
  towerView.anim={kind:'pull',id,fallen,t:0,dur:280*scale,phase:'out'};
+ towerPaintChrome();
  towerLoop()
 }
 function towerPullClearance(block,dir){
@@ -950,7 +951,7 @@ function towerArmDebris(block,fallenIds,pulled){
   const side=Math.abs(dx)<4?((block.id%2)?1:-1):Math.sign(dx);
   const jitter=((block.id*17)%7)-3;
   const vx=side*(1.15+Math.abs(jitter)*.16)+jitter*.07;
-  const vy=-(9.1+(block.id%4)*.35);
+  const vy=-(6.9+(block.id%3)*.2);
   const spin=side*(.012+Math.min(.02,Math.abs(dx)/Math.max(90,block.w)*.015));
   M.Body.setVelocity(block.body,{x:pulled&&block.id===pulled.id?(block.pullDir||side)*1.6:vx,y:vy});
   M.Body.setAngularVelocity(block.body,pulled&&block.id===pulled.id?(block.pullDir||side)*.05:spin);
@@ -1028,9 +1029,6 @@ function towerBeginSettle(fallen){
   b.state=b.wakeAt? 'wait':'debris';
   b.alpha=1
  }
- towerView.collapseHeadroom=110;
- towerView.h=(towerView.h||640)+110;
- if(towerView.canvas){towerView.canvas.height=Math.round(towerView.h*(window.devicePixelRatio||1));towerView.canvas.style.height=towerView.h+'px'}
  towerStartMatter();
  for(const b of towerView.blocks.slice()){
   if(gone.has(b.id)&&b.state==='debris')towerArmDebris(b,gone,pulled)
@@ -1102,7 +1100,7 @@ function towerStepMatter(dt){
   if(b.state==='debris'&&b.startScreenY!=null&&towerScreen(b).y>b.startScreenY+24)b.fell=true;
   if(b.state==='debris'&&b.startScreenY!=null){
    const p=towerScreen(b);
-   const maxRise=b.startScreenY-90;
+   const maxRise=Math.max(8,b.startScreenY-58);
    const corners=towerDrawnCorners(b);
    const minX=Math.min(...corners.map(c=>c.x)),maxX=Math.max(...corners.map(c=>c.x));
    let sx=p.x,sy=p.y;
@@ -1135,7 +1133,7 @@ function towerStepMatter(dt){
    if(minX<4||maxX>(towerView.w||800)-4)b.fade=1
   }
   if(b.state==='shard'&&age>1900)b.fade=1;
-  if(b.state==='debris'&&now-(b.born||0)>2600)b.fade=1;
+  if(b.state==='debris'&&now-(b.born||0)>7000)b.fade=1;
   if(b.state==='debris'&&b.shattered)b.state='gone';
   if(b.fade){
    b.alpha=Math.max(0,(b.alpha??1)-dt*2.4);
@@ -1196,7 +1194,6 @@ function towerStep(dt,now){
   if(!moving||anim.t>anim.dur){
    towerView.blocks=towerView.blocks.filter(b=>b.state!=='gone'&&b.state!=='debris'&&b.state!=='wait'&&b.state!=='shard');
    towerView.anim=null;
-   if(towerView.collapseHeadroom){towerView.collapseHeadroom=0;towerView.resize()}
    towerPaintChrome();
    return false
   }
@@ -1219,21 +1216,21 @@ towerView.resize=function(){
   towerView.perRow=nextPer;towerView.fitWidth=width
  }
  const content=Math.ceil((towerView.top||180)+56);
- const mobile=typeof window!=='undefined'&&window.innerWidth<=740;
  const minH=Math.max(180,content);
- const maxH=Math.round(((typeof window!=='undefined'&&window.innerHeight)||800)*(mobile?.78:.58));
- const height=Math.max(minH,Math.min(maxH,content));
+ const height=minH;
  const needW=Math.ceil((towerView.layoutW||0)+28);
  if(!towerView.userZoom){
   towerView.zoom=needW>stage.clientWidth?Math.min(1,(stage.clientWidth-16)/needW):1
  }
  if(!(towerView.userZoom&&towerView.zoom>towerFitZoom()+.01))towerView.panX=0;
  const drawnH=Math.ceil((towerView.top||180)*(towerView.zoom||1)+56);
- stage.style.height=height+'px';
- stage.style.overflowY=drawnH>height?'auto':'hidden';
+ const canvasH=Math.max(height,drawnH);
+ stage.style.height=canvasH+'px';
+ stage.style.overflowY='hidden';
  stage.style.overflowX='hidden';
  stage.scrollLeft=0;
- const w=stage.clientWidth,h=Math.max(height,drawnH);
+ stage.scrollTop=0;
+ const w=stage.clientWidth,h=canvasH;
  const scale=Math.min(2,(typeof window!=='undefined'&&window.devicePixelRatio)||1);
  canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
  canvas.style.width=w+'px';canvas.style.height=h+'px';
@@ -1241,7 +1238,7 @@ towerView.resize=function(){
  towerView.ctx.setTransform(scale,0,0,scale,0,0);
  towerView.w=w;towerView.h=h;
  towerPaint();
- towerCue(stage,drawnH>height)
+ towerCue(stage,false)
 };
 function towerFitZoom(){
  const stage=typeof el==='function'?el('stage'):null;

@@ -703,7 +703,7 @@ test('pulling the boss and resizing keeps one block per remaining theorem', () =
   }
 });
 
-test('Undo and Reset clear collapse headroom left by a mid-collapse interrupt', () => {
+test('collapse keeps the stage height steady and reports the drop immediately', () => {
   const previous = context.motion.media.matches;
   const motionField = context.el('motion');
   const previousMotion = motionField.value;
@@ -711,16 +711,20 @@ test('Undo and Reset clear collapse headroom left by a mid-collapse interrupt', 
   motionField.value = 'on';
   try {
     raise('PhyslibQuantumOptics.chsh_bragg');
+    towerView.resize();
+    const height = towerView.h;
     const pull = towerView.blocks.find(b => nodes[b.id].name.split('.').pop() === 'outAmp');
     towerPull(pull.id);
+    assert.match(context.towerStatus(), /^Dropping \d+ blocks/);
     for (let frame = 0; frame < 30; frame++) context.towerStep(1 / 60, frame * 16);
-    assert.equal(towerView.collapseHeadroom, 110);
+    assert.equal(towerView.h, height);
     towerUndo();
-    assert.equal(towerView.collapseHeadroom, 0);
+    assert.equal(towerView.h, height);
     towerPull(pull.id);
     for (let frame = 0; frame < 30; frame++) context.towerStep(1 / 60, frame * 16);
     towerReset();
-    assert.equal(towerView.collapseHeadroom, 0);
+    towerView.resize();
+    assert.equal(towerView.h, height);
   } finally {
     context.motion.media.matches = previous;
     motionField.value = previousMotion;
