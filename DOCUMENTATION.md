@@ -37,7 +37,7 @@ The existing Lean documentation generator retains its own output, theorem statem
 
 ## 4. Agent guidance
 
-Keep AGENTS.md concise: one line pointing to this kit's detailed documentation contract, e.g. “Follow [documentation and evidence conventions](docs/documentation-style.md) for scientific explanations, units, examples, citations and validation.” Local contract pins this shared specification and records kit-specific exceptions. When an API/model/default changes, the same PR updates relevant guide, example, coverage or claims; avoid stale copied status counts.
+Keep AGENTS.md concise: one line pointing to this kit's detailed documentation contract, e.g. “Follow the documentation and evidence conventions in `docs/documentation-style.md` for scientific explanations, units, examples, citations and validation.” Local contract pins this shared specification and records kit-specific exceptions. When an API/model/default changes, the same PR updates relevant guide, example, coverage or claims; avoid stale copied status counts.
 
 ## 5. Adoption and acceptance
 
