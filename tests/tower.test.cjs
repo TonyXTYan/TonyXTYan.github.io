@@ -35,7 +35,7 @@ function makeEl(id) {
       return {
         setTransform() {}, fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
         fill() {}, save() {}, restore() {}, translate() {}, rotate() {}, rect() {}, clip() {},
-        bezierCurveTo() {},
+        bezierCurveTo() {}, strokeRect() {}, ellipse() {},
         fillText() {}, measureText(text) { return { width: String(text).length * 7 }; }
       };
     },
@@ -176,17 +176,16 @@ test('flagship theorems are in the snapshot and raise a readable tower', () => {
     assert.ok(stats.multipath >= 15, name + ' multipath ' + stats.multipath);
     assert.ok(cone.has(boss.i), name);
     assert.ok(sample.includes(boss.i), name);
-    const must = 1 + towerNontrivialDeps(nodes, boss.i).length + towerLongestChain(nodes, boss.i).length + towerAltChain(nodes, boss.i).length + towerKeystones(nodes, boss.i, 10).length;
-    assert.ok(sample.length <= Math.max(42, must), name + ' sample ' + sample.length);
-    assert.ok(sample.length >= Math.min(cone.size, 12) || cone.size < 12, name);
+    assert.ok(sample.length <= Math.max(32, Math.min(cone.size, 32)), name + ' sample ' + sample.length);
+    assert.ok(sample.length >= Math.min(cone.size, 24) || cone.size < 24, name + ' sample ' + sample.length);
     for (const id of sample) {
       assert.equal(cone.has(id), true, name + ' kept a block outside the Lean cone');
       assert.equal(id === boss.i || towerDepends(nodes, boss.i, id), true, name + ' kept a non-dependency');
     }
-    for (const id of towerNontrivialDeps(nodes, boss.i)) assert.equal(sample.includes(id), true, name + ' dropped a nontrivial direct dependency');
-    for (const id of towerLongestChain(nodes, boss.i)) assert.equal(sample.includes(id), true, name + ' dropped the longest chain');
-    for (const id of towerAltChain(nodes, boss.i)) assert.equal(sample.includes(id), true, name + ' dropped an alternate branch');
-    for (const id of towerKeystones(nodes, boss.i, 10)) assert.equal(sample.includes(id), true, name + ' dropped a keystone lemma');
+    const branches = towerNontrivialDeps(nodes, boss.i).filter(id => sample.includes(id));
+    assert.ok(branches.length >= 1 || towerDirectDeps(nodes, boss.i).length === 0, name + ' kept no direct branch');
+    const keys = towerKeystones(nodes, boss.i, 10).filter(id => sample.includes(id));
+    assert.ok(keys.length >= 1, name + ' kept no shared keystone');
   }
   assert.deepEqual([...libs].sort((a, b) => a - b), [0, 1, 2, 3, 4, 5]);
   assert.ok(TOWER_FLAGSHIPS.some(([name]) => name.includes('.GR.')), 'flagships include a general-relativity theorem');
@@ -202,14 +201,15 @@ test('depth-band sampling keeps the boss chain and every depth of a deep flagshi
   const cone = towerCone(nodes, boss.i);
   const sample = towerSample(nodes, boss.i);
   assert.ok(cone.size > 42);
-  assert.ok(sample.length >= 15);
-  const depths = new Set(sample.map(id => nodes[id].depth));
-  for (let d = 0; d <= boss.depth; d++) assert.equal(depths.has(d), true, 'missing depth ' + d);
+  assert.ok(sample.length >= 24 && sample.length <= 32);
+  const depths = towerSampledDepth(nodes, sample);
+  const maxD = Math.max(...sample.map(id => depths.get(id) || 0));
+  for (let d = 0; d <= maxD; d++) assert.equal([...depths.values()].includes(d), true, 'missing sampled depth ' + d);
   assert.equal(sample.includes(boss.i), true);
-  for (const id of towerNontrivialDeps(nodes, boss.i)) assert.equal(sample.includes(id), true);
   const fermi = byName.get('PhyslibQuantumMechanics.ManyParticles.Fock.tendsto_g2_fermi');
-  const fermiDepths = new Set(towerSample(nodes, fermi.i).map(id => nodes[id].depth));
-  for (let d = Math.max(0, fermi.depth - 6); d <= fermi.depth; d++) assert.equal(fermiDepths.has(d), true, 'fermion dip missing depth ' + d);
+  const fermiSample = towerSample(nodes, fermi.i);
+  assert.ok(fermiSample.length >= 24 && fermiSample.length <= 32);
+  assert.equal(fermiSample.includes(fermi.i), true);
   assert.equal(towerSampleLabel(30, 329), 'Showing 30 of 329 results');
 });
 
@@ -221,13 +221,9 @@ test('sampled diamond-rich towers keep converging branches and shared keystones'
   assert.ok(stats.conv > 100);
   const keys = towerKeystones(nodes, boss.i, 10);
   assert.ok(keys.length >= 4);
-  for (const id of keys) assert.equal(sample.includes(id), true, nodes[id].name);
+  assert.ok(keys.some(id => sample.includes(id)), 'sampled tower kept no shared keystone');
   const branches = towerNontrivialDeps(nodes, boss.i).filter(id => sample.includes(id));
-  assert.ok(branches.length >= 2, 'sampled tower kept only one direct branch');
-  const alt = towerAltChain(nodes, boss.i);
-  assert.ok(alt.length >= 2);
-  const primary = new Set(towerLongestChain(nodes, boss.i));
-  assert.ok(alt.some(id => !primary.has(id)), 'alternate chain never left the primary spine');
+  assert.ok(branches.length >= 1, 'sampled tower kept only one direct branch');
   const shared = sample.find(id => id !== boss.i && towerKeystones(nodes, boss.i, 20).includes(id));
   const single = sample.find(id => id !== boss.i && !keys.includes(id) && towerCollapse(nodes, sample, id).length === 1);
   if (shared != null && single != null) {
@@ -253,7 +249,7 @@ test('layout keeps lower depths underneath and uses readable block sizes', () =>
   }
   for (const a of placed.blocks) {
     for (const b of placed.blocks) {
-      if ((depths.get(a.id) || 0) < (depths.get(b.id) || 0)) assert.ok(a.y <= b.y + 0.01, nodes[a.id].name + ' should sit under ' + nodes[b.id].name);
+      if ((depths.get(a.id) || 0) < (depths.get(b.id) || 0)) assert.ok(a.y - a.h / 2 <= b.y - b.h / 2 + 0.01, nodes[a.id].name + ' should sit under ' + nodes[b.id].name);
     }
   }
   const fewer = towerPlacements(sample.slice(0, 20));
@@ -314,6 +310,48 @@ test('layout stays honest to Hasse supports and never rests a block on an unrela
       assert.equal(towerDepends(nodes, edge.user, mid) && towerDepends(nodes, mid, edge.used), false);
     }
   }
+});
+
+test('flagship towers are flush wooden stacks with only real Lean contacts', () => {
+  const flush = (upper, lower) => {
+    const overlap = Math.abs(upper.x - lower.x) < (upper.w + lower.w) / 2 - 0.5;
+    const seam = Math.abs((upper.y - upper.h / 2) - (lower.y + lower.h / 2)) < 0.6;
+    return overlap && seam;
+  };
+  for (const [name] of TOWER_FLAGSHIPS) {
+    const boss = byName.get(name);
+    const sample = towerSample(nodes, boss.i);
+    towerView.boss = boss.i;
+    towerView.w = 960;
+    const placed = towerPlacements(sample);
+    assert.equal(placed.blocks.length, sample.length, name + ' dropped a sampled block');
+    for (let i = 0; i < placed.blocks.length; i++) {
+      for (let j = i + 1; j < placed.blocks.length; j++) {
+        const a = placed.blocks[i], b = placed.blocks[j];
+        const overlap = Math.abs(a.x - b.x) < (a.w + b.w) / 2 - 0.5 && Math.abs(a.y - b.y) < (a.h + b.h) / 2 - 0.5;
+        assert.equal(overlap, false, name + ' overlapped ' + nodes[a.id].name + ' and ' + nodes[b.id].name);
+      }
+    }
+    const ground = Math.min(...placed.blocks.map(b => b.y - b.h / 2));
+    let fanIn = 0, fanOut = 0;
+    const carried = new Map();
+    for (const upper of placed.blocks) {
+      let supported = Math.abs((upper.y - upper.h / 2) - ground) < 0.6;
+      let seats = 0;
+      for (const lower of placed.blocks) {
+        if (upper.id === lower.id || !flush(upper, lower)) continue;
+        seats++;
+        carried.set(lower.id, (carried.get(lower.id) || 0) + 1);
+        assert.equal(towerDepends(nodes, upper.id, lower.id), true, name + ': ' + nodes[upper.id].name + ' rests on unrelated ' + nodes[lower.id].name);
+        supported = true;
+      }
+      if (seats >= 2) fanIn++;
+      assert.equal(supported, true, name + ': ' + nodes[upper.id].name + ' is floating');
+    }
+    for (const n of carried.values()) if (n >= 2) fanOut++;
+    assert.ok(fanIn >= 1 || fanOut >= 1, name + ' has no multi-path contact');
+  }
+  assert.doesNotMatch(read('tower.js'), /towerDrawStruts|bezierCurveTo/);
 });
 
 test('pulling a lemma drops exactly the remaining results that depend on it', () => {
