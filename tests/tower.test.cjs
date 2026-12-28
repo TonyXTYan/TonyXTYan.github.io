@@ -84,6 +84,7 @@ const context = {
   mapBookmark: vm.runInNewContext(read('bookmarks.js') + '\nmapBookmark'),
   pairs: JSON.parse(read('data/pairs.json'))
 };
+context.Matter = require('../lean/map/vendor/matter.min.js');
 vm.runInNewContext(read('tower.js'), context);
 const {
   TOWER_FLAGSHIPS, towerCone, towerDepends, towerSample, towerSampledDepth, towerLongestChain,
@@ -133,7 +134,9 @@ function raise(name) {
 test('the map page loads the tower module beside the existing views', () => {
   const html = read('index.html');
   const tower = read('tower.js');
+  assert.match(html, /src="vendor\/matter\.min\.js"/);
   assert.match(html, /src="tower\.js"/);
+  assert.ok(html.indexOf('vendor/matter.min.js') < html.indexOf('tower.js'));
   assert.match(html, /id="towercanvas"/);
   assert.match(html, /Enter or P pulls the focused block/);
   assert.match(read('proofs.js'), /\['tower','Tower'\]/);
@@ -541,7 +544,7 @@ test('falling blocks never deeply penetrate surviving blocks or the floor', () =
       let travelled = 0;
       for (let frame = 0; frame < 110; frame++) {
         context.towerStep(1 / 60, frame * 16);
-        travelled = Math.max(travelled, Math.abs(pull.x - startX));
+        travelled = Math.max(travelled, Math.hypot(pull.x - startX, pull.y - pull.oy));
         towerView.w = 1176;
         towerView.h = 640;
         towerView.zoom = 1;
@@ -554,6 +557,11 @@ test('falling blocks never deeply penetrate surviving blocks or the floor', () =
             if (standing.id === block.id || standing.state === 'gone' || standing.state === 'debris') continue;
             const depth = screenPenetration(block, standing);
             assert.ok(depth < 2, nodes[block.id].name + ' penetrated ' + nodes[standing.id].name + ' by ' + depth.toFixed(2) + 'px');
+          }
+          if (block.state === 'debris') {
+            const screenY = context.towerScreen(block).y;
+            if (block.startScreenY == null) block.startScreenY = screenY;
+            assert.ok(screenY >= block.startScreenY - 12, nodes[block.id].name + ' launched upward');
           }
         }
         if (!towerView.anim) break;

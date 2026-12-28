@@ -919,20 +919,114 @@ function towerArmDebris(block,fallenIds,pulled){
  block.alpha=1;
  block.vx=0;block.vy=0;block.spin=0;block.rot=0;
  block.rest=0;block.fade=0;
- if(lost.length&&Math.abs(arm)>block.w*.08){
-  const dir=arm<0?1:-1;
-  block.spin=dir*(.55+Math.min(.7,Math.abs(arm)/Math.max(40,block.w*.8)));
-  block.vx=dir*-22;
-  block.vy=-48
- }else{
-  block.spin=(block.id%2?1:-1)*.08;
-  block.vy=-42
+ if(!block.body)towerAddMatterBody(block,true);
+ else towerReleaseMatter(block);
+ const M=towerMatterLib();
+ if(M&&block.body){
+  let vx=0,spin=0;
+  if(towerSupportedFully(block)){
+   const dir=(block.ox??block.x)<0?-1:1;
+   vx=dir*1.1;spin=dir*.02
+  }else if(lost.length&&Math.abs(arm)>block.w*.08){
+   const dir=arm<0?1:-1;
+   vx=dir*.6;spin=dir*.035
+  }
+  if(pulled&&block.id===pulled.id){vx=(block.pullDir|| -1)*1.4;spin=(block.pullDir|| -1)*.03}
+  M.Body.setVelocity(block.body,{x:vx,y:0});
+  M.Body.setAngularVelocity(block.body,spin)
  }
- if(pulled&&block.id===pulled.id){
-  block.vx=(block.pullDir|| -1)*36;
-  block.vy=-30;
-  block.spin=(block.pullDir|| -1)*.45
+}
+function towerMatterLib(){
+ if(typeof Matter!=='undefined')return Matter;
+ if(typeof require==='function'){
+  try{return require('./vendor/matter.min.js')}catch(err){return null}
  }
+ return null
+}
+function towerWorldFromScreen(sx,sy){
+ const z=towerView.zoom||1;
+ const ground=(towerView.h||400)-28+(towerView.panY||0);
+ return {x:(sx-(towerView.w||800)/2-(towerView.panX||0))/z,y:(ground-sy)/z}
+}
+function towerSyncMatterBlock(block){
+ if(!block.body)return;
+ const world=towerWorldFromScreen(block.body.position.x,block.body.position.y);
+ block.x=world.x;block.y=world.y;block.rot=block.body.angle;
+ block.vx=block.body.velocity.x;block.vy=block.body.velocity.y
+}
+function towerAddMatterBody(block,dynamic){
+ const M=towerMatterLib();
+ if(!M||!towerView.matter)return;
+ const p=towerScreen(block);
+ const body=M.Bodies.rectangle(p.x,p.y,Math.max(4,p.w-1),Math.max(4,p.h-1),{
+  isStatic:!dynamic,
+  friction:dynamic?.45:.55,
+  restitution:dynamic?.12:.08,
+  frictionAir:dynamic?.01:0,
+  density:dynamic?.002:.001,
+  angle:block.rot||0
+ });
+ block.body=body;
+ if(dynamic&&block.startScreenY==null)block.startScreenY=p.y;
+ M.Composite.add(towerView.matter.engine.world,body)
+}
+function towerStartMatter(){
+ const M=towerMatterLib();
+ if(!M)return;
+ const engine=M.Engine.create({enableSleeping:false});
+ engine.gravity.x=0;engine.gravity.y=1.8;engine.gravity.scale=.001;
+ engine.positionIterations=10;engine.velocityIterations=8;
+ const w=towerView.w||800,h=towerView.h||640;
+ const floor=M.Bodies.rectangle(w/2,h+20,w+2400,80,{isStatic:true,friction:.55,restitution:.08});
+ M.Composite.add(engine.world,floor);
+ towerView.matter={engine,floor,acc:0};
+ for(const block of towerView.blocks){
+  if(block.state==='stack'||block.state==='wait'||block.state==='pull')towerAddMatterBody(block,false)
+ }
+}
+function towerReleaseMatter(block){
+ const M=towerMatterLib();
+ if(!M||!towerView.matter||!block.body)return;
+ M.Body.setStatic(block.body,false);
+ M.Body.set(block.body,{friction:.45,restitution:.12,frictionAir:.01,density:.002});
+ if(block.startScreenY==null)block.startScreenY=block.body.position.y
+}
+function towerBridgeGap(block){
+ const bottom=block.y-block.h/2;
+ const supports=towerView.blocks.filter(other=>{
+  if(other.id===block.id||other.state!=='stack')return false;
+  const top=other.y+other.h/2;
+  const overlap=Math.min(block.x+block.w/2,other.x+other.w/2)-Math.max(block.x-block.w/2,other.x-other.w/2);
+  return overlap>4&&Math.abs(bottom-top)<3
+ }).sort((a,b)=>a.x-b.x);
+ for(let i=0;i<supports.length-1;i++){
+  const gapL=supports[i].x+supports[i].w/2,gapR=supports[i+1].x-supports[i+1].w/2;
+  if(gapR-gapL>8)return (gapL+gapR)/2
+ }
+ return null
+}
+function towerSplitBridge(block){
+ const gap=towerBridgeGap(block);
+ if(gap==null||block.w<160)return;
+ const leftW=gap-1-(block.x-block.w/2),rightW=(block.x+block.w/2)-(gap+1);
+ if(leftW<36||rightW<36)return;
+ const left={...block,w:leftW,x:block.x-block.w/2+leftW/2,half:'L',body:null,startScreenY:null};
+ const right={...block,w:rightW,x:block.x+block.w/2-rightW/2,half:'R',body:null,startScreenY:null};
+ left.ox=left.x;right.ox=right.x;
+ const index=towerView.blocks.indexOf(block);
+ towerView.blocks.splice(index,1,left,right)
+}
+function towerSupportedFully(block){
+ const bottom=(block.oy??block.y)-block.h/2;
+ let covered=0;
+ for(const other of towerView.blocks){
+  if(other.id===block.id||other.state==='gone'||other.state==='debris')continue;
+  const top=(other.oy??other.y)+other.h/2;
+  if(Math.abs(bottom-top)>3)continue;
+  const overlap=Math.min((block.ox??block.x)+block.w/2,(other.ox??other.x)+other.w/2)-Math.max((block.ox??block.x)-block.w/2,(other.ox??other.x)-other.w/2);
+  if(overlap>0)covered+=overlap
+ }
+ return covered>block.w*.82
 }
 function towerBeginSettle(fallen){
  const gone=new Set(fallen);
@@ -951,7 +1045,11 @@ function towerBeginSettle(fallen){
   b.wakeAt=b===pulled||layer===0&&b.id===(pulled&&pulled.id)?0:Math.round((36+layer*42)*scale);
   b.state=b.wakeAt? 'wait':'debris';
   b.alpha=1;
-  if(!b.wakeAt)towerArmDebris(b,gone,pulled)
+  if(!b.wakeAt)towerSplitBridge(b)
+ }
+ towerStartMatter();
+ for(const b of towerView.blocks.slice()){
+  if(gone.has(b.id)&&b.state==='debris')towerArmDebris(b,gone,pulled)
  }
  towerView.anim={kind:'settle',fallen,t:0,dur:8000*scale,phase:'settle'};
  towerSyncCursor();
@@ -1137,6 +1235,96 @@ function towerSolveContacts(){
   }
  }
 }
+function towerDrawnCorners(block){
+ const p=towerScreen(block);
+ const c=Math.cos(p.rot),s=Math.sin(p.rot),hw=p.w/2,hh=p.h/2;
+ return [[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].map(([lx,ly])=>({x:p.x+lx*c-ly*s,y:p.y+lx*s+ly*c}))
+}
+function towerDrawnOverlap(a,b){
+ const ca=towerDrawnCorners(a),cb=towerDrawnCorners(b),axes=[];
+ for(const corners of [ca,cb]){
+  for(let i=0;i<4;i++){
+   const p=corners[i],q=corners[(i+1)%4],dx=q.x-p.x,dy=q.y-p.y,len=Math.hypot(dx,dy)||1;
+   axes.push({x:-dy/len,y:dx/len})
+  }
+ }
+ let best=Infinity,nx=0,ny=1;
+ for(const axis of axes){
+  let amin=Infinity,amax=-Infinity,bmin=Infinity,bmax=-Infinity;
+  for(const p of ca){const d=p.x*axis.x+p.y*axis.y; if(d<amin)amin=d; if(d>amax)amax=d}
+  for(const p of cb){const d=p.x*axis.x+p.y*axis.y; if(d<bmin)bmin=d; if(d>bmax)bmax=d}
+  const overlap=Math.min(amax,bmax)-Math.max(amin,bmin);
+  if(overlap<=0)return null;
+  if(overlap<best){
+   best=overlap;nx=axis.x;ny=axis.y;
+   const ac=(amin+amax)/2,bc=(bmin+bmax)/2;
+   if(ac<bc){nx=-nx;ny=-ny}
+  }
+ }
+ return {depth:best,nx,ny}
+}
+function towerSeparateDrawn(block){
+ const M=towerMatterLib();
+ for(let n=0;n<6;n++){
+  let moved=false;
+  for(const other of towerView.blocks){
+   if(other.id===block.id||other.state==='gone'||other.state==='debris')continue;
+   const hit=towerDrawnOverlap(block,other);
+   if(!hit||hit.depth<1.2)continue;
+   if(Math.abs(block.rot||0)>.001){
+    block.rot=0;
+    if(M&&block.body)M.Body.setAngle(block.body,0);
+   }
+   const p=towerScreen(block);
+   let sx=p.x+hit.nx*hit.depth, sy=p.y+hit.ny*hit.depth;
+   if(block.startScreenY!=null&&sy<block.startScreenY-10)sy=block.startScreenY-10;
+   const world=towerWorldFromScreen(sx,sy);
+   block.x=world.x;block.y=world.y;
+   if(M&&block.body)M.Body.setPosition(block.body,{x:sx,y:sy});
+   moved=true
+  }
+  if(!moved)break
+ }
+}
+function towerStepMatter(dt){
+ const M=towerMatterLib();
+ if(!M||!towerView.matter)return false;
+ towerView.matter.acc+=dt*1000;
+ const step=1000/60;
+ while(towerView.matter.acc>=step){
+  M.Engine.update(towerView.matter.engine,step);
+  towerView.matter.acc-=step
+ }
+ let moving=false;
+ for(const b of towerView.blocks){
+  if(b.state!=='debris'||!b.body)continue;
+  if(b.body.velocity.y<-.35)M.Body.setVelocity(b.body,{x:b.body.velocity.x,y:-.35});
+  if(b.startScreenY!=null&&b.body.position.y<b.startScreenY-8){
+   M.Body.setPosition(b.body,{x:b.body.position.x,y:b.startScreenY-8});
+   if(b.body.velocity.y<0)M.Body.setVelocity(b.body,{x:b.body.velocity.x,y:0})
+  }
+  towerSyncMatterBlock(b);
+  towerSeparateDrawn(b);
+  const ground=(towerView.h||640)-28;
+  const lowest=Math.max(...towerDrawnCorners(b).map(p=>p.y));
+  if(lowest>ground+1){
+   const sy=towerScreen(b).y-(lowest-ground-1);
+   const world=towerWorldFromScreen(towerScreen(b).x,sy);
+   b.y=world.y;
+   if(b.body)M.Body.setPosition(b.body,{x:b.body.position.x,y:sy});
+   if(b.body&&b.body.velocity.y>0)M.Body.setVelocity(b.body,{x:b.body.velocity.x,y:0})
+  }
+  const speed=Math.hypot(b.body.velocity.x,b.body.velocity.y);
+  if(speed<.35&&Math.abs(b.body.angularVelocity)<.02)b.rest=(b.rest||0)+dt;else b.rest=0;
+  if(b.rest>1.1)b.fade=1;
+  if(b.fade){
+   b.alpha=Math.max(0,(b.alpha??1)-dt*.7);
+   if(b.alpha<=.04)b.state='gone'
+  }
+  if(!b.fade||b.alpha>.04)moving=true
+ }
+ return moving||towerView.blocks.some(b=>b.state==='wait')
+}
 function towerStepDebris(dt){
  const G=1650;
  const debris=towerView.blocks.filter(b=>b.state==='debris');
@@ -1192,53 +1380,53 @@ function towerStep(dt,now){
    const dir=block.pullDir||towerPullDir(block);
    const ease=u*u*(3-2*u);
    block.pull=ease;
-   block.y=block.oy;
-   block.x=block.ox+dir*ease*block.w*1.18;
    const fallen=new Set(anim.fallen||[]);
-   for(let iter=0;iter<8;iter++){
-    for(const other of towerView.blocks){
-     if(other.id===block.id||other.state==='gone')continue;
-     const hit=towerSat(block,towerStaticBody(other));
-     if(!hit||hit.depth<=.04)continue;
-     if(fallen.has(other.id)){
-      other.x+=dir*(hit.depth+.4);
-      other.y=other.oy
-     }else{
-      block.x-=dir*(hit.depth+.4)
-     }
-    }
-   }
-   const standing=towerView.blocks.filter(other=>other.state!=='gone'&&other.id!==block.id);
+   const lift=block.h+8;
+   const rise=Math.min(1,ease*1.7);
+   const slide=Math.max(0,(ease-.45)/.55);
    for(const other of towerView.blocks){
     if(!fallen.has(other.id)||other.id===block.id)continue;
-    towerPushOutOfStatic(other,towerView.blocks.filter(item=>item.id!==other.id&&item.state!=='gone'&&!fallen.has(item.id)))
+    other.x=other.ox;other.rot=0;
+    other.y=other.oy+((other.oy??other.y)>block.oy+block.h/2-1?rise*lift:0)
    }
-   for(let n=0;n<20;n++){
-    let stuck=false;
-    for(const other of standing){
+   block.rot=0;
+   block.y=block.oy+rise*lift;
+   const clear=x=>{
+    block.x=x;
+    return towerView.blocks.every(other=>{
+     if(other.id===block.id||other.state==='gone')return true;
      const hit=towerSat(block,towerStaticBody(other));
-     if(!hit||hit.depth<=.04)continue;
-     block.x+=hit.nx*(hit.depth+.05);
-     block.y+=hit.ny*(hit.depth+.05);
-     stuck=true
+     return !hit||hit.depth<=.6
+    })
+   };
+   let dist=slide*block.w*1.18;
+   if(!clear(block.ox+dir*dist)){
+    let lo=0,hi=dist;
+    for(let i=0;i<12;i++){
+     const mid=(lo+hi)/2;
+     if(clear(block.ox+dir*mid))lo=mid;else hi=mid
     }
-    if(!stuck)break
+    dist=lo
    }
+   block.x=block.ox+dir*dist
   }
-  if(u>=1){towerBeginSettle(anim.fallen);towerSolveContacts()}
+  if(u>=1)towerBeginSettle(anim.fallen);
   return true
  }
  if(anim.phase==='settle'){
   const gone=new Set(anim.fallen||[]);
   const pulled=towerView.blocks.find(b=>gone.has(b.id)&&b.wakeAt===0)||null;
-  for(const b of towerView.blocks){
-   if(b.state!=='wait')continue;
-   if(anim.t>=(b.wakeAt||0))towerArmDebris(b,gone,pulled)
+  for(const b of towerView.blocks.slice()){
+   if(b.state!=='wait'||anim.t<(b.wakeAt||0))continue;
+   const M=towerMatterLib();
+   if(b.body&&towerView.matter&&M)M.Composite.remove(towerView.matter.engine.world,b.body);
+   b.body=null;
+   towerSplitBridge(b);
+   for(const piece of towerView.blocks){
+    if(piece.id===b.id&&piece.state==='wait')towerArmDebris(piece,gone,pulled)
+   }
   }
-  towerSolveContacts();
-  let moving=false;
-  const steps=5,h=dt/steps;
-  for(let i=0;i<steps;i++)moving=towerStepDebris(h)||moving;
+  const moving=towerStepMatter(dt);
   if(!moving||anim.t>anim.dur){
    towerView.blocks=towerView.blocks.filter(b=>b.state!=='gone'&&b.state!=='debris'&&b.state!=='wait');
    towerView.anim=null;
