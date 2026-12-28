@@ -630,7 +630,7 @@ button.flow-end:enabled:hover { background:none; color:#0000ee; text-decoration:
 .towerlive { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0) }
 #board.tower-mode .towerkey { color:var(--soft); font-size:.92rem }
 @media (max-width:740px) {
- #board.tower-mode #stage { min-height:clamp(520px,78dvh,760px); height:clamp(520px,78dvh,760px) }
+ #board.tower-mode #stage { min-height:220px; height:auto }
  .towerstatus { text-align:left; max-width:none }
  .towerflags { max-height:8.2rem; overflow:auto }
 }

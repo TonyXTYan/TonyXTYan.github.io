@@ -868,7 +868,7 @@ function towerPull(id){
  const scale=towerMotionScale();
  block.state='pull';
  block.pullDir=towerPullDir(block);
- towerView.anim={kind:'pull',id,fallen,t:0,dur:280*scale,phase:'out'};
+ towerView.anim={kind:'pull',id,fallen,t:0,dur:350*scale,phase:'out'};
  towerLoop()
 }
 function towerPullClearance(block,dir){
@@ -1089,7 +1089,7 @@ function towerPushOutOfStatic(b,standing){
 }
 function towerSolveContacts(){
   const standing=towerView.blocks.filter(b=>b.state==='stack'||b.state==='wait'||b.state==='pull');
- const survivors=towerView.blocks.filter(b=>b.state==='stack');
+ const survivors=towerView.blocks.filter(b=>b.state==='stack'||b.state==='wait'||b.state==='pull');
  const debris=towerView.blocks.filter(b=>b.state==='debris'&&!b.fade);
  for(let iter=0;iter<10;iter++){
   for(const b of debris){
@@ -1123,6 +1123,18 @@ function towerSolveContacts(){
    if(floor<0){b.y-=floor;stuck=true}
   }
   if(!stuck)break
+ }
+ for(const b of debris){
+  for(let n=0;n<12;n++){
+   const hit=standing.some(other=>{
+    const found=towerSat(b,towerStaticBody(other));
+    return found&&found.depth>1
+   });
+   if(!hit)break;
+   b.rot*=.5;
+   if(Math.abs(b.rot)<.01)b.rot=0;
+   towerPushOutOfStatic(b,standing)
+  }
  }
 }
 function towerStepDebris(dt){
@@ -1196,10 +1208,21 @@ function towerStep(dt,now){
      }
     }
    }
-   const survivors=towerView.blocks.filter(other=>other.state!=='gone'&&!fallen.has(other.id));
-   towerPushOutOfStatic(block,survivors);
+   const standing=towerView.blocks.filter(other=>other.state!=='gone'&&other.id!==block.id);
    for(const other of towerView.blocks){
-    if(fallen.has(other.id)&&other.id!==block.id)towerPushOutOfStatic(other,survivors)
+    if(!fallen.has(other.id)||other.id===block.id)continue;
+    towerPushOutOfStatic(other,towerView.blocks.filter(item=>item.id!==other.id&&item.state!=='gone'&&!fallen.has(item.id)))
+   }
+   for(let n=0;n<20;n++){
+    let stuck=false;
+    for(const other of standing){
+     const hit=towerSat(block,towerStaticBody(other));
+     if(!hit||hit.depth<=.04)continue;
+     block.x+=hit.nx*(hit.depth+.05);
+     block.y+=hit.ny*(hit.depth+.05);
+     stuck=true
+    }
+    if(!stuck)break
    }
   }
   if(u>=1){towerBeginSettle(anim.fallen);towerSolveContacts()}
@@ -1239,8 +1262,8 @@ towerView.resize=function(){
  }
  const content=Math.ceil((towerView.top||180)+56);
  const mobile=typeof window!=='undefined'&&window.innerWidth<=740;
- const minH=mobile?Math.max(520,Math.round((window.innerHeight||700)*.72)):360;
- const maxH=Math.round(((typeof window!=='undefined'&&window.innerHeight)||800)*(mobile?.62:.58));
+ const minH=mobile?Math.max(180,content):360;
+ const maxH=Math.round(((typeof window!=='undefined'&&window.innerHeight)||800)*(mobile?.78:.58));
  const height=Math.max(minH,Math.min(maxH,content));
  const needW=Math.ceil((towerView.layoutW||0)+28);
  if(!towerView.userZoom){
@@ -1335,7 +1358,7 @@ function towerPaint(){
 }
 function towerDrawBlock(c,b){
  const p=towerScreen(b);
- if(b.state==='pull')p.y-=Math.sin(Math.PI*(b.pull||0))*7*(towerView.zoom||1);
+ if(b.state==='pull')p.y-=Math.sin(Math.PI*(b.pull||0))*14*(towerView.zoom||1);
  const selected=b.id===towerView.focus||(typeof state!=='undefined'&&b.id===state.sel);
  const hover=b.id===towerView.hover;
  const fallen=towerFallSet();

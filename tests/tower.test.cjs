@@ -93,6 +93,36 @@ const {
   towerHide, towerShow, towerKey, towerChain, towerCanPull
 } = context;
 
+function screenCorners(block) {
+  const p = context.towerScreen(block);
+  const c = Math.cos(p.rot), s = Math.sin(p.rot), hw = p.w / 2, hh = p.h / 2;
+  return [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([lx, ly]) => ({
+    x: p.x + lx * c - ly * s,
+    y: p.y + lx * s + ly * c
+  }));
+}
+
+function screenPenetration(a, b) {
+  const ca = screenCorners(a), cb = screenCorners(b), axes = [];
+  for (const corners of [ca, cb]) {
+    for (let i = 0; i < 4; i++) {
+      const p = corners[i], q = corners[(i + 1) % 4];
+      const dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1;
+      axes.push({ x: -dy / len, y: dx / len });
+    }
+  }
+  let best = Infinity;
+  for (const axis of axes) {
+    let amin = Infinity, amax = -Infinity, bmin = Infinity, bmax = -Infinity;
+    for (const p of ca) { const d = p.x * axis.x + p.y * axis.y; amin = Math.min(amin, d); amax = Math.max(amax, d); }
+    for (const p of cb) { const d = p.x * axis.x + p.y * axis.y; bmin = Math.min(bmin, d); bmax = Math.max(bmax, d); }
+    const overlap = Math.min(amax, bmax) - Math.max(amin, bmin);
+    if (overlap <= 0) return 0;
+    best = Math.min(best, overlap);
+  }
+  return best;
+}
+
 function raise(name) {
   context.state.layout = 'tower';
   context.state.towerRoot = '';
@@ -496,6 +526,11 @@ test('falling blocks never deeply penetrate surviving blocks or the floor', () =
   try {
     for (const [root, shortName] of cases) {
       raise(root);
+      towerView.w = 1176;
+      towerView.h = 640;
+      towerView.zoom = 1;
+      towerView.fitWidth = 0;
+      context.towerLayout();
       const pull = towerView.blocks.find(b => nodes[b.id].name.split('.').pop() === shortName);
       assert.ok(pull, shortName);
       const fallen = new Set(towerCollapse(nodes, towerView.remaining, pull.id));
@@ -507,15 +542,18 @@ test('falling blocks never deeply penetrate surviving blocks or the floor', () =
       for (let frame = 0; frame < 110; frame++) {
         context.towerStep(1 / 60, frame * 16);
         travelled = Math.max(travelled, Math.abs(pull.x - startX));
+        towerView.w = 1176;
+        towerView.h = 640;
+        towerView.zoom = 1;
         for (const block of towerView.blocks) {
-          if (!fallen.has(block.id) || (block.state !== 'debris' && block.state !== 'pull')) continue;
-          const minY = Math.min(...context.towerCorners(block).map(p => p.y));
-          assert.ok(minY >= -1, nodes[block.id].name + ' sank through the floor');
-          for (const id of survivors) {
-            const standing = towerView.blocks.find(b => b.id === id);
-            if (!standing) continue;
-            const hit = context.towerSat(block, { x: standing.x, y: standing.y, w: standing.w, h: standing.h, rot: 0 });
-            assert.ok(!hit || hit.depth <= 1, nodes[block.id].name + ' penetrated ' + nodes[id].name + ' by ' + (hit && hit.depth));
+          if (block.state !== 'debris' && block.state !== 'pull') continue;
+          const floorY = Math.max(...screenCorners(block).map(p => p.y));
+          const ground = towerView.h - 28;
+          assert.ok(floorY <= ground + 2, nodes[block.id].name + ' sank through the floor');
+          for (const standing of towerView.blocks) {
+            if (standing.id === block.id || standing.state === 'gone' || standing.state === 'debris') continue;
+            const depth = screenPenetration(block, standing);
+            assert.ok(depth < 2, nodes[block.id].name + ' penetrated ' + nodes[standing.id].name + ' by ' + depth.toFixed(2) + 'px');
           }
         }
         if (!towerView.anim) break;
