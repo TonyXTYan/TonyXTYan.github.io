@@ -708,7 +708,7 @@ function towerCommitAnim(){
   return
  }
  towerStop();
- towerView.blocks=towerView.blocks.filter(b=>b.state!=='gone'&&b.state!=='debris'&&b.state!=='wait');
+ towerView.blocks=towerView.blocks.filter(b=>b.state!=='gone'&&b.state!=='debris'&&b.state!=='wait'&&b.state!=='shard');
  towerView.topTo=null
 }
 function towerHide(){
@@ -868,7 +868,7 @@ function towerPull(id){
  const scale=towerMotionScale();
  block.state='pull';
  block.pullDir=towerPullDir(block);
- towerView.anim={kind:'pull',id,fallen,t:0,dur:350*scale,phase:'out'};
+ towerView.anim={kind:'pull',id,fallen,t:0,dur:280*scale,phase:'out'};
  towerLoop()
 }
 function towerPullClearance(block,dir){
@@ -918,22 +918,21 @@ function towerArmDebris(block,fallenIds,pulled){
  block.state='debris';
  block.alpha=1;
  block.vx=0;block.vy=0;block.spin=0;block.rot=0;
- block.rest=0;block.fade=0;
+ block.rest=0;block.fade=0;block.born=towerView.anim?towerView.anim.t:0;
  if(!block.body)towerAddMatterBody(block,true);
  else towerReleaseMatter(block);
  const M=towerMatterLib();
  if(M&&block.body){
-  let vx=0,spin=0;
-  if(towerSupportedFully(block)){
-   const dir=(block.ox??block.x)<0?-1:1;
-   vx=dir*1.1;spin=dir*.02
-  }else if(lost.length&&Math.abs(arm)>block.w*.08){
-   const dir=arm<0?1:-1;
-   vx=dir*.6;spin=dir*.035
-  }
-  if(pulled&&block.id===pulled.id){vx=(block.pullDir|| -1)*1.4;spin=(block.pullDir|| -1)*.03}
-  M.Body.setVelocity(block.body,{x:vx,y:0});
-  M.Body.setAngularVelocity(block.body,spin)
+  const pullX=pulled?(pulled.ox??pulled.x):(block.ox??block.x);
+  const dx=(block.ox??block.x)-pullX;
+  const side=Math.abs(dx)<4?((block.id%2)?1:-1):Math.sign(dx);
+  const jitter=((block.id*17)%7)-3;
+  const vx=side*(1.15+Math.abs(jitter)*.16)+jitter*.07;
+  const vy=-(6.6+(block.id%5)*.5);
+  const spin=side*(.012+Math.min(.02,Math.abs(dx)/Math.max(90,block.w)*.015));
+  M.Body.setVelocity(block.body,{x:pulled&&block.id===pulled.id?(block.pullDir||side)*1.6:vx,y:vy});
+  M.Body.setAngularVelocity(block.body,pulled&&block.id===pulled.id?(block.pullDir||side)*.05:spin);
+  block.popped=true
  }
 }
 function towerMatterLib(){
@@ -961,10 +960,11 @@ function towerAddMatterBody(block,dynamic){
  const body=M.Bodies.rectangle(p.x,p.y,Math.max(4,p.w-1),Math.max(4,p.h-1),{
   isStatic:!dynamic,
   friction:dynamic?.45:.55,
-  restitution:dynamic?.12:.08,
+  restitution:dynamic?.18:.08,
   frictionAir:dynamic?.01:0,
   density:dynamic?.002:.001,
-  angle:block.rot||0
+  angle:block.rot||0,
+  collisionFilter:dynamic?{category:0x0002,mask:0x0002|0x0004}:{category:0x0001,mask:0}
  });
  block.body=body;
  if(dynamic&&block.startScreenY==null)block.startScreenY=p.y;
@@ -977,12 +977,9 @@ function towerStartMatter(){
  engine.gravity.x=0;engine.gravity.y=1.8;engine.gravity.scale=.001;
  engine.positionIterations=10;engine.velocityIterations=8;
  const w=towerView.w||800,h=towerView.h||640;
- const floor=M.Bodies.rectangle(w/2,h+20,w+2400,80,{isStatic:true,friction:.55,restitution:.08});
+ const floor=M.Bodies.rectangle(w/2,h-2,w+2400,28,{isStatic:true,friction:.62,restitution:.22,collisionFilter:{category:0x0004,mask:0x0002}});
  M.Composite.add(engine.world,floor);
- towerView.matter={engine,floor,acc:0};
- for(const block of towerView.blocks){
-  if(block.state==='stack'||block.state==='wait'||block.state==='pull')towerAddMatterBody(block,false)
- }
+ towerView.matter={engine,floor,acc:0,floorY:h-16}
 }
 function towerReleaseMatter(block){
  const M=towerMatterLib();
@@ -1042,11 +1039,13 @@ function towerBeginSettle(fallen){
  for(const b of towerView.blocks){
   if(!gone.has(b.id))continue;
   const layer=Math.max(0,Math.round(((b.oy??b.y)-baseY)/32));
-  b.wakeAt=b===pulled||layer===0&&b.id===(pulled&&pulled.id)?0:Math.round((36+layer*42)*scale);
+  b.wakeAt=b===pulled||layer===0&&b.id===(pulled&&pulled.id)?0:Math.round((18+layer*28)*scale);
   b.state=b.wakeAt? 'wait':'debris';
-  b.alpha=1;
-  if(!b.wakeAt)towerSplitBridge(b)
+  b.alpha=1
  }
+ towerView.collapseHeadroom=110;
+ towerView.h=(towerView.h||640)+110;
+ if(towerView.canvas){towerView.canvas.height=Math.round(towerView.h*(window.devicePixelRatio||1));towerView.canvas.style.height=towerView.h+'px'}
  towerStartMatter();
  for(const b of towerView.blocks.slice()){
   if(gone.has(b.id)&&b.state==='debris')towerArmDebris(b,gone,pulled)
@@ -1286,6 +1285,46 @@ function towerSeparateDrawn(block){
   if(!moved)break
  }
 }
+function towerFloorY(){
+ return towerView.matter&&towerView.matter.floorY!=null?towerView.matter.floorY:(towerView.h||640)-16
+}
+function towerShatter(block){
+ const M=towerMatterLib();
+ if(!M||!towerView.matter||!block.body||block.shattered)return;
+ const speed=Math.hypot(block.body.velocity.x,block.body.velocity.y);
+ block.shattered=true;
+ const count=3+(block.id%3);
+ const px=block.body.position.x,py=block.body.position.y;
+ const vx=block.body.velocity.x,vy=block.body.velocity.y;
+ M.Composite.remove(towerView.matter.engine.world,block.body);
+ block.body=null;
+ if(speed<2.4){
+  block.state='debris';
+  block.fade=1;
+  block.shattered=true;
+  return
+ }
+ block.state='gone';
+ const z=towerView.zoom||1;
+ for(let i=0;i<count;i++){
+  const ang=-Math.PI/2+(i-(count-1)/2)*.55;
+  const shard={
+   id:'shard-'+block.id+'-'+i,n:block.n,boss:false,state:'shard',
+   w:Math.max(22,block.w/(count*.55)),h:Math.max(12,block.h*.55),
+   x:block.x,y:block.y,ox:block.x,oy:block.y,rot:block.rot||0,
+   alpha:1,fade:0,born:towerView.anim?towerView.anim.t:0,body:null
+  };
+  const body=M.Bodies.rectangle(px+(i-(count-1)/2)*10*z,py-4,Math.max(6,shard.w*z-1),Math.max(6,shard.h*z-1),{
+   friction:.4,restitution:.34,frictionAir:.012,density:.0016,
+   collisionFilter:{category:0x0002,mask:0x0002|0x0004}
+  });
+  M.Body.setVelocity(body,{x:vx+Math.cos(ang)*(2.2+i*.35),y:Math.min(-1.2,vy*.25)+Math.sin(ang)*1.4});
+  M.Body.setAngularVelocity(body,(i%2?1:-1)*(.08+i*.02));
+  shard.body=body;
+  M.Composite.add(towerView.matter.engine.world,body);
+  towerView.blocks.push(shard)
+ }
+}
 function towerStepMatter(dt){
  const M=towerMatterLib();
  if(!M||!towerView.matter)return false;
@@ -1296,32 +1335,49 @@ function towerStepMatter(dt){
   towerView.matter.acc-=step
  }
  let moving=false;
- for(const b of towerView.blocks){
-  if(b.state!=='debris'||!b.body)continue;
-  if(b.body.velocity.y<-.35)M.Body.setVelocity(b.body,{x:b.body.velocity.x,y:-.35});
-  if(b.startScreenY!=null&&b.body.position.y<b.startScreenY-8){
-   M.Body.setPosition(b.body,{x:b.body.position.x,y:b.startScreenY-8});
-   if(b.body.velocity.y<0)M.Body.setVelocity(b.body,{x:b.body.velocity.x,y:0})
-  }
+ const floorY=towerFloorY();
+ const now=towerView.anim?towerView.anim.t:0;
+ for(const b of towerView.blocks.slice()){
+  if((b.state!=='debris'&&b.state!=='shard')||!b.body)continue;
   towerSyncMatterBlock(b);
-  towerSeparateDrawn(b);
-  const ground=(towerView.h||640)-28;
+  if(b.state==='debris'&&b.startScreenY!=null&&towerScreen(b).y>b.startScreenY+24)b.fell=true;
+  if(b.state==='debris'&&b.startScreenY!=null){
+   const p=towerScreen(b);
+   const maxRise=b.startScreenY-90;
+   let sx=Math.max(18,Math.min((towerView.w||800)-18,p.x));
+   let sy=p.y;
+   if(sy<maxRise){sy=maxRise;if(b.body.velocity.y<0)M.Body.setVelocity(b.body,{x:b.body.velocity.x,y:.4})}
+   if(sx!==p.x||sy!==p.y){
+    const world=towerWorldFromScreen(sx,sy);
+    b.x=world.x;b.y=world.y;
+    M.Body.setPosition(b.body,{x:sx,y:sy})
+   }
+  }
   const lowest=Math.max(...towerDrawnCorners(b).map(p=>p.y));
-  if(lowest>ground+1){
-   const sy=towerScreen(b).y-(lowest-ground-1);
+  if(b.state==='debris'&&!b.shattered&&lowest>=floorY-2&&(b.fell||b.body.velocity.y>1.2)){
+   towerShatter(b);
+   moving=true;
+   continue
+  }
+  if(lowest>floorY+8){
+   const sy=towerScreen(b).y-(lowest-floorY);
    const world=towerWorldFromScreen(towerScreen(b).x,sy);
    b.y=world.y;
-   if(b.body)M.Body.setPosition(b.body,{x:b.body.position.x,y:sy});
-   if(b.body&&b.body.velocity.y>0)M.Body.setVelocity(b.body,{x:b.body.velocity.x,y:0})
+   M.Body.setPosition(b.body,{x:b.body.position.x,y:sy});
+   if(b.body.velocity.y>0)M.Body.setVelocity(b.body,{x:b.body.velocity.x,y:0})
   }
-  const speed=Math.hypot(b.body.velocity.x,b.body.velocity.y);
-  if(speed<.35&&Math.abs(b.body.angularVelocity)<.02)b.rest=(b.rest||0)+dt;else b.rest=0;
-  if(b.rest>1.1)b.fade=1;
+  const age=b.state==='shard'?now-(b.born||0):0;
+  if(b.state==='shard'&&age>1900)b.fade=1;
+  if(b.state==='debris'&&now-(b.born||0)>2600)b.fade=1;
+  if(b.state==='debris'&&b.shattered)b.state='gone';
   if(b.fade){
-   b.alpha=Math.max(0,(b.alpha??1)-dt*.7);
-   if(b.alpha<=.04)b.state='gone'
+   b.alpha=Math.max(0,(b.alpha??1)-dt*2.4);
+   if(b.alpha<=.04){
+    if(b.body)M.Composite.remove(towerView.matter.engine.world,b.body);
+    b.body=null;b.state='gone'
+   }
   }
-  if(!b.fade||b.alpha>.04)moving=true
+  if(b.state==='debris'||b.state==='shard')moving=true
  }
  return moving||towerView.blocks.some(b=>b.state==='wait')
 }
@@ -1380,35 +1436,9 @@ function towerStep(dt,now){
    const dir=block.pullDir||towerPullDir(block);
    const ease=u*u*(3-2*u);
    block.pull=ease;
-   const fallen=new Set(anim.fallen||[]);
-   const lift=block.h+8;
-   const rise=Math.min(1,ease*1.7);
-   const slide=Math.max(0,(ease-.45)/.55);
-   for(const other of towerView.blocks){
-    if(!fallen.has(other.id)||other.id===block.id)continue;
-    other.x=other.ox;other.rot=0;
-    other.y=other.oy+((other.oy??other.y)>block.oy+block.h/2-1?rise*lift:0)
-   }
    block.rot=0;
-   block.y=block.oy+rise*lift;
-   const clear=x=>{
-    block.x=x;
-    return towerView.blocks.every(other=>{
-     if(other.id===block.id||other.state==='gone')return true;
-     const hit=towerSat(block,towerStaticBody(other));
-     return !hit||hit.depth<=.6
-    })
-   };
-   let dist=slide*block.w*1.18;
-   if(!clear(block.ox+dir*dist)){
-    let lo=0,hi=dist;
-    for(let i=0;i<12;i++){
-     const mid=(lo+hi)/2;
-     if(clear(block.ox+dir*mid))lo=mid;else hi=mid
-    }
-    dist=lo
-   }
-   block.x=block.ox+dir*dist
+   block.y=block.oy+ease*10;
+   block.x=block.ox+dir*ease*Math.max(28,block.w*.42)
   }
   if(u>=1)towerBeginSettle(anim.fallen);
   return true
@@ -1421,15 +1451,13 @@ function towerStep(dt,now){
    const M=towerMatterLib();
    if(b.body&&towerView.matter&&M)M.Composite.remove(towerView.matter.engine.world,b.body);
    b.body=null;
-   towerSplitBridge(b);
-   for(const piece of towerView.blocks){
-    if(piece.id===b.id&&piece.state==='wait')towerArmDebris(piece,gone,pulled)
-   }
+   towerArmDebris(b,gone,pulled)
   }
   const moving=towerStepMatter(dt);
   if(!moving||anim.t>anim.dur){
-   towerView.blocks=towerView.blocks.filter(b=>b.state!=='gone'&&b.state!=='debris'&&b.state!=='wait');
+   towerView.blocks=towerView.blocks.filter(b=>b.state!=='gone'&&b.state!=='debris'&&b.state!=='wait'&&b.state!=='shard');
    towerView.anim=null;
+   if(towerView.collapseHeadroom){towerView.collapseHeadroom=0;towerView.resize()}
    towerPaintChrome();
    return false
   }
@@ -1535,8 +1563,9 @@ function towerPaint(){
  if(typeof c.ellipse==='function')c.ellipse(w/2,h-30,Math.min(w*.38,220),8,0,0,Math.PI*2);
  else c.rect(w/2-120,h-34,240,8);
  c.fill();
- for(const b of towerLive())if(b.state==='debris'||b.state==='pull')towerDrawBlock(c,b);
- for(const b of towerLive())if(b.state!=='debris'&&b.state!=='pull')towerDrawBlock(c,b);
+ for(const b of towerLive())if(b.state!=='debris'&&b.state!=='shard'&&b.state!=='pull')towerDrawBlock(c,b);
+ for(const b of towerLive())if(b.state==='pull')towerDrawBlock(c,b);
+ for(const b of towerLive())if(b.state==='debris'||b.state==='shard')towerDrawBlock(c,b,true);
  if(towerView.boss<0){
   c.fillStyle='#000';c.font='22px Georgia, "Times New Roman", serif';c.textAlign='center';
   c.fillText(towerView.missingRoot?'That theorem is not in this snapshot':'Raise a proof tower',w/2,h*.42);
@@ -1544,9 +1573,10 @@ function towerPaint(){
   c.fillText(towerView.missingRoot?'Search any theorem, or choose a flagship tower.':'Choose a flagship theorem, or search for any result.',w/2,h*.42+28)
  }
 }
-function towerDrawBlock(c,b){
+function towerDrawBlock(c,b,front){
  const p=towerScreen(b);
  if(b.state==='pull')p.y-=Math.sin(Math.PI*(b.pull||0))*14*(towerView.zoom||1);
+ if(front){p.w*=1.04;p.h*=1.04}
  const selected=b.id===towerView.focus||(typeof state!=='undefined'&&b.id===state.sel);
  const hover=b.id===towerView.hover;
  const fallen=towerFallSet();
@@ -1555,6 +1585,12 @@ function towerDrawBlock(c,b){
  const fill=towerWoodFill(b,dim);
  c.save();
  c.globalAlpha=b.alpha??1;
+ if(front){
+  c.shadowColor='rgba(60,36,16,.38)';
+  c.shadowBlur=12;
+  c.shadowOffsetX=5;
+  c.shadowOffsetY=8
+ }
  c.translate(p.x,p.y);c.rotate(p.rot);
  const lift=b.state==='pull'?(b.pull||0):0;
  c.fillStyle=`rgba(74,48,24,${.18+lift*.22})`;
@@ -1574,7 +1610,7 @@ function towerDrawBlock(c,b){
   c.lineWidth=selected?2.2:1.4;
   c.strokeRect(-p.w/2+.5,-p.h/2+.5,p.w-1,p.h-1)
  }
- if(p.w>=28&&p.h>=14){
+ if(b.state!=='shard'&&p.w>=28&&p.h>=14){
   c.save();
   c.beginPath();c.rect(-p.w/2+4,-p.h/2+2,p.w-8,p.h-4);c.clip();
   const fitted=towerFitLabel(c,towerShort(b.n),p.w-12,b.boss);

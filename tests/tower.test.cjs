@@ -516,7 +516,7 @@ test('surviving blocks keep their rigid pose after a pull, and Undo restores it'
   }
 });
 
-test('falling blocks never deeply penetrate surviving blocks or the floor', () => {
+test('broken blocks pop forward, shatter on the floor, and leave survivors fixed', () => {
   const previous = context.motion.media.matches;
   const motionField = context.el('motion');
   const previousMotion = motionField.value;
@@ -537,36 +537,53 @@ test('falling blocks never deeply penetrate surviving blocks or the floor', () =
       const pull = towerView.blocks.find(b => nodes[b.id].name.split('.').pop() === shortName);
       assert.ok(pull, shortName);
       const fallen = new Set(towerCollapse(nodes, towerView.remaining, pull.id));
-      const survivors = towerView.blocks.filter(b => !fallen.has(b.id)).map(b => b.id);
+      const before = new Map(towerView.blocks.filter(b => !fallen.has(b.id)).map(b => [b.id, {x: b.x, y: b.y, w: b.w, h: b.h}]));
       towerPull(pull.id);
       assert.equal(towerView.anim?.phase, 'out');
       const startX = pull.ox;
       let travelled = 0;
-      for (let frame = 0; frame < 110; frame++) {
+      let popped = false;
+      let rose = false;
+      let hitFloor = false;
+      let shattered = false;
+      const startY = new Map();
+      for (let frame = 0; frame < 280; frame++) {
         context.towerStep(1 / 60, frame * 16);
         travelled = Math.max(travelled, Math.hypot(pull.x - startX, pull.y - pull.oy));
         towerView.w = 1176;
-        towerView.h = 640;
         towerView.zoom = 1;
+        if (towerView.anim) {
+          for (const [id, pose] of before) {
+            const block = towerView.blocks.find(b => b.id === id && b.state === 'stack');
+            assert.ok(block, nodes[id].name + ' survivor disappeared');
+            assert.equal(block.x, pose.x);
+            assert.equal(block.y, pose.y);
+            assert.equal(block.w, pose.w);
+            assert.equal(block.h, pose.h);
+          }
+        }
         for (const block of towerView.blocks) {
-          if (block.state !== 'debris' && block.state !== 'pull') continue;
-          const floorY = Math.max(...screenCorners(block).map(p => p.y));
-          const ground = towerView.h - 28;
-          assert.ok(floorY <= ground + 2, nodes[block.id].name + ' sank through the floor');
-          for (const standing of towerView.blocks) {
-            if (standing.id === block.id || standing.state === 'gone' || standing.state === 'debris') continue;
-            const depth = screenPenetration(block, standing);
-            assert.ok(depth < 2, nodes[block.id].name + ' penetrated ' + nodes[standing.id].name + ' by ' + depth.toFixed(2) + 'px');
-          }
           if (block.state === 'debris') {
+            popped = true;
             const screenY = context.towerScreen(block).y;
-            if (block.startScreenY == null) block.startScreenY = screenY;
-            assert.ok(screenY >= block.startScreenY - 12, nodes[block.id].name + ' launched upward');
+            if (!startY.has(block)) startY.set(block, screenY);
+            if (screenY < startY.get(block) - 18) rose = true;
+            const floorY = Math.max(...screenCorners(block).map(p => p.y));
+            if (floorY >= towerView.h - 22) hitFloor = true;
+            assert.ok(screenY > -40, nodes[block.id].name + ' left the top of the stage');
           }
+          if (block.state === 'shard') shattered = true;
         }
         if (!towerView.anim) break;
       }
       assert.ok(travelled > 24, shortName + ' pull-out was too short to see');
+      assert.ok(popped, shortName + ' broken blocks never detached');
+      assert.ok(rose, shortName + ' broken blocks never arced upward');
+      assert.ok(hitFloor, shortName + ' broken blocks never reached the floor');
+      assert.ok(shattered, shortName + ' floor impact never spawned wooden fragments');
+      assert.equal(towerView.anim, null);
+      assert.equal(towerView.blocks.some(b => b.state === 'debris' || b.state === 'shard' || b.state === 'wait'), false);
+      assert.equal(towerView.remaining.length, before.size);
     }
   } finally {
     context.motion.media.matches = previous;
