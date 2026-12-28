@@ -483,6 +483,52 @@ test('surviving blocks keep their rigid pose after a pull, and Undo restores it'
   }
 });
 
+test('falling blocks never deeply penetrate surviving blocks or the floor', () => {
+  const previous = context.motion.media.matches;
+  const motionField = context.el('motion');
+  const previousMotion = motionField.value;
+  context.motion.media.matches = false;
+  motionField.value = 'on';
+  const cases = [
+    ['PhyslibQuantumOptics.chsh_bragg', 'outAmp'],
+    ['PhyslibColdAtoms.DiluteGas.tendsto_trapGround', 'atomDensity_gasWave_le']
+  ];
+  try {
+    for (const [root, shortName] of cases) {
+      raise(root);
+      const pull = towerView.blocks.find(b => nodes[b.id].name.split('.').pop() === shortName);
+      assert.ok(pull, shortName);
+      const fallen = new Set(towerCollapse(nodes, towerView.remaining, pull.id));
+      const survivors = towerView.blocks.filter(b => !fallen.has(b.id)).map(b => b.id);
+      towerPull(pull.id);
+      assert.equal(towerView.anim?.phase, 'out');
+      const startX = pull.ox;
+      let travelled = 0;
+      for (let frame = 0; frame < 110; frame++) {
+        context.towerStep(1 / 60, frame * 16);
+        travelled = Math.max(travelled, Math.abs(pull.x - startX));
+        for (const block of towerView.blocks) {
+          if (!fallen.has(block.id) || (block.state !== 'debris' && block.state !== 'pull')) continue;
+          const minY = Math.min(...context.towerCorners(block).map(p => p.y));
+          assert.ok(minY >= -1, nodes[block.id].name + ' sank through the floor');
+          for (const id of survivors) {
+            const standing = towerView.blocks.find(b => b.id === id);
+            if (!standing) continue;
+            const hit = context.towerSat(block, { x: standing.x, y: standing.y, w: standing.w, h: standing.h, rot: 0 });
+            assert.ok(!hit || hit.depth <= 1, nodes[block.id].name + ' penetrated ' + nodes[id].name + ' by ' + (hit && hit.depth));
+          }
+        }
+        if (!towerView.anim) break;
+      }
+      assert.ok(travelled > 24, shortName + ' pull-out was too short to see');
+    }
+  } finally {
+    context.motion.media.matches = previous;
+    motionField.value = previousMotion;
+    towerReset();
+  }
+});
+
 test('Undo and Reset restore remaining blocks, clear impact, and rebuild the chain', () => {
   const name = 'PhyslibQuantumOptics.hom_visibility';
   raise(name);
