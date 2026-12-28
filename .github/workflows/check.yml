@@ -21,6 +21,7 @@ jobs:
         with:
           fetch-depth: 0 # all branches with their history, to see that this one shares none with main
           persist-credentials: false
+      - run: python3 -I tools/check_shared_ui.py
       - run: python3 -I tools/check.py
         env:
           BEFORE: ${{ github.event.before }}
