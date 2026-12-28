@@ -2,14 +2,14 @@
 // Proof-dependency towers. Logic is DOM-free so Node tests can load this file
 // in a vm. The view draws a light 2D stack and plays DAG-truthful collapses.
 const TOWER_FLAGSHIPS=[
- ['PhyslibColdAtoms.DiluteGas.dilute_gas_energy','Dilute gas energy'],
+ ['PhyslibColdAtoms.DiluteGas.tendsto_trapGround','Gross–Pitaevskii energy'],
  ['PhyslibColdAtoms.HarmonicTrap.tendsto_condensedFraction','Condensed fraction'],
  ['PhyslibQuantumMechanics.ManyParticles.Fock.tendsto_g2_fermi','Fermion dip'],
  ['PhyslibQuantumOptics.chsh_bragg','Multi-pair CHSH'],
- ['PhyslibQuantumOptics.hom_visibility','Hong–Ou–Mandel visibility'],
  ['PhysLibRelativity.GR.RayFate.absorbed_super','Light falls into the black hole'],
+ ['PhyslibStatisticalMechanics.IsDiscrete.entropy_le','Maximum entropy'],
  ['PhyslibStatisticalMechanics.PhotonMode.minimum','Gibbs free-energy minimum'],
- ['PhyslibElectromagnetism.Interop.ChargedBox.cube','Charged box current']
+ ['PhyslibInterop.boosted_gap','Boosted mode spacing']
 ];
 const TOWER_LIB_COLORS=['#2663b7','#734bb6','#036b54','#9a4a12','#b3265e','#056e86','#444e5c'];
 const TOWER_MAX=42,TOWER_MIN=15,TOWER_MIN_H=32,TOWER_GAP=8;
@@ -94,20 +94,110 @@ function towerDirectDeps(graph,bossId){
  if(!n)return [];
  return n.out.map(d=>d.i??d).filter(id=>cone.has(id))
 }
+function towerPathCounts(graph,bossId,cone=towerCone(graph,bossId)){
+ const down=new Map([...cone].map(id=>[id,0]));
+ down.set(bossId,1);
+ const order=[...cone].sort((a,b)=>towerNodeDepth(graph[b])-towerNodeDepth(graph[a])||a-b);
+ for(const u of order){
+  const n=graph[u];
+  if(!n)continue;
+  for(const d of n.out){
+   const id=d.i??d;
+   if(!cone.has(id))continue;
+   down.set(id,Math.min(1e9,(down.get(id)||0)+(down.get(u)||0)))
+  }
+ }
+ return down
+}
+function towerDiamondStats(graph,bossId){
+ const cone=towerCone(graph,bossId);
+ let edges=0,conv=0,branch=0;
+ for(const id of cone){
+  const n=graph[id];
+  if(!n)continue;
+  const outs=n.out.filter(d=>cone.has(d.i??d)).length;
+  const ins=n.inc.filter(u=>cone.has(u.i??u)).length;
+  edges+=outs;
+  if(ins>=2)conv++;
+  if(outs>=2)branch++
+ }
+ const paths=towerPathCounts(graph,bossId,cone);
+ let multipath=0,keystones=0,maxPaths=0;
+ for(const v of paths.values()){
+  if(v>=2)multipath++;
+  if(v>=3)keystones++;
+  if(v>maxPaths)maxPaths=v
+ }
+ return {cone:cone.size,edges,cyclo:edges-cone.size+1,conv,branch,multipath,keystones,maxPaths,depth:towerNodeDepth(graph[bossId])}
+}
+function towerNontrivialDeps(graph,bossId){
+ return towerDirectDeps(graph,bossId).filter(id=>towerCone(graph,id).size>2||graph[id]?.kind==='theorem')
+}
+function towerChainFrom(graph,start,avoid=new Set()){
+ const path=[start],seen=new Set([start]);
+ let cur=start;
+ while(true){
+  const n=graph[cur];
+  if(!n)break;
+  let best=-1,bestD=-1,fallback=-1,fallbackD=-1;
+  for(const d of n.out){
+   const id=d.i??d;
+   if(seen.has(id)||!graph[id])continue;
+   const dep=towerNodeDepth(graph[id]);
+   if(dep>fallbackD||(dep===fallbackD&&id<fallback)){fallbackD=dep;fallback=id}
+   if(avoid.has(id))continue;
+   if(dep>bestD||(dep===bestD&&id<best)){bestD=dep;best=id}
+  }
+  const next=best>=0?best:fallback;
+  if(next<0)break;
+  path.push(next);seen.add(next);cur=next
+ }
+ return path
+}
+function towerAltChain(graph,bossId){
+ const primary=new Set(towerLongestChain(graph,bossId));
+ const branches=towerNontrivialDeps(graph,bossId).slice().sort((a,b)=>towerCone(graph,b).size-towerCone(graph,a).size||a-b);
+ let best=[];
+ for(const dep of branches){
+  const chain=towerChainFrom(graph,dep,primary);
+  if(chain.length>best.length)best=chain
+ }
+ return best
+}
+function towerKeystones(graph,bossId,limit=8){
+ const cone=towerCone(graph,bossId);
+ const paths=towerPathCounts(graph,bossId,cone);
+ return [...cone].filter(id=>id!==bossId&&(paths.get(id)||0)>=2&&graph[id]&&graph[id].inc.filter(u=>cone.has(u.i??u)).length>=2)
+  .sort((a,b)=>(paths.get(b)||0)-(paths.get(a)||0)||towerUsersIn(graph,b,cone).size-towerUsersIn(graph,a,cone).size||a-b)
+  .slice(0,limit)
+}
+function towerPairIndex(name){
+ if(typeof pairs==='undefined'||!pairs)return -1;
+ return pairs.findIndex(p=>p.shared?.includes(name)||p.routes?.some(r=>r.uses?.includes(name)))
+}
 function towerSample(graph,bossId,limit=TOWER_MAX){
  const cone=towerCone(graph,bossId);
  const ids=[...cone];
  if(ids.length<=limit)return ids.sort((a,b)=>a-b);
- const direct=towerDirectDeps(graph,bossId);
+ const direct=towerNontrivialDeps(graph,bossId);
  const chain=towerLongestChain(graph,bossId);
- const must=new Set([bossId,...direct,...chain]);
+ const alt=towerAltChain(graph,bossId);
+ const keys=towerKeystones(graph,bossId,10);
+ const must=new Set([bossId,...direct,...chain,...alt,...keys]);
  if(limit===TOWER_MAX)limit=Math.max(30,must.size);
  limit=Math.min(cone.size,Math.max(limit,must.size));
  const users=new Map();
  for(const id of ids)users.set(id,towerUsersIn(graph,id,cone).size);
+ const paths=towerPathCounts(graph,bossId,cone);
  const scores=new Map();
  const score=n=>{
-  if(!scores.has(n.i))scores.set(n.i,towerScore(graph,n,cone,bossId,users.get(n.i)));
+  if(!scores.has(n.i)){
+   let s=towerScore(graph,n,cone,bossId,users.get(n.i));
+   const p=paths.get(n.i)||0;
+   if(p>=2)s+=24+Math.min(40,p);
+   if((users.get(n.i)||0)>=2)s+=18;
+   scores.set(n.i,s)
+  }
   return scores.get(n.i)
  };
  const keep=new Set(must);
@@ -440,8 +530,8 @@ function towerEnsureChrome(){
  if(!pick||!hud||!dock)return;
  const flags=TOWER_FLAGSHIPS.filter(([name])=>typeof idx!=='undefined'&&idx.has(name)).map(([name,title])=>{
   const n=nodes[idx.get(name)];
-  const cone=towerCone(nodes,n.i).size,depth=towerNodeDepth(n);
-  return `<button type="button" class="towerflag" data-tower-root="${esc(name)}" title="${esc(name)}">${dot(n.lib)}<span><b>${esc(title)}</b><small>${esc(towerShort(n))} · cone ${fmt(cone)} · depth ${fmt(depth)}</small></span></button>`
+  const stats=towerDiamondStats(nodes,n.i),pair=towerPairIndex(name);
+  return `<button type="button" class="towerflag" data-tower-root="${esc(name)}" title="${esc(name)}">${dot(n.lib)}<span><b>${esc(title)}</b><small>${esc(towerShort(n))} · cone ${fmt(stats.cone)} · depth ${fmt(stats.depth)} · diamonds ${fmt(stats.cyclo)}${pair>=0?' · alt. proof':''}</small></span></button>`
  }).join('');
  pick.innerHTML=`<div class="towerbar">
   <button type="button" class="towersearch" data-tower-act="search">Search any theorem</button>
@@ -932,7 +1022,8 @@ function towerLaunch(name,push=true){
 if(typeof globalThis!=='undefined'){
  Object.assign(globalThis,{
   TOWER_FLAGSHIPS,towerCone,towerDepends,towerUsersIn,towerSample,towerSampledDepth,
-  towerLongestChain,towerDirectDeps,towerCollapse,towerImpactText,towerSampleLabel,
+  towerLongestChain,towerDirectDeps,towerNontrivialDeps,towerPathCounts,towerDiamondStats,
+  towerAltChain,towerKeystones,towerPairIndex,towerCollapse,towerImpactText,towerSampleLabel,
   towerResolveRoot,isTower,towerView,towerShow,towerHide,towerCommitAnim,
   towerSetRoot,towerLaunch,towerPull,towerTarget,towerCanPull,towerChain,
   towerPlacements,towerUndo,towerReset,towerKey,towerLayout

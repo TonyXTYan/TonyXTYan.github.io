@@ -80,12 +80,14 @@ const context = {
   updateURL() {},
   showLayout() {},
   search() {},
-  mapBookmark: vm.runInNewContext(read('bookmarks.js') + '\nmapBookmark')
+  mapBookmark: vm.runInNewContext(read('bookmarks.js') + '\nmapBookmark'),
+  pairs: JSON.parse(read('data/pairs.json'))
 };
 vm.runInNewContext(read('tower.js'), context);
 const {
   TOWER_FLAGSHIPS, towerCone, towerDepends, towerSample, towerSampledDepth, towerLongestChain,
-  towerDirectDeps, towerCollapse, towerImpactText, towerSampleLabel, towerResolveRoot,
+  towerDirectDeps, towerNontrivialDeps, towerAltChain, towerKeystones, towerDiamondStats, towerPairIndex,
+  towerCollapse, towerImpactText, towerSampleLabel, towerResolveRoot,
   towerTarget, towerView, towerPlacements, towerSetRoot, towerPull, towerUndo, towerReset,
   towerHide, towerShow, towerKey, towerChain, towerCanPull
 } = context;
@@ -115,7 +117,7 @@ test('the map page loads the tower module beside the existing views', () => {
   assert.match(tower, /act==='pull'\)\{if\(towerCanPull\(\)\)towerPull\(towerTarget\(\)\)\}/);
   assert.doesNotMatch(tower, /Keep the boss|One-pull max|data-tower-mode|Reveal|towerGuestIds|towerIsGuest/);
   assert.doesNotMatch(tower, /yaw|pitch|popup|towerRootName/);
-  const key = tower.slice(tower.indexOf('function towerKey'), tower.indexOf('function towerLaunch'));
+  const key = tower.slice(tower.indexOf('function towerKey(e)'), tower.indexOf('function towerLaunch'));
   assert.ok(key.indexOf("e.key==='u'||e.key==='U'") < key.indexOf('if(!live.length)return'));
   assert.ok(key.indexOf("e.key==='r'||e.key==='R'") < key.indexOf('if(!live.length)return'));
   assert.match(key, /e\.ctrlKey\|\|e\.metaKey\|\|e\.altKey/);
@@ -125,7 +127,7 @@ test('the map page loads the tower module beside the existing views', () => {
 
 test('Undo and Reset stay available after the last block falls', () => {
   const tower = read('tower.js');
-  const key = tower.slice(tower.indexOf('function towerKey'), tower.indexOf('function towerLaunch'));
+  const key = tower.slice(tower.indexOf('function towerKey(e)'), tower.indexOf('function towerLaunch'));
   assert.match(key, /if\(e\.key==='u'\|\|e\.key==='U'\)\{e\.preventDefault\(\);towerUndo\(\);return\}/);
   assert.match(key, /if\(e\.key==='r'\|\|e\.key==='R'\)\{e\.preventDefault\(\);towerReset\(\);return\}/);
   const boss = byName.get('PhyslibColdAtoms.hasSum_log');
@@ -165,24 +167,33 @@ test('flagship theorems are in the snapshot and raise a readable tower', () => {
     libs.add(boss.lib);
     const cone = towerCone(nodes, boss.i);
     const sample = towerSample(nodes, boss.i);
+    const stats = towerDiamondStats(nodes, boss.i);
     assert.ok(cone.size >= 20, name + ' cone ' + cone.size);
     assert.ok(boss.depth >= 4, name + ' depth ' + boss.depth);
+    assert.ok(stats.cyclo >= 50, name + ' diamonds ' + stats.cyclo);
+    assert.ok(stats.conv >= 15, name + ' convergence ' + stats.conv);
+    assert.ok(stats.multipath >= 15, name + ' multipath ' + stats.multipath);
     assert.ok(cone.has(boss.i), name);
     assert.ok(sample.includes(boss.i), name);
-    assert.ok(sample.length <= Math.max(42, 1 + towerDirectDeps(nodes, boss.i).length + towerLongestChain(nodes, boss.i).length), name + ' sample ' + sample.length);
+    const must = 1 + towerNontrivialDeps(nodes, boss.i).length + towerLongestChain(nodes, boss.i).length + towerAltChain(nodes, boss.i).length + towerKeystones(nodes, boss.i, 10).length;
+    assert.ok(sample.length <= Math.max(42, must), name + ' sample ' + sample.length);
     assert.ok(sample.length >= Math.min(cone.size, 12) || cone.size < 12, name);
     for (const id of sample) {
       assert.equal(cone.has(id), true, name + ' kept a block outside the Lean cone');
       assert.equal(id === boss.i || towerDepends(nodes, boss.i, id), true, name + ' kept a non-dependency');
     }
-    for (const id of towerDirectDeps(nodes, boss.i)) assert.equal(sample.includes(id), true, name + ' dropped a direct dependency');
+    for (const id of towerNontrivialDeps(nodes, boss.i)) assert.equal(sample.includes(id), true, name + ' dropped a nontrivial direct dependency');
     for (const id of towerLongestChain(nodes, boss.i)) assert.equal(sample.includes(id), true, name + ' dropped the longest chain');
+    for (const id of towerAltChain(nodes, boss.i)) assert.equal(sample.includes(id), true, name + ' dropped an alternate branch');
+    for (const id of towerKeystones(nodes, boss.i, 10)) assert.equal(sample.includes(id), true, name + ' dropped a keystone lemma');
   }
   assert.deepEqual([...libs].sort((a, b) => a - b), [0, 1, 2, 3, 4, 5]);
   assert.ok(TOWER_FLAGSHIPS.some(([name]) => name.includes('.GR.')), 'flagships include a general-relativity theorem');
+  assert.ok(TOWER_FLAGSHIPS.some(([name]) => towerPairIndex(name) >= 0), 'flagships include a theorem with an alternative proof');
+  assert.equal(towerPairIndex('PhyslibStatisticalMechanics.IsDiscrete.entropy_le') >= 0, true);
   assert.match(read('tower.js'), /Search any theorem/);
   assert.match(read('app.js'), /data-tower-act="search"/);
-  assert.match(read('tower.js'), /cone \$\{fmt\(cone\)\} · depth/);
+  assert.match(read('tower.js'), /diamonds \$\{fmt\(stats\.cyclo\)\}/);
 });
 
 test('depth-band sampling keeps the boss chain and every depth of a deep flagship', () => {
@@ -194,11 +205,33 @@ test('depth-band sampling keeps the boss chain and every depth of a deep flagshi
   const depths = new Set(sample.map(id => nodes[id].depth));
   for (let d = 0; d <= boss.depth; d++) assert.equal(depths.has(d), true, 'missing depth ' + d);
   assert.equal(sample.includes(boss.i), true);
-  for (const id of boss.out.map(n => n.i)) assert.equal(sample.includes(id), true);
+  for (const id of towerNontrivialDeps(nodes, boss.i)) assert.equal(sample.includes(id), true);
   const fermi = byName.get('PhyslibQuantumMechanics.ManyParticles.Fock.tendsto_g2_fermi');
   const fermiDepths = new Set(towerSample(nodes, fermi.i).map(id => nodes[id].depth));
   for (let d = Math.max(0, fermi.depth - 6); d <= fermi.depth; d++) assert.equal(fermiDepths.has(d), true, 'fermion dip missing depth ' + d);
   assert.equal(towerSampleLabel(30, 329), 'Showing 30 of 329 results');
+});
+
+test('sampled diamond-rich towers keep converging branches and shared keystones', () => {
+  const boss = byName.get('PhyslibColdAtoms.DiluteGas.tendsto_trapGround');
+  const sample = towerSample(nodes, boss.i);
+  const stats = towerDiamondStats(nodes, boss.i);
+  assert.ok(stats.cyclo > 1000);
+  assert.ok(stats.conv > 100);
+  const keys = towerKeystones(nodes, boss.i, 10);
+  assert.ok(keys.length >= 4);
+  for (const id of keys) assert.equal(sample.includes(id), true, nodes[id].name);
+  const branches = towerNontrivialDeps(nodes, boss.i).filter(id => sample.includes(id));
+  assert.ok(branches.length >= 2, 'sampled tower kept only one direct branch');
+  const alt = towerAltChain(nodes, boss.i);
+  assert.ok(alt.length >= 2);
+  const primary = new Set(towerLongestChain(nodes, boss.i));
+  assert.ok(alt.some(id => !primary.has(id)), 'alternate chain never left the primary spine');
+  const shared = sample.find(id => id !== boss.i && towerKeystones(nodes, boss.i, 20).includes(id));
+  const single = sample.find(id => id !== boss.i && !keys.includes(id) && towerCollapse(nodes, sample, id).length === 1);
+  if (shared != null && single != null) {
+    assert.ok(towerCollapse(nodes, sample, shared).length > towerCollapse(nodes, sample, single).length);
+  }
 });
 
 test('layout keeps lower depths underneath and uses readable block sizes', () => {
