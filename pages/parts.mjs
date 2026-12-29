@@ -51,7 +51,7 @@ ${look}
 export const barScript = () => script("lab.js");
 
 /** The labs that go with this one, at the very bottom of its page. `card(name)` is the kit's own card for one of its labs, as in its list. */
-export function related({ kit, name, card }) {
+export function related({ kit, name, card = () => "" }) {
   const own = [];
   const others = [];
   for (const it of about(kit, name).related) {
