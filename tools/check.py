@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 NEEDED = ["README.md", "PLAN.md", "BUILD.md", "LABS.md", "AUDIT.md", "GRAPHICS.md", "CLAIMS.md", "AGENTS.md", "handoff/QMKit.md", "handoff/SRKit.md", "handoff/GRKit.md", "tools/check.py", ".github/workflows/check.yml"]
 KINDS = {".md", ".py", ".yml", ".js", ".mjs", ".css", ".json"}
-PUBLIC = {"SRKit", "GRKit", "QMKit", "EMKit", "ThermoKit", "TonyXTYan.github.io", "Better-Timetable-for-AIP-2026", "TeXCast"}  # repositories that may be linked
+PUBLIC = {"SRKit", "GRKit", "QMKit", "EMKit", "ThermoKit", "CMKit", "MathKit", "TonyXTYan.github.io", "Better-Timetable-for-AIP-2026", "TeXCast"}  # repositories that may be linked
 PRIVATE = {
     "an email address": r"[\w.+-]+@[\w-]+\.\w[\w.-]*",
     "a path on a computer": r"/(?:Users|home|root|mnt|private)/|\b[A-Z]:\\",

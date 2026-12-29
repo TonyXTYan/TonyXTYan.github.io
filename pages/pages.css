@@ -10,6 +10,10 @@
 [data-kit="EMKit"][data-theme="light"], [data-theme="light"] [data-kit="EMKit"] { --accent: #0a7263; }
 [data-kit="ThermoKit"] { --accent: #ff9b80; }
 [data-kit="ThermoKit"][data-theme="light"], [data-theme="light"] [data-kit="ThermoKit"] { --accent: #b0401d; }
+[data-kit="CMKit"] { --accent: #a9cf6e; }
+[data-kit="CMKit"][data-theme="light"], [data-theme="light"] [data-kit="CMKit"] { --accent: #49690f; }
+[data-kit="MathKit"] { --accent: #f29ac4; }
+[data-kit="MathKit"][data-theme="light"], [data-theme="light"] [data-kit="MathKit"] { --accent: #a12a68; }
 [data-kit="PhysicsKits"], [data-kit="PhysicsKits"][data-theme="light"] { --accent: var(--ink); }
 .top h1 { color: var(--accent); }
 

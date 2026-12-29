@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import { about, abstract, address, bar, base, below, belowCss, css, dressed, finder, foot, intro, kits, known, LEVELS, list, related, slug, TAGS } from "./parts.mjs";
+import { write, wrong } from "./site.mjs";
 
 test("every lab has an area, a level, tags that a menu has, and related labs that are there", () => {
-  for (const { name: kit } of kits) {
-    assert.ok(known(kit).length, kit);
+  for (const { name: kit, soon } of kits) {
+    assert.ok(known(kit).length || soon, `${kit} has no lab, and kits.json has no "soon" for it`);
     for (const lab of known(kit)) {
       const it = about(kit, lab);
       assert.ok(it.title && it.area && LEVELS.includes(it.level), `${kit}/${lab}`);
@@ -23,7 +27,7 @@ test("the parts say what they should, and nothing is left unfilled", () => {
   const card = (name) => `<a href="${name}/"><h3>${name}</h3></a>`;
   for (const { name: kit } of kits) {
     const names = known(kit);
-    const text = [bar({ kit, home: "../" }), finder({ kit, names }), list({ kit, names, card }), foot({ kit }), below({ kit, name: names[0], card, links: [] }), dressed("a", "b"), ...names.map((name) => related({ kit, name, card }))].join("");
+    const text = [bar({ kit, home: "../" }), finder({ kit, names }), list({ kit, names, card }), foot({ kit }), names.length ? below({ kit, name: names[0], card, links: [] }) : "", dressed("a", "b"), ...names.map((name) => related({ kit, name, card }))].join("");
     assert.doesNotMatch(text, /undefined|NaN|\[object/, kit);
     for (const name of names) assert.equal(text.split(`data-name="${name}"`).length, 2, `${kit}/${name} is in the list once`);
   }
@@ -68,4 +72,37 @@ test("a kit says what it can do, and how to get at it", () => {
 
 test("the panel of filters has no fieldset, which Safari lays out in another way", () => {
   assert.doesNotMatch(finder({ kit: "QMKit", names: known("QMKit") }), /fieldset|legend/);
+});
+
+test("a kit whose first labs are still to come has a page that says so, and nothing leads to a site that isn't there", () => {
+  for (const { name: kit, code, soon } of kits.filter(({ name }) => !known(name).length)) {
+    assert.ok(abstract(kit, 0).endsWith(soon) && !/\d labs/.test(abstract(kit, 0)), kit);
+    assert.match(list({ kit, names: [], card: String }), /The first labs are on the way/);
+    assert.doesNotMatch(finder({ kit, names: [] }), /class="find"/);
+    assert.ok(foot({ kit: "QMKit" }).includes(`<a href="${code}">${kit}</a>`));
+  }
+});
+
+test("the site of a kit is built from its folder of labs, and a lab that is half there is told", () => {
+  const root = mkdtempSync(join(tmpdir(), "kit-"));
+  const lab = join(root, "labs/new-lab");
+  mkdirSync(lab, { recursive: true });
+  mkdirSync(join(root, "js"));
+  writeFileSync(join(root, "js/kit.js"), "export const two = 2;\n");
+  assert.equal(wrong("CMKit", root).length, 5);
+  writeFileSync(join(lab, "lab.json"), JSON.stringify({ line: "Pull it & let go.", docs: ["README.md", "", "The README"] }));
+  writeFileSync(join(lab, "lab.html"), '<section class="demo"></section>');
+  writeFileSync(join(lab, "lab.js"), 'import "../../js/kit.js";\n');
+  writeFileSync(join(lab, "picture.svg"), "<svg/>");
+  assert.deepEqual(wrong("CMKit", root).map((it) => it.split(" ")[0]), ["labs/new-lab/"]);
+  const out = join(root, "out");
+  assert.deepEqual(write({ kit: "CMKit", root, out, code: "https://github.com/TonyXTYan/CMKit/blob/main/" }), ["new-lab"]);
+  const [front, page] = ["index.html", "lab/new-lab/index.html"].map((file) => readFileSync(join(out, file), "utf8"));
+  assert.match(front, /Try it in 1 lab that run/);
+  assert.match(front, /href="lab\/new-lab\/"/);
+  assert.match(page, /Pull it &#38; let go\./);
+  for (const file of ["js/kit.js", "lab/new-lab/lab.js", "lab/new-lab/picture.svg", "pages.css"]) assert.ok(existsSync(join(out, file)), file);
+  assert.ok(!existsSync(join(out, "lab/new-lab/lab.json")));
+  for (const text of [front, page]) assert.doesNotMatch(text, /undefined|NaN|\[object/);
+  rmSync(root, { recursive: true });
 });
