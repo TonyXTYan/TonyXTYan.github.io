@@ -8,19 +8,126 @@
 <meta name="description" content="Seven open-source kits that calculate physics and mathematics, and show it: 133 labs that run in your browser, on quantum mechanics, relativity, electromagnetism, heat and statistical mechanics. Lean has checked 6,426 theorems behind them. CMKit and MathKit have just started.">
 <link rel="canonical" href="https://tonyxtyan.github.io/PhysicsKits/">
 <meta name="theme-color" content="#000000">
+<style data-academic media="not all">
+:root { color-scheme: light; background: #ffffff; }
+:root[data-theme="dark"] { color-scheme: dark; background: #000000; }
+[hidden], .when-light:where([data-theme="dark"] *), .when-dark:where([data-theme="light"] *) { display: none !important; }
+body { font-family: serif; overflow-wrap: break-word; }
+img, video, canvas { max-width: min(100%, 640px); height: auto; }
+.skip:not(:focus) { position: absolute; left: -999px; }
+svg:not(main svg), .motion, #intro { display: none; }
+button.look::after { content: attr(title); }
+.checks b::after { content: " "; }
+.checks a { color: inherit; text-decoration: none; }
+.checks a b { color: LinkText; text-decoration: underline; }
+.head, .kinds { margin: 1em 0; }
+.kinds a, .to, .all { margin-right: 1em; }
+.all i { font-style: normal; }
+.filters .row { margin: 0.5em 0; }
+.filters .which { font-weight: bold; }
+.filters .its { display: inline; }
+.filters label { margin-left: 0.6em; white-space: nowrap; }
+.filters .open b, .find .open b { margin-left: 0.3em; }
+.find input[type="search"] { font: inherit; }
+.grid { list-style: none; margin: 0; padding: 0; }
+.grid li { margin-bottom: 0.8em; }
+.picture { display: none; }
+.card { color: inherit; text-decoration: none; }
+.card h3 { margin: 0; font-size: 1em; color: LinkText; text-decoration: underline; }
+.card:visited h3 { color: VisitedText; }
+.card p, .grid .when { display: block; margin: 0 0 0 40px; }
+.labs:not([data-by="updated"]) .when { display: none; }
+.elsewhere { margin: 1em 0; }
+footer { margin-top: 2em; padding-top: 0.5em; border-top: 1px solid; }
+.page nav h2 { font-size: 1em; margin: 1em 0 0; }
+.page nav ul { margin: 0; }
+.next > * { display: block; }
+table { border-collapse: collapse; }
+th, td { padding: 4px 8px; border: 1px solid; text-align: left; vertical-align: top; }
+.table, pre, .maths { overflow-x: auto; }
+pre button { margin-left: 1em; }
+main .drawn { max-width: 100%; height: auto; }
+iframe { width: 100%; min-height: 480px; border: 1px solid; }
+</style>
 <script>
 {
-  const [root, keys] = [document.documentElement, ["qmkit-theme"]];
-  const wear = (name) => {
-    root.dataset.theme = name === "light" ? "light" : "dark";
-    document.querySelector('meta[name="theme-color"]').content = name === "light" ? "#ffffff" : "#000000";
+  const [root, keys, lab] = [document.documentElement, ["qmkit-theme"], false];
+  const device = globalThis.matchMedia?.("(prefers-color-scheme: light)");
+  const LOOK = "physics-kits-look";
+  const chosen = {}; // here, for a browser that keeps nothing
+  const kept = (key) => {
+    try { return localStorage.getItem(key); } catch { return null; }
   };
-  try { wear(localStorage.getItem(keys[0])); } catch { wear("dark"); }
-  addEventListener("click", ({ target }) => {
-    if (!target.closest?.(".look")) return;
-    wear(root.dataset.theme === "light" ? "dark" : "light");
-    try { for (const key of keys) localStorage.setItem(key, root.dataset.theme); } catch { /* it lasts for this page */ }
+  const keep = (names, value) => {
+    for (const key of names) {
+      chosen[key] = value;
+      try { localStorage.setItem(key, value); } catch { /* it lasts for this page */ }
+    }
+  };
+  const first = (known, ...all) => all.find((name) => known.includes(name));
+
+  // Dark or light, as the device says until the visitor chooses.
+  const wear = () => {
+    const was = root.dataset.theme;
+    const now = first(["dark", "light"], kept(keys[0]), chosen[keys[0]], device?.matches ? "light" : "dark");
+    if (was === now) return;
+    root.dataset.theme = now;
+    document.querySelector('meta[name="theme-color"]').content = now === "light" ? "#ffffff" : "#000000";
+    if (was) dispatchEvent(new CustomEvent("qmkit-theme", { detail: now }));
+  };
+  // Modern or Academic. An address may say which, as in ?look=academic, and that is for this page alone.
+  const LOOKS = ["modern", "academic"];
+  let asked = /[?&]look=([a-z]+)/.exec(globalThis.location?.search)?.[1];
+  const dress = () => {
+    const academic = root.dataset.look === "academic";
+    for (const it of document.querySelectorAll('link[rel="stylesheet"], style')) {
+      const its = "academic" in it.dataset;
+      if (its ? academic : lab || !academic) it.removeAttribute("media");
+      else it.media = "not all";
+    }
+    for (const it of document.querySelectorAll('input[name="look"]')) it.checked = it.value === root.dataset.look;
+    for (const it of document.querySelectorAll("button.style")) {
+      it.textContent = academic ? "Modern" : "Academic";
+      it.title = academic ? "Show the pages in the modern style" : "Show the pages in a plain style";
+    }
+  };
+  const style = () => {
+    const was = root.dataset.look;
+    root.dataset.look = first(LOOKS, asked, kept(LOOK), chosen[LOOK], "modern");
+    if (was === root.dataset.look) return;
+    dress();
+    if (was) dispatchEvent(new CustomEvent("physics-kits-look", { detail: root.dataset.look }));
+  };
+  const pick = (name) => {
+    keep([LOOK], name);
+    if (asked) {
+      const url = new URL(location.href);
+      url.searchParams.delete("look");
+      history.replaceState(history.state, "", url);
+      asked = null;
+    }
+    style();
+  };
+  wear();
+  style();
+  // The other style sheets are further down in the head. Each is on or off before anything is drawn.
+  if (globalThis.MutationObserver) {
+    const more = new MutationObserver(dress);
+    more.observe(document.head, { childList: true });
+    addEventListener("DOMContentLoaded", () => { more.disconnect(); dress(); });
+  }
+  document.addEventListener("click", ({ target }) => {
+    if (target.closest?.(".look")) {
+      keep(keys, root.dataset.theme === "light" ? "dark" : "light");
+      wear();
+    } else if (target.closest?.("button.style")) pick(root.dataset.look === "academic" ? "modern" : "academic");
   });
+  document.addEventListener("change", ({ target }) => target.name === "look" && LOOKS.includes(target.value) && pick(target.value));
+  // Either may change meanwhile: on the device, in another tab, or before the visitor comes back to this page.
+  const see = () => { wear(); style(); };
+  device?.addEventListener?.("change", wear);
+  addEventListener("storage", see);
+  addEventListener("pageshow", ({ persisted }) => persisted && see());
 }
 </script>
 <link rel="icon" href="data:,">
@@ -179,6 +286,11 @@ html:not([data-theme]) .look { display: none; } /* without scripts it could do n
 }
 @media (pointer: coarse) { #intro .over :is(button, a) { min-height: 44px; } }
 
+/* The button for the other style of the page, Academic or Modern. */
+button.style { flex: none; min-height: 32px; margin: 0 4px; padding: 0 10px; font: 14px/1 var(--sans, sans-serif); color: var(--soft); background: none; border: 1px solid var(--line); border-radius: var(--corner, 6px); align-self: center; }
+button.style:hover { color: var(--ink); border-color: var(--soft); }
+@media (max-width: 700px) { .labbar:not(.docbar) button.style { display: none; } } /* no room there, and any other page of the kit has it */
+
 /* --- a front page: search and filters --- */
 .find { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 0 6px var(--gutter); }
 .find[hidden] { display: none; }
@@ -254,6 +366,9 @@ html:not([data-theme]) .look { display: none; } /* without scripts it could do n
   .labs[data-show="medium"] .card h3 { font-size: 1.05rem; margin-top: 8px; }
   .labs[data-show="medium"] .card p { display: none; }
 }
+.when { display: none; }
+.labs[data-by="updated"] .card { height: auto; }
+.labs[data-by="updated"] .when { display: block; margin-top: 4px; font-size: 14px; color: var(--soft); }
 .card .for { font-family: var(--sans); font-size: 13px; color: var(--soft); }
 
 /* --- the bottom of a page: related labs, and the other kits --- */
@@ -357,6 +472,10 @@ html:not([data-theme]) .look { display: none; } /* without scripts it could do n
 <label><input type="checkbox" name="kind" value="research"><span>Research <small>4</small></span></label>
 <label><input type="checkbox" name="kind" value="utility"><span>Utilities <small>5</small></span></label>
 <label><input type="checkbox" name="kind" value="webxr"><span>For a headset <small>3</small></span></label>
+</div></div>
+<div class="row" role="radiogroup" aria-labelledby="filters-look"><span class="which" id="filters-look">Style</span><div class="its">
+<label><input type="radio" name="look" value="modern" checked><span>Modern</span></label>
+<label><input type="radio" name="look" value="academic"><span>Academic</span></label>
 </div></div>
 <div class="done"><button class="clear" type="button">Clear filters</button><button class="shut" type="button">Done</button></div>
 </div>
@@ -598,8 +717,8 @@ html:not([data-theme]) .look { display: none; } /* without scripts it could do n
 </details>
 <section class="more" aria-labelledby="proofs">
 <h2 id="proofs">Proofs</h2>
-<p>Six libraries of machine-checked proofs stand beside the kits, in quantum mechanics, quantum optics, cold atoms, relativity, statistical mechanics and electromagnetism.</p>
-<p class="links"><a href="/physlib_Extensions/">Physics in Lean</a> <a href="/physlib_Extensions/map/">Map of the theorems</a></p>
+<p>Eight libraries of machine-checked proofs stand beside the kits, in quantum mechanics, quantum optics, cold atoms, relativity, statistical mechanics, electromagnetism, classical mechanics and mathematical physics.</p>
+<p class="links"><a href="/physlib_Extensions/">Physics in Lean</a> <a href="/physlib_Extensions/explorer/">Theorem explorer</a></p>
 </section>
 </main>
 <script>

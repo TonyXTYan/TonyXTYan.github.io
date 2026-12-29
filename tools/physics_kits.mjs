@@ -190,6 +190,7 @@ ${popup({ rows: [
     { name: "kit", words: "Kit", all: ready.map((kit) => [kit.name, kit.name, known(kit.name).length]) },
     { name: "level", words: "Level", all: LEVELS.map((level) => [slug(level), LEVEL[level], count((it) => it.level === level)]) },
     { name: "kind", words: "Kind", all: Object.entries(TAGS).map(([tag, words]) => [tag, words, count((it) => it.tags.includes(tag))]).filter(([, , n]) => n) },
+    { name: "look", words: "Style", one: "modern", all: [["modern", "Modern"], ["academic", "Academic"]] },
   ] })}
 </form>
 <nav class="kinds" aria-label="Site"><a class="link" href="/">Tony XT Yan</a></nav>
@@ -205,8 +206,8 @@ ${kits.flatMap((kit) => known(kit.name).map((name) => [about(kit.name, name).tit
 </details>
 <section class="more" aria-labelledby="proofs">
 <h2 id="proofs">Proofs</h2>
-<p>Six libraries of machine-checked proofs stand beside the kits, in quantum mechanics, quantum optics, cold atoms, relativity, statistical mechanics and electromagnetism.</p>
-<p class="links"><a href="/physlib_Extensions/">Physics in Lean</a> <a href="/physlib_Extensions/map/">Map of the theorems</a></p>
+<p>Eight libraries of machine-checked proofs stand beside the kits, in quantum mechanics, quantum optics, cold atoms, relativity, statistical mechanics, electromagnetism, classical mechanics and mathematical physics.</p>
+<p class="links"><a href="/physlib_Extensions/">Physics in Lean</a> <a href="/physlib_Extensions/explorer/">Theorem explorer</a></p>
 </section>
 </main>
 ${popupScript()}
