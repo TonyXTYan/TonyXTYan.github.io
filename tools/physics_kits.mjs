@@ -28,7 +28,10 @@ const total = kits.reduce((n, kit) => n + known(kit.name).length, 0);
 const [ready, started] = [true, false].map((labs) => kits.filter((kit) => (known(kit.name).length > 0) === labs));
 const NUMBER = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 const and = (its) => (its.length < 2 ? its.join("") : `${its.slice(0, -1).join(", ")} and ${its.at(-1)}`);
-const ABOUT = `${NUMBER[kits.length]} open-source kits that calculate physics and mathematics, and show it: ${total} labs that run in your browser, on quantum mechanics, relativity, electromagnetism, heat and statistical mechanics.${started.length ? ` ${and(started.map((kit) => kit.name))} ${started.length > 1 ? "have" : "has"} just started.` : ""}`;
+const proved = kits.reduce((n, { checks = [] }) => n + (checks.find(({ what }) => what.endsWith("in Lean"))?.n ?? 0), 0);
+const ABOUT = `${NUMBER[kits.length]} open-source kits that calculate physics and mathematics, and show it: ${total} labs that run in your browser, on quantum mechanics, relativity, electromagnetism, heat and statistical mechanics. Lean has checked ${proved.toLocaleString("en-GB")} theorems behind them.${started.length ? ` ${and(started.map((kit) => kit.name))} ${started.length > 1 ? "have" : "has"} just started.` : ""}`;
+
+const checked = (kit) => (kit.checks ? `<p class="checked">${and(kit.checks.map(({ n, what, at }) => `<a href="${kit.code}/${at}">${n.toLocaleString("en-GB")} ${safe(what)}</a>`))}</p>\n` : "");
 
 const picture = (kit, name) => {
   const file = `../assets/kits/${kit.toLowerCase()}-${name}`;
@@ -40,7 +43,7 @@ const row = (kit) => `<section class="kit" data-kit="${kit.name}" aria-labelledb
 <h2 id="${kit.name}"><a href="${here(home(kit))}">${kit.name}</a></h2>
 <p class="subject">${safe(kit.subject)}</p>
 <p>${safe(kit.line)}</p>
-<p class="links">${known(kit.name).length ? `<a href="${here(kit.site)}">All ${known(kit.name).length} labs</a>` : ""}${DOCS[kit.name] ? ` <a href="${here(new URL(DOCS[kit.name], kit.site).href)}">Documentation</a>` : ""} <a href="${kit.code}">Code</a></p>
+${checked(kit)}<p class="links">${known(kit.name).length ? `<a href="${here(kit.site)}">All ${known(kit.name).length} labs</a>` : ""}${DOCS[kit.name] ? ` <a href="${here(new URL(DOCS[kit.name], kit.site).href)}">Documentation</a>` : ""} <a href="${kit.code}">Code</a></p>
 </div>
 ${!known(kit.name).length ? `<p class="soon">Labs are on the way.</p>` : `<ul>
 ${(SHOWN[kit.name] ?? known(kit.name).slice(0, 4)).map((name) => `<li><a class="card" href="${here(address(kit.name, name))}">${picture(kit.name, name)}<h3>${safe(about(kit.name, name).title)}</h3></a></li>`).join("\n")}
@@ -64,6 +67,9 @@ const STYLE = `
 .kit h2 a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
 .kit p { font-size: 15px; margin-top: 6px; }
 .kit .subject { margin-top: 4px; color: var(--ink); font-size: 16px; }
+.kit .checked, .kit .checked a { color: var(--soft); font-size: 14px; }
+.checked a { text-decoration: none; }
+.checked a:hover { color: var(--ink); text-decoration: underline; }
 .links { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .kit ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; margin: 0; padding: 0; list-style: none; }
 .kit .card h3 { margin-top: 8px; font-size: 1.05rem; }
