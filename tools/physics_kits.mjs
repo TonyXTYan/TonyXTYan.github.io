@@ -24,6 +24,9 @@ const safe = (text) => String(text).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(
 const here = (url) => url.replace("https://tonyxtyan.github.io", "");
 const total = kits.reduce((n, kit) => n + known(kit.name).length, 0);
 
+/** What the page says it is, at its top and in its description. */
+const ABOUT = `Five open-source kits that calculate physics and show it. Each is a library with labs of its own: ${total} in all, on quantum mechanics, relativity, electromagnetism, and heat and statistical mechanics. They run in your browser.`;
+
 const picture = (kit, name) => {
   const file = `../assets/kits/${kit.toLowerCase()}-${name}`;
   const img = (end, when) => `<img${when} src="${file}${end}.webp" width="480" height="300" alt="" loading="lazy" decoding="async">`;
@@ -153,7 +156,7 @@ const page = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Physics Kits: ${total} labs in your browser</title>
-<meta name="description" content="Labs on quantum mechanics, relativity, electromagnetism and heat, each worked out in your browser while you watch.">
+<meta name="description" content="${safe(ABOUT)}">
 <link rel="canonical" href="https://tonyxtyan.github.io/PhysicsKits/">
 ${dressed("qmkit-theme")}
 <link rel="icon" href="data:,">
@@ -167,7 +170,7 @@ ${STYLE}
 <a class="skip" href="#kits">Skip to the kits</a>
 <header class="top">
 <h1>Physics Kits</h1>
-<p>${total} labs on quantum mechanics, relativity, electromagnetism and heat. Each one is worked out in your browser while you watch.</p>
+<p>${safe(ABOUT)}</p>
 </header>
 <div class="head bar">
 <form class="find" role="search" hidden>

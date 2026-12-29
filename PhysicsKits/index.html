@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Physics Kits: 133 labs in your browser</title>
-<meta name="description" content="Labs on quantum mechanics, relativity, electromagnetism and heat, each worked out in your browser while you watch.">
+<meta name="description" content="Five open-source kits that calculate physics and show it. Each is a library with labs of its own: 133 in all, on quantum mechanics, relativity, electromagnetism, and heat and statistical mechanics. They run in your browser.">
 <link rel="canonical" href="https://tonyxtyan.github.io/PhysicsKits/">
 <meta name="theme-color" content="#000000">
 <script>
@@ -27,7 +27,7 @@
 <style>
 /* The page itself, for a site that hasn't QMKit's style sheet: ThermoKit's front page, and Physics Kits. Its variables are the ones that every kit has.
    The rules are QMKit's own, from demos/style.css and demos/kit/style.js at 661d0044. */
-:root { --serif: "STIX Two Text", "STIX Two Text Regular", "Times New Roman", serif; --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; --gutter: clamp(16px, 4vw, 48px); --corner: 6px; }
+:root { --serif: "STIX Two Text", "STIX Two Text Regular", "STIX Two Text Variable", "Times New Roman", serif; --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; --gutter: clamp(16px, 4vw, 48px); --corner: 6px; }
 :root, [data-theme="dark"] { color-scheme: dark; --ink: #f1eff6; --text: #cfccd9; --soft: #a9a6b6; --line: #34323f; --paper: #000000; --strong: #ffffff; --edge: #5d5a6b; --well: #0d0c11; }
 [data-theme="light"] { color-scheme: light; --ink: #1b1a21; --text: #35333f; --soft: #5d5a6b; --line: #d4d2dc; --paper: #ffffff; --strong: #000000; --edge: #8b8798; --well: #f3f2f6; }
 * { box-sizing: border-box; min-width: 0; }
@@ -156,7 +156,13 @@ html:not([data-theme]) .look { display: none; } /* without scripts it could do n
 .top:has(#intro) > p { grid-row: 3; margin-top: 10px; }
 .top:has(#intro) > .motion { grid-row: 4; justify-self: start; align-self: start; margin-top: 14px; }
 .top > #intro { grid-column: 2; grid-row: 1 / -1; }
-@media (max-width: 760px) {
+/* In a window of middle size the film stays small, so that the labs are in sight, and its buttons go under it. */
+@media (min-width: 601px) and (max-width: 900px) {
+  .top:has(#intro) { grid-template-columns: minmax(0, 1fr) minmax(0, 38%); gap: 0 28px; }
+  .top #intro .over, .front #intro .over { position: static; margin-top: 8px; }
+  .top #intro .over > *, .front #intro .over > * { color: var(--ink); background: none; border-color: var(--line); }
+}
+@media (max-width: 600px) {
   .top:has(#intro) { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; padding-block: 16px 14px; }
   .top:has(#intro) > :nth-child(n) { grid-row: auto; }
   .top > #intro { grid-column: 1; grid-row: auto; margin-top: 14px; max-width: none; }
@@ -178,12 +184,13 @@ html:not([data-theme]) .look { display: none; } /* without scripts it could do n
 /* The panel with the filters, over the page. */
 .filters { position: absolute; top: calc(100% + 1px); left: var(--gutter); z-index: 3; width: min(700px, 100% - 2 * var(--gutter)); max-height: var(--room, 70vh); overflow-y: auto; padding: 14px 18px 0; background: var(--paper); border: 1px solid var(--edge); border-radius: var(--corner); box-shadow: 0 12px 32px rgb(0 0 0 / 0.35); }
 .filters[hidden] { display: none; }
-.filters fieldset { display: grid; grid-template-columns: 76px minmax(0, 1fr); margin: 0 0 12px; padding: 0; border: 0; }
-.filters legend { float: left; padding: 6px 0 0; color: var(--soft); font-size: 14px; }
-.filters fieldset > div { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Not a fieldset with a legend: Safari lays those out by rules of its own, and put every button in the narrow column. */
+.filters .row { display: grid; grid-template-columns: 76px minmax(0, 1fr); margin: 0 0 12px; }
+.filters .which { padding: 6px 0 0; color: var(--soft); font-size: 14px; }
+.filters .its { display: flex; flex-wrap: wrap; gap: 6px; }
 .filters label { position: relative; }
 .filters label input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.filters label span { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 11px; font-size: 14px; border: 1px solid var(--line); border-radius: 16px; }
+.filters label span { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 11px; font-size: 14px; white-space: nowrap; border: 1px solid var(--line); border-radius: 16px; }
 .filters label small { color: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
 .filters label:hover span { border-color: var(--soft); }
 .filters :checked + span { color: var(--paper); background: var(--ink); border-color: var(--ink); }
@@ -199,9 +206,9 @@ html:not([data-theme]) .look { display: none; } /* without scripts it could do n
   .head .find ~ .kinds { display: none; } /* the same links are at the bottom */
   .find .open .wide { display: none; }
   .filters { left: 0; right: 0; width: auto; padding: 10px var(--gutter) 0; border-width: 0 0 1px; border-radius: 0; }
-  .filters fieldset { grid-template-columns: minmax(0, 1fr); margin-bottom: 10px; }
-  .filters legend { padding: 0 0 4px; }
-  .filters fieldset > div { gap: 6px 5px; }
+  .filters .row { grid-template-columns: minmax(0, 1fr); margin-bottom: 10px; }
+  .filters .which { padding: 0 0 4px; }
+  .filters .its { gap: 6px 5px; }
   .filters .done { margin: 0 calc(-1 * var(--gutter)); padding: 8px var(--gutter); }
 }
 @media (pointer: coarse) {
@@ -309,34 +316,34 @@ html:not([data-theme]) .look { display: none; } /* without scripts it could do n
 <a class="skip" href="#kits">Skip to the kits</a>
 <header class="top">
 <h1>Physics Kits</h1>
-<p>133 labs on quantum mechanics, relativity, electromagnetism and heat. Each one is worked out in your browser while you watch.</p>
+<p>Five open-source kits that calculate physics and show it. Each is a library with labs of its own: 133 in all, on quantum mechanics, relativity, electromagnetism, and heat and statistical mechanics. They run in your browser.</p>
 </header>
 <div class="head bar">
 <form class="find" role="search" hidden>
 <input type="search" name="q" placeholder="Find a lab in any kit" aria-label="Find a lab in any kit" autocomplete="off" spellcheck="false">
 <button class="open" type="button" aria-expanded="false" aria-controls="filters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg><span>Filters</span><b hidden></b></button>
 <div class="filters" id="filters" role="group" aria-label="Filters" hidden>
-<fieldset><legend>Kit</legend><div>
+<div class="row" role="group" aria-labelledby="filters-kit"><span class="which" id="filters-kit">Kit</span><div class="its">
 <label><input type="checkbox" name="kit" value="QMKit"><span>QMKit <small>72</small></span></label>
 <label><input type="checkbox" name="kit" value="SRKit"><span>SRKit <small>22</small></span></label>
 <label><input type="checkbox" name="kit" value="GRKit"><span>GRKit <small>6</small></span></label>
 <label><input type="checkbox" name="kit" value="EMKit"><span>EMKit <small>10</small></span></label>
 <label><input type="checkbox" name="kit" value="ThermoKit"><span>ThermoKit <small>23</small></span></label>
-</div></fieldset>
-<fieldset><legend>Level</legend><div>
+</div></div>
+<div class="row" role="group" aria-labelledby="filters-level"><span class="which" id="filters-level">Level</span><div class="its">
 <label><input type="checkbox" name="level" value="intro"><span>Introduction <small>23</small></span></label>
 <label><input type="checkbox" name="level" value="first-course"><span>First course <small>52</small></span></label>
 <label><input type="checkbox" name="level" value="second-course"><span>Second course <small>38</small></span></label>
 <label><input type="checkbox" name="level" value="advanced"><span>Advanced <small>20</small></span></label>
-</div></fieldset>
-<fieldset><legend>Kind</legend><div>
+</div></div>
+<div class="row" role="group" aria-labelledby="filters-kind"><span class="which" id="filters-kind">Kind</span><div class="its">
 <label><input type="checkbox" name="kind" value="educational"><span>Educational <small>114</small></span></label>
 <label><input type="checkbox" name="kind" value="game"><span>Games <small>17</small></span></label>
 <label><input type="checkbox" name="kind" value="sandbox"><span>Sandboxes <small>32</small></span></label>
 <label><input type="checkbox" name="kind" value="research"><span>Research <small>4</small></span></label>
 <label><input type="checkbox" name="kind" value="utility"><span>Utilities <small>5</small></span></label>
 <label><input type="checkbox" name="kind" value="webxr"><span>For a headset <small>3</small></span></label>
-</div></fieldset>
+</div></div>
 <div class="done"><button class="clear" type="button">Clear filters</button><button class="shut" type="button">Done</button></div>
 </div>
 </form>
@@ -348,7 +355,7 @@ html:not([data-theme]) .look { display: none; } /* without scripts it could do n
 <div class="about">
 <h2 id="QMKit"><a href="/QMKit/">QMKit</a></h2>
 <p class="subject">Quantum mechanics</p>
-<p>Wavefunctions, measurement, qubits, light and cold atoms, solved in your browser while you watch.</p>
+<p>Waves, atoms, spins, light and qubits, as they evolve and when they are measured.</p>
 <p class="links"><a href="/QMKit/">All 72 labs</a> <a href="/QMKit/docs/">Documentation</a> <a href="https://github.com/TonyXTYan/QMKit">Code</a></p>
 </div>
 <ul>
@@ -362,7 +369,7 @@ html:not([data-theme]) .look { display: none; } /* without scripts it could do n
 <div class="about">
 <h2 id="SRKit"><a href="/SRKit/">SRKit</a></h2>
 <p class="subject">Special relativity</p>
-<p>Clocks, rulers and light near the speed of light, from closed forms.</p>
+<p>Journeys, clocks and signals near the speed of light, from exact formulas.</p>
 <p class="links"><a href="/SRKit/">All 22 labs</a> <a href="/SRKit/docs/">Documentation</a> <a href="https://github.com/TonyXTYan/SRKit">Code</a></p>
 </div>
 <ul>
@@ -376,7 +383,7 @@ html:not([data-theme]) .look { display: none; } /* without scripts it could do n
 <div class="about">
 <h2 id="GRKit"><a href="/GRKit/">GRKit</a></h2>
 <p class="subject">General relativity</p>
-<p>Black holes, their orbits and their light, and the waves of a merger.</p>
+<p>Orbits and light round black holes, gravitational waves, and warp bubbles.</p>
 <p class="links"><a href="/GRKit/">All 6 labs</a> <a href="https://github.com/TonyXTYan/GRKit">Code</a></p>
 </div>
 <ul>
@@ -390,7 +397,7 @@ html:not([data-theme]) .look { display: none; } /* without scripts it could do n
 <div class="about">
 <h2 id="EMKit"><a href="/EMKit/">EMKit</a></h2>
 <p class="subject">Electromagnetism</p>
-<p>Magnetic resonance, antennas, radar, and materials that steer a wave.</p>
+<p>Fields and waves, antennas and radar, magnetic resonance, and materials that steer a wave.</p>
 <p class="links"><a href="/EMKit/">All 10 labs</a> <a href="/EMKit/docs/">Documentation</a> <a href="https://github.com/TonyXTYan/EMKit">Code</a></p>
 </div>
 <ul>
@@ -403,8 +410,8 @@ html:not([data-theme]) .look { display: none; } /* without scripts it could do n
 <section class="kit" data-kit="ThermoKit" aria-labelledby="ThermoKit">
 <div class="about">
 <h2 id="ThermoKit"><a href="/ThermoKit/">ThermoKit</a></h2>
-<p class="subject">Heat and statistics</p>
-<p>Gases, engines and jets, and the statistics behind them.</p>
+<p class="subject">Heat and statistical mechanics</p>
+<p>Gases, engines, jets and rockets, and the statistics behind the laws.</p>
 <p class="links"><a href="/ThermoKit/">All 23 labs</a> <a href="https://github.com/TonyXTYan/ThermoKit/tree/main/docs">Documentation</a> <a href="https://github.com/TonyXTYan/ThermoKit">Code</a></p>
 </div>
 <ul>
