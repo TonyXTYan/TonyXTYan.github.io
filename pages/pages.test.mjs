@@ -267,3 +267,56 @@ test("few labs that were found keep the order that was asked for", () => {
   assert.equal(seen("e", "updated"), "new old", "and back");
   assert.equal(seen("", "area"), "old new mid");
 });
+
+/** A part of a page that a script can listen to and press. */
+const part = (more = {}) => ({ heard: {}, dataset: {}, addEventListener(type, f) { (this.heard[type] ??= []).push(f); }, send(type, event = {}) { for (const f of this.heard[type] ?? []) f(event); }, ...more });
+
+test("the film beside a name rests in Academic, and a pause of the visitor's holds when the style changes", () => {
+  const visit = (look, withAll) => {
+    const root = { dataset: { look } }, window = part(), did = [];
+    const film = part({ play() { did.push("play"); return { catch() {} }; }, pause() { did.push("pause"); } });
+    const button = part({}), all = withAll ? part({ textContent: "Pause the pictures", hidden: false }) : null;
+    all?.addEventListener("click", () => { all.textContent = all.textContent.startsWith("Pause") ? "Play the pictures" : "Pause the pictures"; });
+    const box = { querySelector: (what) => (what === "video" ? film : what.includes("button") ? button : null), parentElement: { querySelector: () => all } };
+    runInNewContext(readFileSync(new URL("intro.js", import.meta.url), "utf8"), { document: { documentElement: root, querySelector: () => box, readyState: "complete" }, matchMedia: () => part({ matches: false }),
+      IntersectionObserver: class { constructor(f) { this.f = f; } observe() { this.f([{ isIntersecting: true }]); } }, addEventListener: (type, f) => window.addEventListener(type, f), setTimeout: (f) => f() });
+    return { now: () => did.at(-1), button, all, wear: (it) => { root.dataset.look = it; window.send("physics-kits-look"); } };
+  };
+  for (const withAll of [false, true]) {
+    const its = visit("modern", withAll);
+    assert.equal(its.now(), "play");
+    its.wear("academic");
+    assert.deepEqual([its.now(), its.button.hidden], ["pause", false]);
+    its.wear("modern");
+    assert.equal(its.now(), "play");
+    (its.all ?? its.button).send("click");
+    assert.equal(its.now(), "pause");
+    its.wear("academic");
+    its.wear("modern");
+    assert.equal(its.now(), "pause", "the visitor's pause holds");
+    const plain = visit("academic", withAll);
+    assert.equal(plain.now(), "pause");
+    plain.button.send("click");
+    assert.equal(plain.now(), "play", "it plays when it is asked to");
+  }
+});
+
+test("S and F count only once a lab is there, and only while the focus is in it", () => {
+  const window = part(), classes = new Set(), buttons = Object.fromEntries(["link", "side", "full"].map((it) => [it, part({ hidden: true, setAttribute() {} })]));
+  let filled = 0;
+  const demo = { classList: { toggle: (it, on) => (on ? classes.add(it) : classes.delete(it)), contains: (it) => classes.has(it) } };
+  const document = part({ fullscreenEnabled: true, documentElement: { requestFullscreen: async () => { filled += 1; } }, querySelector: (what) => (what === ".demo" ? demo : buttons[/\.(\w+)$/.exec(what)[1]] ?? {}) });
+  runInNewContext(readFileSync(new URL("lab.js", import.meta.url), "utf8"), { document, addEventListener: (type, f) => window.addEventListener(type, f), dispatchEvent() {}, Event: class {}, URLSearchParams, location: { search: "" }, setTimeout, clearTimeout });
+  const press = (key, where) => window.send("keydown", { key, target: { closest: (what) => (what === ".demo, .labbar" && where === "lab" ? {} : null) } });
+  press("s", "lab");
+  assert.ok(!classes.has("bare"), "not before the lab is there");
+  window.send("lab-ready", { detail: { link: () => "" } });
+  press("s", "page");
+  press("f", "page");
+  assert.deepEqual([classes.has("bare"), filled], [false, 0]);
+  press("s", "lab");
+  press("f", "lab");
+  assert.deepEqual([classes.has("bare"), filled], [true, 1]);
+  press("Escape", "page");
+  assert.ok(!classes.has("bare"));
+});
