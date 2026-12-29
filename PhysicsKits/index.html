@@ -8,53 +8,33 @@
 <meta name="description" content="Seven open-source kits that calculate physics and mathematics, and show it: 133 labs that run in your browser, on quantum mechanics, relativity, electromagnetism, heat and statistical mechanics. Lean has checked 6,426 theorems behind them. CMKit and MathKit have just started.">
 <link rel="canonical" href="https://tonyxtyan.github.io/PhysicsKits/">
 <meta name="theme-color" content="#000000">
-<style data-academic media="not all">
-:root { color-scheme: light; background: #ffffff; }
-:root[data-theme="dark"] { color-scheme: dark; background: #000000; }
-[hidden], .when-light:where([data-theme="dark"] *), .when-dark:where([data-theme="light"] *) { display: none !important; }
-body { font-family: serif; overflow-wrap: break-word; }
-img, video, canvas { max-width: min(100%, 640px); height: auto; }
-.skip:not(:focus) { position: absolute; left: -999px; }
-svg:not(main svg), .motion, #intro { display: none; }
-button.look::after { content: attr(title); }
-.checks b::after, div > b:first-child:has(+ span)::after { content: " "; }
-.checks a { color: inherit; text-decoration: none; }
-.checks a b { color: LinkText; text-decoration: underline; }
-.head, .kinds { margin: 1em 0; }
-.kinds a, .to, .all { margin-right: 1em; }
-.all i { font-style: normal; }
-.filters .row { margin: 0.5em 0; }
-.filters .which { font-weight: bold; }
-.filters .row:has([name="show"]) { display: none; } 
-.filters .its { display: inline; }
-.filters label { margin-left: 0.6em; white-space: nowrap; }
-.filters .open b, .find .open b { margin-left: 0.3em; }
-.find input[type="search"] { font: inherit; }
-.grid { list-style: none; margin: 0; padding: 0; }
-.grid li { margin-bottom: 0.8em; }
-.picture { display: none; }
-.card { color: inherit; text-decoration: none; }
-.card h3 { margin: 0; font-size: 1em; color: LinkText; text-decoration: underline; }
-.card:visited h3 { color: VisitedText; }
-.card p, .grid .when { display: block; margin: 0 0 0 40px; }
-.labs:not([data-by="updated"]) .when { display: none; }
-.elsewhere { margin: 1em 0; }
-footer { margin-top: 2em; padding-top: 0.5em; border-top: 1px solid; }
-.page nav h2 { font-size: 1em; margin: 1em 0 0; }
-.page nav ul { margin: 0; }
-.next > * { display: block; }
-table { border-collapse: collapse; }
-th, td { padding: 4px 8px; border: 1px solid; text-align: left; vertical-align: top; }
-.table, pre, .maths { overflow-x: auto; }
-.maths { padding: 0.6em 0; } 
-:is(h2, h3) > a[href^="#"]:only-child { color: inherit; text-decoration: none; }
-pre button { margin-left: 1em; }
-main .drawn { max-width: 100%; height: auto; }
-iframe { width: 100%; min-height: 480px; border: 1px solid; }
+<style>
+:root[data-look="academic"][data-look], [data-look="academic"][data-look] [data-kit] { --prose: "Times New Roman", Times, serif; --serif: var(--prose); --sans: var(--prose); --heading: var(--prose); --ui-font: var(--prose); --preview-font: var(--prose); --academic-font: var(--prose); --corner: 0px; --kit: var(--ink); } 
+[data-kit][data-look="academic"][data-look], [data-look="academic"][data-look] [data-kit] { --accent: var(--ink); } 
+:root[data-look="academic"][data-look]:not([data-contrast="true"]) { --paper: #ffffff; --ink: #000000; --text: #000000; --strong: #000000; --soft: #333333; --line: #999999; --edge: #767676; --well: #ffffff; --panel: #ffffff; --code: #f0f0f0; }
+:root[data-look="academic"][data-look][data-theme="dark"]:not([data-contrast="true"]) { --paper: #000000; --ink: #ffffff; --text: #ffffff; --strong: #ffffff; --soft: #cccccc; --line: #666666; --edge: #858585; --well: #000000; --panel: #000000; --code: #1c1c1c; }
+[data-look="academic"][data-look] :is(body, button, input, select, textarea, .below) { font-family: var(--serif); }
+[data-look="academic"][data-look] :is(h1, h2, h3) { font-weight: bold !important; letter-spacing: 0 !important; }
+[data-look="academic"][data-look] :is(button, select, textarea, input, fieldset, details, dialog, table, pre, code, video, img, iframe, canvas, .card, .picture, .filters, .filters span, .open b, #intro a) { border-radius: 0 !important; box-shadow: none !important; }
+[data-look="academic"][data-look] a:not(.card):not(.skip):not(.checks a):not(h2 > [href^="#"]):not(h3 > [href^="#"]), [data-look="academic"][data-look] .card h3, [data-look="academic"][data-look] .checks b { color: LinkText !important; text-decoration: underline; text-decoration-color: currentcolor; text-decoration-thickness: from-font; text-underline-offset: 0.15em; }
+[data-look="academic"][data-look] a:not(.card):not(.skip):not(.checks a):not(h2 > [href^="#"]):not(h3 > [href^="#"]):visited, [data-look="academic"][data-look] .card:visited h3 { color: VisitedText !important; }
+[data-look="academic"][data-look] .card h3 { font-weight: normal !important; }
+[data-look="academic"][data-look] :is([data-show="medium"], [data-show="large"]) .card h3 { font-size: 1.2rem; margin-top: 10px; }
+[data-look="academic"][data-look] .checks a:hover span { text-decoration: none; }
+[data-look="academic"][data-look] .top h1 { font-size: 2.1rem; }
+[data-look="academic"][data-look] .top p { font-size: 17px; line-height: 1.45; }
+[data-look="academic"][data-look] :is(.labs section > h2, .related h2, section[id] > h2) { font-size: 1.5rem; }
+[data-look="academic"][data-look] .labs section { padding: 22px 0 14px; }
+[data-look="academic"][data-look] .labs :is(.card p, section > p) { font-size: 16px; line-height: 1.4; color: var(--ink); }
+[data-look="academic"][data-look] .labs[data-show="medium"] .grid { row-gap: 26px; }
+[data-look="academic"][data-look] .page main :is(th, td) { padding: 4px 8px; border: 1px solid var(--line); }
+[data-look="academic"][data-look] .page main { font-size: 17px; line-height: 1.5; }
+[data-look="academic"][data-look] .page main h2 { font-size: 1.5rem; margin: 38px 0 10px; }
+[data-look="academic"][data-look] .page main h3 { font-size: 1.2rem; margin: 26px 0 6px; }
 </style>
 <script>
 {
-  const [root, keys, lab] = [document.documentElement, ["qmkit-theme"], false];
+  const [root, keys] = [document.documentElement, ["qmkit-theme"]];
   const device = globalThis.matchMedia?.("(prefers-color-scheme: light)");
   const LOOK = "physics-kits-look";
   const chosen = {}; // here, for a browser that keeps nothing
@@ -83,11 +63,6 @@ iframe { width: 100%; min-height: 480px; border: 1px solid; }
   let asked = /[?&]look=([a-z]+)/.exec(globalThis.location?.search)?.[1];
   const dress = () => {
     const academic = root.dataset.look === "academic";
-    for (const it of document.querySelectorAll('link[rel="stylesheet"], style')) {
-      const its = "academic" in it.dataset;
-      if (its ? academic : lab || !academic) it.removeAttribute("media");
-      else it.media = "not all";
-    }
     for (const it of document.querySelectorAll('input[name="look"]')) it.checked = it.value === root.dataset.look;
     for (const it of document.querySelectorAll("button.style")) {
       it.textContent = academic ? "Modern" : "Academic";
@@ -113,12 +88,7 @@ iframe { width: 100%; min-height: 480px; border: 1px solid; }
   };
   wear();
   style();
-  // The other style sheets are further down in the head. Each is on or off before anything is drawn.
-  if (globalThis.MutationObserver) {
-    const more = new MutationObserver(dress);
-    more.observe(document.head, { childList: true });
-    addEventListener("DOMContentLoaded", () => { more.disconnect(); dress(); });
-  }
+  document.addEventListener("DOMContentLoaded", dress); // the buttons come after this
   document.addEventListener("click", ({ target }) => {
     if (target.closest?.(".look")) {
       keep(keys, root.dataset.theme === "light" ? "dark" : "light");
