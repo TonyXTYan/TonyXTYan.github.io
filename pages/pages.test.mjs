@@ -3,7 +3,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { about, abstract, address, bar, base, below, belowCss, css, dressed, finder, foot, intro, kits, known, LEVELS, list, related, slug, TAGS } from "./parts.mjs";
+import { theorems } from "./take.mjs";
+import { about, abstract, address, bar, base, below, belowCss, checks, css, dressed, finder, foot, intro, kits, known, LEVELS, list, related, slug, TAGS } from "./parts.mjs";
 import { write, wrong } from "./site.mjs";
 
 test("every lab has an area, a level, tags that a menu has, and related labs that are there", () => {
@@ -105,4 +106,27 @@ test("the site of a kit is built from its folder of labs, and a lab that is half
   assert.ok(!existsSync(join(out, "lab/new-lab/lab.json")));
   for (const text of [front, page]) assert.doesNotMatch(text, /undefined|NaN|\[object/);
   rmSync(root, { recursive: true });
+});
+
+test("each number of what checks a kit leads to its evidence in the kit's own repository, and a kit with none has no such row", () => {
+  for (const { name, code, checks: its = [] } of kits) {
+    const row = checks(name);
+    assert.equal(row.match(/<li>/g)?.length ?? 0, its.length, name);
+    for (const { n, what, at } of its) {
+      assert.ok(Number.isInteger(n) && n > 0 && /\b(Lean|SymPy|Wolfram)\b/.test(what), `${name}: ${n} ${what}`);
+      assert.match(at, /^(blob|tree)\/(main|claude\/dev)\/[\w./-]+$/);
+      assert.ok(row.includes(`href="${code}/${at}"`));
+    }
+  }
+  assert.match(checks("QMKit"), /<b>\d,\d{3}<\/b>/);
+  assert.equal(checks("MathKit"), "");
+});
+
+test("theorems are counted without comments, private ones and scripts", () => {
+  const folder = mkdtempSync(join(tmpdir(), "lean-"));
+  mkdirSync(join(folder, "Kit/scripts"), { recursive: true });
+  writeFileSync(join(folder, "Kit/A.lean"), "/-- theorem no : 1 -/\ntheorem a : True := trivial\n-- lemma no\n@[simp] lemma b : True := trivial\nprivate theorem c : True := trivial\n");
+  writeFileSync(join(folder, "Kit/scripts/B.lean"), "theorem d : True := trivial\n");
+  assert.equal(theorems(folder), 2);
+  rmSync(folder, { recursive: true });
 });

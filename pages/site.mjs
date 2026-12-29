@@ -17,7 +17,7 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { about, abstract, bar, barScript, base, css, dress, dressed, finder, fonts, foot, intro, introScript, kits, known, list, listScript, look, proved, readMore, related } from "./parts.mjs";
+import { about, abstract, bar, barScript, base, checks, css, dress, dressed, finder, fonts, foot, intro, introScript, kits, known, list, listScript, look, proved, readMore, related } from "./parts.mjs";
 
 const safe = (text) => String(text).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -77,6 +77,7 @@ export function write({ kit, root, out, links = [], film, code }) {
 <header class="top">
 <h1>${kit}</h1>
 <p>${safe(abstract(kit, names.length))}</p>
+${checks(kit)}
 ${film ? intro(film) : ""}
 </header>
 ${finder({ kit, names, links, look })}
