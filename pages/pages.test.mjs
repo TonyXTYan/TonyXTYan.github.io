@@ -33,6 +33,13 @@ test("the parts say what they should, and nothing is left unfilled", () => {
   assert.equal(address("ThermoKit", "carnot"), "https://tonyxtyan.github.io/ThermoKit/#carnot");
 });
 
+test("a kit's own labels are in its list, in small letters as an address is read, and in no menu", () => {
+  const card = (name) => name;
+  const names = known("QMKit");
+  assert.match(list({ kit: "QMKit", names, card, labels: { hydrogen: ["course_QM1"] } }), /data-name="hydrogen"[^>]* data-tags="[^"]*\bcourse_qm1"/);
+  assert.doesNotMatch(finder({ kit: "QMKit", names }), /course/);
+});
+
 test("no area, level or tag has the same word in an address as another", () => {
   for (const { name: kit } of kits) {
     const all = [...new Set(known(kit).map((lab) => slug(about(kit, lab).area))), ...LEVELS.map(slug), ...Object.keys(TAGS)];
