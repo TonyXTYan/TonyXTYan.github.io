@@ -198,7 +198,8 @@ test("a lab was last changed when its own files were, and not when something wen
     rmSync(root, { recursive: true, force: true });
   }
   const names = known("SRKit"), dates = { twins: "2026-12-26T09:14:00.000Z" };
-  assert.match(list({ kit: "SRKit", names, card: () => "", dates }), /data-name="twins"[^>]* data-when="2026-12-26T09:14:00\.000Z"><time class="when" datetime="2026-12-26">Changed 26 December 2026<\/time>/);
+  assert.match(list({ kit: "SRKit", names, card: () => "", dates }), /data-name="twins"[^>]* data-when="2026-12-26T09:14:00\.000Z"><time class="when" datetime="2026-12-26T09:14:00\.000Z">Changed 26 December 2026<\/time>/);
+  assert.match(list({ kit: "SRKit", names, card: () => "", dates: { twins: "2026-12-26T20:00:00.000Z" } }), /Changed 27 December 2026/, "late in the day it is tomorrow in Sydney");
   assert.match(finder({ kit: "SRKit", names, dates }), /value="updated"/);
   assert.doesNotMatch(finder({ kit: "SRKit", names }), /value="updated"/);
 });
