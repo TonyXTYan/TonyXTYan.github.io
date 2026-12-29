@@ -12,6 +12,7 @@ The physics stays in the kits.
 - [AUDIT.md](AUDIT.md): what was found in the labs as they are.
 - [GRAPHICS.md](GRAPHICS.md): shared scientific rendering contract.
 - [CLAIMS.md](CLAIMS.md): evidence and documentation integration contract.
+- [pages/](pages/README.md): the shared parts of every page, as built: the bar over a lab, the list of labs, related labs and the row of kits.
 - `handoff/`: what is to be mended inside the labs afterwards, for [QMKit](handoff/QMKit.md), [SRKit](handoff/SRKit.md) and [GRKit](handoff/GRKit.md).
 
 This branch has its own root and shares no history with `main`, so it can't be merged into it by accident. A push to it runs only the

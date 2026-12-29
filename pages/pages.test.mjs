@@ -1,0 +1,40 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { about, address, bar, finder, foot, kits, known, LEVELS, list, related, slug, TAGS } from "./parts.mjs";
+
+test("every lab has an area, a level, tags that a menu has, and related labs that are there", () => {
+  for (const { name: kit } of kits) {
+    assert.ok(known(kit).length, kit);
+    for (const lab of known(kit)) {
+      const it = about(kit, lab);
+      assert.ok(it.title && it.area && LEVELS.includes(it.level), `${kit}/${lab}`);
+      assert.ok(it.tags.length && it.tags.every((tag) => TAGS[tag]), `${kit}/${lab}: ${it.tags}`);
+      assert.ok(it.related.length, `${kit}/${lab} has no related lab`);
+      for (const to of it.related) {
+        const [there, name] = /^(\w+Kit)\/(.+)$/.exec(to)?.slice(1) ?? [kit, to];
+        assert.ok(known(there).includes(name), `${kit}/${lab} leads to ${to}`);
+        assert.ok(there !== kit || name !== lab, `${kit}/${lab} leads to itself`);
+      }
+    }
+  }
+});
+
+test("the parts say what they should, and nothing is left unfilled", () => {
+  const card = (name) => `<a href="${name}/"><h3>${name}</h3></a>`;
+  for (const { name: kit } of kits) {
+    const names = known(kit);
+    const text = [bar({ kit, home: "../" }), finder({ kit, names }), list({ kit, names, card }), foot({ kit }), ...names.map((name) => related({ kit, name, card }))].join("");
+    assert.doesNotMatch(text, /undefined|NaN|\[object/, kit);
+    for (const name of names) assert.equal(text.split(`data-lab="${name}"`).length, 2, `${kit}/${name} is in the list once`);
+  }
+  assert.match(list({ kit: "QMKit", names: ["new"], card }), /More labs/);
+  assert.equal(address("SRKit", "ring"), "https://tonyxtyan.github.io/SRKit/lab/ring/");
+  assert.equal(address("ThermoKit", "carnot"), "https://tonyxtyan.github.io/ThermoKit/#carnot");
+});
+
+test("no area, level or tag has the same word in an address as another", () => {
+  for (const { name: kit } of kits) {
+    const all = [...new Set(known(kit).map((lab) => slug(about(kit, lab).area))), ...LEVELS.map(slug), ...Object.keys(TAGS)];
+    assert.equal(new Set(all).size, all.length, kit);
+  }
+});
