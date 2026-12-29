@@ -51,17 +51,19 @@
     };
     const parts = document.createElement("div");
     list.append(parts);
-    /** Another order than the page's own: a part for each level or kind, or one for all. */
+    /** Another order than the page's own: a part for each level or kind, or one for all. A few that were found stand together, with no headings. */
     const arranged = () => {
+      if (stands === "few") return [["", all]];
       if (group.value === "level") return Object.entries(words.levels).map(([value, title]) => [title, all.filter((it) => it.dataset.level === value)]);
       const first = ["webxr", "game", "sandbox", "research", "utility", "educational"]; // a lab with several stands under what sets it apart
       if (group.value === "kind") return Object.entries(words.tags).map(([value, title]) => [title, all.filter((it) => first.find((t) => it.dataset.tags.split(" ").includes(t)) === value)]);
       return [["All labs", [...all].sort((a, b) => a.querySelector("h3").textContent.localeCompare(b.querySelector("h3").textContent))]];
     };
     let stands = "area";
-    const arrange = () => {
-      if (group.value === stands) return;
-      stands = group.value;
+    const arrange = (few) => {
+      const next = few ? "few" : group.value;
+      if (next === stands) return;
+      stands = next;
       parts.replaceChildren();
       for (const [section, its] of home) {
         section.hidden = stands !== "area";
@@ -71,9 +73,9 @@
       for (const [title, its] of arranged()) {
         if (!its.length) continue;
         const section = document.createElement("section");
-        section.dataset.group = "";
         const heading = document.createElement("h2");
         heading.textContent = title;
+        heading.hidden = !title;
         const grid = Object.assign(document.createElement("ul"), { className: "grid" });
         grid.append(...its);
         section.append(heading, grid);
@@ -81,18 +83,18 @@
       }
     };
     const draw = () => {
-      arrange();
-      list.dataset.show = show;
-      for (const it of sizes) it.setAttribute("aria-pressed", String(it.value === show));
+      const narrowed = q.value.trim() || menus.some((it) => it.value) || more.length;
       let n = 0;
       for (const it of all) n += !(it.hidden = !fits(it));
+      arrange(narrowed && n < 13);
+      list.dataset.show = show;
+      for (const it of sizes) it.setAttribute("aria-pressed", String(it.value === show));
       for (const section of stands === "area" ? home.keys() : parts.children) section.hidden = !section.querySelector("[data-lab]:not([hidden])");
-      const narrowed = q.value.trim() || menus.some((it) => it.value) || more.length;
       found.hidden = !narrowed;
       if (narrowed) {
         const again = Object.assign(document.createElement("button"), { type: "button", textContent: "Show all" });
-        again.addEventListener("click", () => { form.reset(); more = []; group.value = stands; changed(); q.focus(); });
-        found.replaceChildren(n ? `${n} of ${all.length} labs ` : "No lab fits. ", again);
+        again.addEventListener("click", () => { const was = group.value; form.reset(); more = []; group.value = was; changed(); q.focus(); });
+        found.replaceChildren(n ? `${n} ${n === 1 ? "lab" : "labs"} ` : "No lab fits. ", again);
       }
       form.querySelector(".open").classList.toggle("on", menus.some((it) => it.value) || more.length > 0);
     };

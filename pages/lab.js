@@ -1,8 +1,8 @@
 // What the bar over a lab does: copy a link to it as it stands, hide its settings, and full screen. The page's own script sends "lab-ready" once
 // the lab is there, with `link()`, which writes its settings as they stand in an address.
 {
-  const [link, side, full] = ["link", "side", "full"].map((name) => document.querySelector(`.bar .${name}`));
-  const told = document.querySelector(".bar .told");
+  const [link, side, full] = ["link", "side", "full"].map((name) => document.querySelector(`.labbar .${name}`));
+  const told = document.querySelector(".labbar .told");
   const section = document.querySelector(".demo");
   let settings = () => "";
   let quiet = 0;

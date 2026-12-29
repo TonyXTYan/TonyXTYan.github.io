@@ -14,19 +14,19 @@
 .top h1 { color: var(--accent); }
 
 /* --- the bar over a lab --- */
-.bar { align-items: center; gap: 2px; padding-right: calc(var(--gutter) - 12px); }
-.bar .all { display: flex; align-items: center; gap: 6px; min-height: 48px; margin-right: auto; padding: 0 12px 0 calc(var(--gutter) - 6px); color: var(--ink); text-decoration: none; white-space: nowrap; }
-.bar .all:hover { color: var(--accent); }
-.bar .all svg { width: 20px; height: 20px; }
-.bar svg { flex: none; fill: none; stroke: currentcolor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.bar .told { overflow: hidden; color: var(--soft); font-size: 14px; white-space: nowrap; text-overflow: ellipsis; }
-.bar .tool { display: grid; place-items: center; flex: none; width: 44px; min-height: 44px; padding: 0; color: var(--soft); background: none; border: 0; }
-.bar .tool[hidden] { display: none; }
-.bar .tool svg { width: 20px; height: 20px; }
-.bar .tool:hover { color: var(--ink); }
-.bar .tool[aria-pressed="true"] { color: var(--accent); background: none; }
-.bar .look { padding: 0; width: 44px; min-height: 44px; }
-.bar :focus-visible, .find :focus-visible { outline-offset: -3px; }
+.labbar { align-items: center; gap: 2px; padding-right: calc(var(--gutter) - 12px); }
+.labbar .all { display: flex; align-items: center; gap: 6px; min-height: 48px; margin-right: auto; padding: 0 12px 0 calc(var(--gutter) - 6px); color: var(--ink); text-decoration: none; white-space: nowrap; }
+@media (hover: hover) { .labbar .all:hover { color: var(--accent); } }
+.labbar .all svg { width: 20px; height: 20px; }
+.labbar svg { flex: none; fill: none; stroke: currentcolor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.labbar .told { overflow: hidden; color: var(--soft); font-size: 14px; white-space: nowrap; text-overflow: ellipsis; }
+.labbar .tool { display: grid; place-items: center; flex: none; width: 44px; min-height: 44px; padding: 0; color: var(--soft); background: none; border: 0; }
+.labbar .tool[hidden] { display: none; }
+.labbar .tool svg { width: 20px; height: 20px; }
+.labbar .tool:hover { color: var(--ink); }
+.labbar .tool[aria-pressed="true"] { color: var(--accent); background: none; }
+.labbar .look { padding: 0; width: 44px; min-height: 44px; }
+.labbar :focus-visible, .find :focus-visible { outline-offset: -3px; }
 /* Its settings hidden, a lab's picture has the whole window under the bar. */
 .split.bare { display: block; }
 .split.bare > .stage { height: calc(100svh - var(--head)); border-bottom: 0; }
@@ -92,6 +92,11 @@
   .labs[data-show="list"] .card .picture { grid-row: 1; }
   .labs[data-show="list"] .card .model { grid-column: 3; }
 }
+@media (max-width: 640px) {
+  .labs[data-show="medium"] .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 14px; }
+  .labs[data-show="medium"] .card h3 { font-size: 1.05rem; margin-top: 8px; }
+  .labs[data-show="medium"] .card p { display: none; }
+}
 .card .for { font-family: var(--sans); font-size: 13px; color: var(--soft); }
 
 /* --- the bottom of a page: related labs, and the other kits --- */
@@ -99,7 +104,7 @@
 .related h2 { padding: 0 var(--gutter); font-size: 1.5rem; }
 .related .grid { grid-template-columns: repeat(auto-fill, minmax(min(44%, 210px), 1fr)); gap: 22px clamp(14px, 2vw, 28px); padding-top: 18px; }
 .related .card h3 { font-size: 1.1rem; margin-top: 10px; }
-.related .card p { display: none; }
+.related .card p, .related video { display: none; }
 .elsewhere { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 22px 0 0; padding: 0 var(--gutter); list-style: none; }
 .elsewhere span { color: var(--soft); }
 .kits { padding: 24px var(--gutter) 32px; border-top: 1px solid var(--line); font-size: 15px; }

@@ -37,7 +37,7 @@ const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/
 const tool = (what, words, d, more = "") => `<button class="tool ${what}" type="button" aria-label="${words}" title="${words}"${more} hidden>${icon(d)}</button>`;
 
 /** The bar over a lab: one way back, to all labs of the kit, and what a visitor can do with the page. `look` is the kit's button for dark and light. */
-export const bar = ({ kit, home, look = "" }) => `<div class="head bar">
+export const bar = ({ kit, home, look = "" }) => `<div class="head labbar">
 <a class="all" href="${home}">${icon("M15 5l-7 7 7 7")}<span>All ${safe(kit)} labs</span></a>
 <span class="told" role="status"></span>
 ${tool("link", "Copy a link to the lab as it stands", "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1")}
@@ -57,10 +57,11 @@ export function related({ kit, name, card }) {
     if (there === kit) own.push(lab);
     else others.push(`<li><a href="${address(there, lab)}">${safe(about(there, lab).title)}</a> <span>${there}</span></li>`);
   }
-  if (!own.length && !others.length) return "";
+  const cards = own.map(card).filter(Boolean); // a site may be built without some of them
+  if (!cards.length && !others.length) return "";
   return `<section class="related" aria-labelledby="related">
 <h2 id="related">Related labs</h2>
-${own.length ? `<ul class="grid">\n${own.map((lab) => `<li>${card(lab)}</li>`).join("\n")}\n</ul>` : ""}
+${cards.length ? `<ul class="grid">\n${cards.map((it) => `<li>${it}</li>`).join("\n")}\n</ul>` : ""}
 ${others.length ? `<ul class="elsewhere">\n${others.join("\n")}\n</ul>` : ""}
 </section>`;
 }
