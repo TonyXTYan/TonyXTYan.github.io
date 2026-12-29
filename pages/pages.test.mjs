@@ -242,27 +242,33 @@ test("Academic is a look of the same page, which the visitor's choice or an addr
   for (const it of rules) for (const one of apart(it)) assert.match(one, /^\s*(:root|\[data-kit\])?\[data-look="academic"\]\[data-look\]/);
 });
 
-test("few labs that were found keep the order that was asked for", () => {
-  // Just enough of a page for front.js: a list of three labs, in another order than their dates and their names.
+/** Just enough of a page for front.js: the labs of each area, as [name, title, day]. */
+const listed = (areas) => {
   class Box {
     constructor(is = "", more = {}) { Object.assign(this, { is, children: [], dataset: {}, hidden: false }, more); }
     append(...its) { for (const it of its) { it.parent?.children.splice(it.parent.children.indexOf(it), 1); it.parent = this; this.children.push(it); } }
     replaceChildren(...its) { for (const it of [...this.children]) { it.parent = null; } this.children = []; this.append(...its.filter((it) => it instanceof Box)); }
     get all() { return this.children.flatMap((it) => [it, ...it.all]); }
-    fits(what) { return what === "[data-name]" ? "name" in this.dataset : what === "[data-name]:not([hidden])" ? "name" in this.dataset && !this.hidden : what === "[data-group]" ? this.is === "group" : what === ".grid" ? this.className === "grid" : this.is === what; }
+    fits(what) { return what === "[data-name]" ? "name" in this.dataset : what === "[data-name]:not([hidden])" ? "name" in this.dataset && !this.hidden : what === "[data-group]" ? this.is === "group" : what === ".contents" ? this.is === "nav" : what.startsWith("[data-part=") ? what === `[data-part="${this.dataset.part}"]` : what === ".grid" ? this.className === "grid" : this.is === what; }
     querySelector(what) { return this.all.find((it) => it.fits(what)) ?? null; }
     querySelectorAll(what) { return this.all.filter((it) => it.fits(what)); }
     addEventListener(type, f) { (this.heard ??= {})[type] = f; }
     dispatchEvent() {}
   }
-  const list = new Box("#labs"), group = new Box("group"), grid = new Box("ul", { className: "grid" });
-  for (const [name, title, when] of [["old", "Zeno", "2026-12-01"], ["new", "Bell", "2026-12-29"], ["mid", "Catch", "2026-12-10"]]) {
-    const lab = new Box("li", { dataset: { name, area: "a", level: "intro", tags: "x", when } });
-    lab.append(new Box("a", { textContent: title }), new Box("h3", { textContent: title }));
-    grid.append(lab);
+  const list = new Box("#labs"), nav = new Box("nav");
+  list.append(new Box(".found"), nav);
+  for (const [id, labs] of Object.entries(areas)) {
+    const group = new Box("group", { id }), grid = new Box("ul", { className: "grid" }), entry = new Box("li", { dataset: { part: id } });
+    for (const [name, title, when] of labs) {
+      const lab = new Box("li", { dataset: { name, area: id, level: "intro", tags: "x", when } });
+      lab.append(new Box("a", { textContent: title }), new Box("h3", { textContent: title }));
+      grid.append(lab);
+    }
+    group.append(grid);
+    entry.append(new Box("span"));
+    nav.append(entry);
+    list.append(group);
   }
-  group.append(grid);
-  list.append(new Box(".found"), group);
   const radio = (value) => Object.assign([{ value: "area" }, { value: "name" }, { value: "updated" }, { value: "medium" }], { value });
   const form = new Box(".find", { elements: { q: { value: "" }, group: radio("area"), show: radio("medium") } });
   form.querySelectorAll = () => [];
@@ -276,6 +282,13 @@ test("few labs that were found keep the order that was asked for", () => {
     form.heard.input({ target: {} });
     return list.querySelectorAll("[data-name]:not([hidden])").map((it) => it.dataset.name).join(" ");
   };
+  const contents = () => (nav.hidden ? null : nav.children.filter((it) => !it.hidden).map((it) => `${it.dataset.part} ${it.children[0].textContent}`).join(", "));
+  return { seen, contents };
+};
+
+test("few labs that were found keep the order that was asked for", () => {
+  // In another order than their dates and their names.
+  const { seen } = listed({ a: [["old", "Zeno", "2026-12-01"], ["new", "Bell", "2026-12-29"], ["mid", "Catch", "2026-12-10"]] });
   assert.equal(seen("", "updated"), "new mid old");
   assert.equal(seen("e", "updated"), "new old", "found: Zeno and Bell");
   assert.equal(seen("e", "name"), "new old");
@@ -283,6 +296,19 @@ test("few labs that were found keep the order that was asked for", () => {
   assert.equal(seen("e", "area"), "old new", "the page's own order");
   assert.equal(seen("e", "updated"), "new old", "and back");
   assert.equal(seen("", "area"), "old new mid");
+});
+
+test("the contents lead only to areas that show, and count what shows there", () => {
+  const some = (word, n) => Array.from({ length: n }, (_, i) => [`${word}-${i}`, `${word} ${i}`, "2026-12-01"]);
+  const { seen, contents } = listed({ waves: [...some("apple", 8), ...some("plum", 2)], atoms: some("apple", 5), fields: some("plum", 3) });
+  seen("", "area");
+  assert.equal(contents(), "waves (10), atoms (5), fields (3)");
+  seen("apple", "area");
+  assert.equal(contents(), "waves (8), atoms (5)", "13 labs fit, so they stay in their areas");
+  seen("plum", "area");
+  assert.equal(contents(), null, "few labs stand in one list");
+  seen("", "area");
+  assert.equal(contents(), "waves (10), atoms (5), fields (3)", "and all of them again");
 });
 
 /** A part of a page that a script can listen to and press. */

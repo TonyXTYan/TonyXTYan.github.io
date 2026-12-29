@@ -84,8 +84,8 @@
 }
 @media (max-width: 759.98px) {
   [data-look="academic"][data-look] .contents { margin: 12px var(--gutter) 0; }
-  [data-look="academic"][data-look] .contents li { display: inline; }
-  [data-look="academic"][data-look] .contents li:not(:last-child)::after { content: " | "; }
+  [data-look="academic"][data-look] .contents li:not([hidden]) { display: inline; }
+  [data-look="academic"][data-look] .contents li:not([hidden]) ~ li:not([hidden])::before { content: "| "; }
 }
 /* Physics Kits: each kit in a box. */
 [data-look="academic"][data-look] .kit { max-width: none; margin: 14px var(--gutter) 0; padding: 0 10px 12px; gap: 0 18px; border: 1px solid var(--cell); }
