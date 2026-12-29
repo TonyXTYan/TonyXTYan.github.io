@@ -7,7 +7,7 @@
 // takes a newer commit of the branch labs-shared. The pictures are on the branch assets-only, in assets/kits/.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { TAGS, LEVELS, about, address, base, css, dressed, kits, known, look, slug } from "./pages/parts.mjs";
+import { TAGS, LEVELS, about, address, base, css, dressed, kits, known, look, popup, popupScript, slug } from "./pages/parts.mjs";
 
 /** Four labs of each kit for its row. Those with one picture have the same in dark and in light. */
 const SHOWN = {
@@ -44,7 +44,7 @@ const line = (kit) => (name) => {
   const it = about(kit, name);
   return `<li data-kit-name="${kit}" data-level="${slug(it.level)}" data-tags="${it.tags.join(" ")}" data-words="${safe(`${name} ${it.area}`)}"><a href="${here(address(kit, name))}">${safe(it.title)}${it.tags.includes("webxr") ? " in a headset" : ""}</a> <span class="which">${kit}</span></li>`;
 };
-const options = (first, all) => `<option value="">${first}</option>${all.map(([value, words]) => `<option value="${value}">${safe(words)}</option>`).join("")}`;
+const count = (test) => kits.reduce((n, kit) => n + known(kit.name).filter((name) => test(about(kit.name, name))).length, 0);
 const LEVEL = { intro: "Introduction", "first course": "First course", "second course": "Second course", advanced: "Advanced" };
 
 const STYLE = `
@@ -89,7 +89,7 @@ const STYLE = `
   .every li { padding: 9px 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; }
 }`;
 
-/** Runs in the page: search and the menus, which all stand in the address, as in ?q=clock&level=intro. */
+/** Runs in the page: search and the filters, which all stand in the address, as in ?q=clock&level=intro,first-course. */
 function finder() {
   const form = document.querySelector(".find");
   const every = document.querySelector(".every");
@@ -98,19 +98,21 @@ function finder() {
   const labs = [...every.querySelectorAll("li")];
   const flat = (text) => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const words = new Map(labs.map((it) => [it, flat(`${it.textContent} ${it.dataset.words} ${it.dataset.level} ${it.dataset.tags}`)]));
-  const fields = [...form.elements].filter((it) => it.name);
+  const q = form.elements.q;
+  const boxes = [...form.querySelectorAll("[type=checkbox]")];
+  const rows = [...new Set(boxes.map((it) => it.name))];
+  const on = (row) => boxes.filter((it) => it.name === row && it.checked).map((it) => it.value);
   const given = new URLSearchParams(location.search);
-  for (const it of fields) if (given.has(it.name)) it.value = given.get(it.name);
-  for (const it of fields) if (it.selectedIndex === -1) it.value = "";
-  const { q, kit, level, kind } = form.elements;
-  const open = form.querySelector(".open");
+  q.value = given.get("q") ?? "";
+  for (const it of boxes) it.checked = (given.get(it.name) ?? "").split(",").includes(it.value);
+  const has = { kit: (it) => [it.dataset.kitName], level: (it) => [it.dataset.level], kind: (it) => it.dataset.tags.split(" ") };
   const show = () => {
     const terms = flat(q.value).split(/\s+/).filter(Boolean);
-    const finding = fields.some((it) => it.value.trim());
+    const asked = rows.map((row) => [row, on(row)]).filter(([, its]) => its.length);
+    const finding = terms.length > 0 || asked.length > 0;
     let n = 0;
     for (const it of labs) {
-      const fits = (!kit.value || it.dataset.kitName === kit.value) && (!level.value || it.dataset.level === level.value)
-        && (!kind.value || it.dataset.tags.split(" ").includes(kind.value)) && terms.every((term) => words.get(it).includes(term));
+      const fits = asked.every(([row, its]) => has[row](it).some((value) => its.includes(value))) && terms.every((term) => words.get(it).includes(term));
       it.hidden = !fits;
       n += fits;
     }
@@ -118,21 +120,22 @@ function finder() {
     document.body.classList.toggle("finding", finding);
     every.classList.toggle("only", finding);
     summary.textContent = !finding ? all : n === 1 ? "1 lab" : n ? `${n} labs` : "No lab fits. Try another word, or fewer filters.";
-    open.classList.toggle("on", Boolean(kit.value || level.value || kind.value));
+    form.dispatchEvent(new CustomEvent("drawn", { detail: { labs: n } }));
   };
   const write = () => {
     const to = new URLSearchParams(location.search);
-    for (const it of fields) it.value.trim() ? to.set(it.name, it.value.trim()) : to.delete(it.name);
-    history.replaceState(null, "", `${location.pathname}${to.size ? `?${to}` : ""}${location.hash}`);
+    for (const [name, value] of [["q", q.value.trim()], ...rows.map((row) => [row, on(row).join(",")])]) value ? to.set(name, value) : to.delete(name);
+    history.replaceState(null, "", `${location.pathname}${to.size ? `?${String(to).replaceAll("%2C", ",")}` : ""}${location.hash}`);
   };
-  form.addEventListener("input", () => { show(); write(); });
+  const changed = () => { show(); write(); };
+  form.addEventListener("input", changed);
+  form.addEventListener("cleared", changed);
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const its = labs.filter((it) => !it.hidden);
     if (its.length === 1) its[0].querySelector("a").click();
   });
   summary.addEventListener("click", (e) => { if (every.classList.contains("only")) e.preventDefault(); });
-  open.onclick = () => open.setAttribute("aria-expanded", String(open.getAttribute("aria-expanded") !== "true"));
   addEventListener("keydown", (e) => {
     if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest("input, select, textarea")) {
       e.preventDefault();
@@ -169,12 +172,11 @@ ${STYLE}
 <div class="head bar">
 <form class="find" role="search" hidden>
 <input type="search" name="q" placeholder="Find a lab in any kit" aria-label="Find a lab in any kit" autocomplete="off" spellcheck="false">
-<button class="open" type="button" aria-expanded="false">Filters</button>
-<div class="filters">
-<select name="kit" aria-label="Kit">${options("All kits", kits.map((kit) => [kit.name, kit.name]))}</select>
-<select name="level" aria-label="Level">${options("Any level", LEVELS.map((level) => [slug(level), LEVEL[level]]))}</select>
-<select name="kind" aria-label="Kind of lab">${options("Every kind", Object.entries(TAGS))}</select>
-</div>
+${popup({ rows: [
+    { name: "kit", words: "Kit", all: kits.map((kit) => [kit.name, kit.name, known(kit.name).length]) },
+    { name: "level", words: "Level", all: LEVELS.map((level) => [slug(level), LEVEL[level], count((it) => it.level === level)]) },
+    { name: "kind", words: "Kind", all: Object.entries(TAGS).map(([tag, words]) => [tag, words, count((it) => it.tags.includes(tag))]) },
+  ] })}
 </form>
 <nav class="kinds" aria-label="Site"><a class="link" href="/">Tony XT Yan</a></nav>
 ${look}
@@ -193,6 +195,7 @@ ${kits.flatMap((kit) => known(kit.name).map((name) => [about(kit.name, name).tit
 <p class="links"><a href="/physlib_Extensions/">Physics in Lean</a> <a href="/physlib_Extensions/map/">Map of the theorems</a></p>
 </section>
 </main>
+${popupScript()}
 <script>(${String(finder)})();</script>
 </body>
 </html>
