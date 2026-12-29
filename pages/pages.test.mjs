@@ -25,7 +25,7 @@ test("the parts say what they should, and nothing is left unfilled", () => {
     const names = known(kit);
     const text = [bar({ kit, home: "../" }), finder({ kit, names }), list({ kit, names, card }), foot({ kit }), ...names.map((name) => related({ kit, name, card }))].join("");
     assert.doesNotMatch(text, /undefined|NaN|\[object/, kit);
-    for (const name of names) assert.equal(text.split(`data-lab="${name}"`).length, 2, `${kit}/${name} is in the list once`);
+    for (const name of names) assert.equal(text.split(`data-name="${name}"`).length, 2, `${kit}/${name} is in the list once`);
   }
   assert.match(list({ kit: "QMKit", names: ["new"], card }), /More labs/);
   assert.equal(address("SRKit", "ring"), "https://tonyxtyan.github.io/SRKit/lab/ring/");

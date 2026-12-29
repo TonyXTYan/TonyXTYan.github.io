@@ -120,7 +120,7 @@ ${areas[kit]?.[area] ? `<p>${safe(areas[kit][area])}</p>` : ""}
 <ul class="grid">
 ${its.map((name) => {
     const it = about(kit, name);
-    return `<li data-lab="${name}" data-area="${slug(it.area)}" data-level="${slug(it.level)}" data-tags="${it.tags.join(" ")}">${card(name)}</li>`;
+    return `<li data-name="${name}" data-area="${slug(it.area)}" data-level="${slug(it.level)}" data-tags="${it.tags.join(" ")}">${card(name)}</li>`;
   }).join("\n")}
 </ul>
 </section>`).join("\n")}

@@ -6,15 +6,15 @@
   const words = window.labWords;
   const given = new URLSearchParams(location.search);
   if (list && form) {
-    const all = [...list.querySelectorAll("[data-lab]")];
-    const home = new Map([...list.querySelectorAll("[data-group]")].map((it) => [it, [...it.querySelectorAll("[data-lab]")]]));
+    const all = [...list.querySelectorAll("[data-name]")];
+    const home = new Map([...list.querySelectorAll("[data-group]")].map((it) => [it, [...it.querySelectorAll("[data-name]")]]));
     const found = list.querySelector(".found");
     const { q, area, level, tag, group } = form.elements;
     const menus = [area, level, tag];
     const KEEP = "labs-list";
     const kept = (() => { try { return JSON.parse(localStorage.getItem(KEEP)) ?? {}; } catch { return {}; } })();
     const has = (menu, value) => [...menu.options].some((it) => it.value === value);
-    const searched = new Map(all.map((it) => [it, `${it.textContent} ${it.dataset.lab} ${it.dataset.area} ${it.dataset.level} ${it.dataset.tags}`.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")]));
+    const searched = new Map(all.map((it) => [it, `${it.textContent} ${it.dataset.name} ${it.dataset.area} ${it.dataset.level} ${it.dataset.tags}`.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")]));
 
     let more = []; // what an address asks for that no menu has
     const ask = (terms) => {
@@ -43,10 +43,10 @@
       return !asked.length || asked.includes(value);
     };
     const fits = (it) => {
-      const { area: a, level: l, tags, lab } = it.dataset;
+      const { area: a, level: l, tags, name } = it.dataset;
       const its = tags.split(" ");
       return either(area, a) && either(level, l) && (!tag.value || its.includes(tag.value))
-        && more.every((term) => has(area, term) || has(level, term) || its.includes(term) || lab === term)
+        && more.every((term) => has(area, term) || has(level, term) || its.includes(term) || name === term)
         && q.value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/\s+/).every((word) => searched.get(it).includes(word));
     };
     const parts = document.createElement("div");
@@ -89,7 +89,7 @@
       arrange(narrowed && n < 13);
       list.dataset.show = show;
       for (const it of sizes) it.setAttribute("aria-pressed", String(it.value === show));
-      for (const section of stands === "area" ? home.keys() : parts.children) section.hidden = !section.querySelector("[data-lab]:not([hidden])");
+      for (const section of stands === "area" ? home.keys() : parts.children) section.hidden = !section.querySelector("[data-name]:not([hidden])");
       found.hidden = !narrowed;
       if (narrowed) {
         const again = Object.assign(document.createElement("button"), { type: "button", textContent: "Show all" });
