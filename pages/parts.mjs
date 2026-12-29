@@ -81,7 +81,7 @@ ${links.length ? `<p>${links.map(([to, words]) => `<a href="${to}">${safe(words)
 
 /** The bottom of a lab's page that has a style sheet of its own: related labs and the row of kits. belowCss() is its sheet, and nothing else of css() is needed there. */
 export const below = ({ kit, name, card, links }) => `<div class="below" ${dress(kit)}>\n${related({ kit, name, card })}\n${foot({ kit, links })}\n</div>`;
-export const belowCss = () => `${file("pages.css").split("/* --- the bar")[0].split("*/")[1].replace(/^\.top.*$/m, "").trim().replace(/\[data-kit(="\w+")?\]\[data-theme="light"\]/g, '[data-theme="light"] [data-kit$1]')}\n${file("below.css")}`;
+export const belowCss = () => `${file("pages.css").split("/* --- the bar")[0].split("*/")[1].replace(/^\.top.*$/m, "").trim()}\n${file("below.css")}`;
 
 /** For the head of a page that hasn't tools/look.mjs: dark or light as it was chosen last, before anything is drawn, and the button for it. `keys` are the names it is kept under. */
 export const dressed = (...keys) => `<meta name="theme-color" content="#000000">
