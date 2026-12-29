@@ -7,7 +7,7 @@
 // takes a newer commit of the branch labs-shared. The pictures are on the branch assets-only, in assets/kits/.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { TAGS, LEVELS, about, address, base, css, dressed, kits, known, look, popup, popupScript, slug } from "./pages/parts.mjs";
+import { TAGS, LEVELS, about, address, base, css, dressed, fonts, home, kits, known, look, popup, popupScript, slug } from "./pages/parts.mjs";
 
 /** Four labs of each kit for its row. Those with one picture have the same in dark and in light. */
 const SHOWN = {
@@ -18,14 +18,17 @@ const SHOWN = {
   ThermoKit: ["ideal-gas", "stirling", "ising", "radiation"],
 };
 const TWO = ["SRKit/twins", "SRKit/flyby", "SRKit/sky", "SRKit/jets", "EMKit/radar", "EMKit/antenna", "EMKit/solid", ...SHOWN.ThermoKit.map((it) => `ThermoKit/${it}`)];
-const DOCS = { QMKit: "docs/", SRKit: "docs/", EMKit: "docs/", ThermoKit: "https://github.com/TonyXTYan/ThermoKit/tree/main/docs" };
+const DOCS = { QMKit: "docs/", SRKit: "docs/", GRKit: "https://github.com/TonyXTYan/GRKit/blob/claude/dev/docs/labs.md", EMKit: "docs/", ThermoKit: "https://github.com/TonyXTYan/ThermoKit/tree/main/docs" };
 
 const safe = (text) => String(text).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const here = (url) => url.replace("https://tonyxtyan.github.io", "");
 const total = kits.reduce((n, kit) => n + known(kit.name).length, 0);
 
-/** What the page says it is, at its top and in its description. */
-const ABOUT = `Five open-source kits that calculate physics and show it. Each is a library with labs of its own: ${total} in all, on quantum mechanics, relativity, electromagnetism, and heat and statistical mechanics. They run in your browser.`;
+/** What the page says it is, at its top and in its description. The kits whose first labs are still to come are told apart, and move over once labs.json has a lab of theirs. */
+const [ready, started] = [true, false].map((labs) => kits.filter((kit) => (known(kit.name).length > 0) === labs));
+const NUMBER = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+const and = (its) => (its.length < 2 ? its.join("") : `${its.slice(0, -1).join(", ")} and ${its.at(-1)}`);
+const ABOUT = `${NUMBER[kits.length]} open-source kits that calculate physics and mathematics, and show it: ${total} labs that run in your browser, on quantum mechanics, relativity, electromagnetism, heat and statistical mechanics.${started.length ? ` ${and(started.map((kit) => kit.name))} ${started.length > 1 ? "have" : "has"} just started.` : ""}`;
 
 const picture = (kit, name) => {
   const file = `../assets/kits/${kit.toLowerCase()}-${name}`;
@@ -34,14 +37,14 @@ const picture = (kit, name) => {
 };
 const row = (kit) => `<section class="kit" data-kit="${kit.name}" aria-labelledby="${kit.name}">
 <div class="about">
-<h2 id="${kit.name}"><a href="${here(kit.site)}">${kit.name}</a></h2>
+<h2 id="${kit.name}"><a href="${here(home(kit))}">${kit.name}</a></h2>
 <p class="subject">${safe(kit.subject)}</p>
 <p>${safe(kit.line)}</p>
-<p class="links"><a href="${here(kit.site)}">All ${known(kit.name).length} labs</a>${DOCS[kit.name] ? ` <a href="${here(new URL(DOCS[kit.name], kit.site).href)}">Documentation</a>` : ""} <a href="${kit.code}">Code</a></p>
+<p class="links">${known(kit.name).length ? `<a href="${here(kit.site)}">All ${known(kit.name).length} labs</a>` : ""}${DOCS[kit.name] ? ` <a href="${here(new URL(DOCS[kit.name], kit.site).href)}">Documentation</a>` : ""} <a href="${kit.code}">Code</a></p>
 </div>
-<ul>
-${SHOWN[kit.name].map((name) => `<li><a class="card" href="${here(address(kit.name, name))}">${picture(kit.name, name)}<h3>${safe(about(kit.name, name).title)}</h3></a></li>`).join("\n")}
-</ul>
+${!known(kit.name).length ? `<p class="soon">Labs are on the way.</p>` : `<ul>
+${(SHOWN[kit.name] ?? known(kit.name).slice(0, 4)).map((name) => `<li><a class="card" href="${here(address(kit.name, name))}">${picture(kit.name, name)}<h3>${safe(about(kit.name, name).title)}</h3></a></li>`).join("\n")}
+</ul>`}
 </section>`;
 const line = (kit) => (name) => {
   const it = about(kit, name);
@@ -64,6 +67,7 @@ const STYLE = `
 .links { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .kit ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; margin: 0; padding: 0; list-style: none; }
 .kit .card h3 { margin-top: 8px; font-size: 1.05rem; }
+.kit .soon { margin: 0; padding: 18px 20px; border: 1px dashed var(--edge); border-radius: var(--corner); justify-self: start; }
 /* --- every lab by name --- */
 .every, .more { max-width: 1500px; margin: 0 auto; padding: 24px var(--gutter); border-top: 1px solid var(--line); }
 .every summary { width: max-content; cursor: pointer; font: 500 1.4rem/1.3 var(--serif); }
@@ -84,7 +88,7 @@ const STYLE = `
   .kit ul { gap: 14px; }
 }
 @media (max-width: 640px) {
-  /* Three of the four stand in one row, so that all five kits are soon seen. */
+  /* Three of the four stand in one row, so that all the kits are soon seen. */
   .kit ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .kit li:nth-child(4) { display: none; }
   .kit .card h3 { font-size: 0.95rem; }
@@ -160,6 +164,7 @@ const page = `<!doctype html>
 <link rel="canonical" href="https://tonyxtyan.github.io/PhysicsKits/">
 ${dressed("qmkit-theme")}
 <link rel="icon" href="data:,">
+${fonts()}
 <style>
 ${base()}
 ${css()}
@@ -176,9 +181,9 @@ ${STYLE}
 <form class="find" role="search" hidden>
 <input type="search" name="q" placeholder="Find a lab in any kit" aria-label="Find a lab in any kit" autocomplete="off" spellcheck="false">
 ${popup({ rows: [
-    { name: "kit", words: "Kit", all: kits.map((kit) => [kit.name, kit.name, known(kit.name).length]) },
+    { name: "kit", words: "Kit", all: ready.map((kit) => [kit.name, kit.name, known(kit.name).length]) },
     { name: "level", words: "Level", all: LEVELS.map((level) => [slug(level), LEVEL[level], count((it) => it.level === level)]) },
-    { name: "kind", words: "Kind", all: Object.entries(TAGS).map(([tag, words]) => [tag, words, count((it) => it.tags.includes(tag))]) },
+    { name: "kind", words: "Kind", all: Object.entries(TAGS).map(([tag, words]) => [tag, words, count((it) => it.tags.includes(tag))]).filter(([, , n]) => n) },
   ] })}
 </form>
 <nav class="kinds" aria-label="Site"><a class="link" href="/">Tony XT Yan</a></nav>

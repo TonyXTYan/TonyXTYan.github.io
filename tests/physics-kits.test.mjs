@@ -24,8 +24,18 @@ test("every lab of every kit is in the list once", () => {
   assert.ok(page.includes(`All ${all.length} labs by name`));
 });
 
-test("links stay on this site, or go to Tony's repositories", () => {
-  for (const to of links) assert.match(to, /^(\/|#|data:,$|https:\/\/tonyxtyan\.github\.io\/PhysicsKits\/$|https:\/\/github\.com\/TonyXTYan\/)/);
+test("a kit whose labs are still to come leads to its code, and no filter leads to nothing", () => {
+  for (const kit of kits.filter(({ name }) => !known(name).length)) {
+    const row = page.slice(page.indexOf(`<section class="kit" data-kit="${kit.name}"`)).split("</section>")[0];
+    assert.match(row, /Labs are on the way/, kit.name);
+    assert.ok(row.includes(kit.code) && !row.includes(new URL(kit.site).pathname), kit.name);
+    assert.doesNotMatch(page, new RegExp(`name="kit" value="${kit.name}"`));
+  }
+  assert.doesNotMatch(page, /<small>0<\/small>/);
+});
+
+test("links stay on this site, or go to Tony's repositories, but for the typeface of the headings", () => {
+  for (const to of links.filter((it) => !it.startsWith("https://fonts.googleapis.com/"))) assert.match(to, /^(\/|#|data:,$|https:\/\/tonyxtyan\.github\.io\/PhysicsKits\/$|https:\/\/github\.com\/TonyXTYan\/)/);
 });
 
 test("the pinned commit of assets-only has every picture, and no picture there is left over", (t) => {
