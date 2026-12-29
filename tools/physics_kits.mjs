@@ -190,7 +190,6 @@ ${popup({ rows: [
     { name: "kit", words: "Kit", all: ready.map((kit) => [kit.name, kit.name, known(kit.name).length]) },
     { name: "level", words: "Level", all: LEVELS.map((level) => [slug(level), LEVEL[level], count((it) => it.level === level)]) },
     { name: "kind", words: "Kind", all: Object.entries(TAGS).map(([tag, words]) => [tag, words, count((it) => it.tags.includes(tag))]).filter(([, , n]) => n) },
-    { name: "look", words: "Style", one: "modern", all: [["modern", "Modern"], ["academic", "Academic"]] },
   ] })}
 </form>
 <nav class="kinds" aria-label="Site"><a class="link" href="/">Tony XT Yan</a></nav>
