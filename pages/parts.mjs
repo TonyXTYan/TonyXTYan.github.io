@@ -59,8 +59,8 @@ export function related({ kit, name, card }) {
   }
   const cards = own.map(card).filter(Boolean); // a site may be built without some of them
   if (!cards.length && !others.length) return "";
-  return `<section class="related" aria-labelledby="related">
-<h2 id="related">Related labs</h2>
+  return `<section class="related" aria-labelledby="related-labs">
+<h2 id="related-labs">Related labs</h2>
 ${cards.length ? `<ul class="grid">\n${cards.map((it) => `<li>${it}</li>`).join("\n")}\n</ul>` : ""}
 ${others.length ? `<ul class="elsewhere">\n${others.join("\n")}\n</ul>` : ""}
 </section>`;
