@@ -27,7 +27,8 @@ test("the parts say what they should, and nothing is left unfilled", () => {
     assert.doesNotMatch(text, /undefined|NaN|\[object/, kit);
     for (const name of names) assert.equal(text.split(`data-name="${name}"`).length, 2, `${kit}/${name} is in the list once`);
   }
-  assert.match(list({ kit: "QMKit", names: ["new"], card }), /More labs/);
+  assert.match(list({ kit: "QMKit", names: [...known("QMKit"), "new"], card }), /<h2>More labs<\/h2>/);
+  assert.equal(list({ kit: "GRKit", names: known("GRKit"), card }).split("<h2>").length, 2, "a few labs stand under one heading");
   assert.equal(address("SRKit", "ring"), "https://tonyxtyan.github.io/SRKit/lab/ring/");
   assert.equal(address("ThermoKit", "carnot"), "https://tonyxtyan.github.io/ThermoKit/#carnot");
 });
