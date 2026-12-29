@@ -119,3 +119,5 @@
   .kits li > :first-child { padding: 10px 0; }
   .kits li > :last-child { padding: 10px 0; }
 }
+/* A still that comes in both styles. */
+[data-theme="dark"] .when-light, [data-theme="light"] .when-dark { display: none; }
