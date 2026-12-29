@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { about, address, bar, base, below, belowCss, css, dressed, finder, foot, kits, known, LEVELS, list, related, slug, TAGS } from "./parts.mjs";
+import { about, address, bar, base, below, belowCss, css, dressed, finder, foot, intro, kits, known, LEVELS, list, related, slug, TAGS } from "./parts.mjs";
 
 test("every lab has an area, a level, tags that a menu has, and related labs that are there", () => {
   for (const { name: kit } of kits) {
@@ -31,6 +31,14 @@ test("the parts say what they should, and nothing is left unfilled", () => {
   assert.equal(list({ kit: "GRKit", names: known("GRKit"), card }).split("<h2>").length, 2, "a few labs stand under one heading");
   assert.equal(address("SRKit", "ring"), "https://tonyxtyan.github.io/SRKit/lab/ring/");
   assert.equal(address("ThermoKit", "carnot"), "https://tonyxtyan.github.io/ThermoKit/#carnot");
+});
+
+test("the film beside a kit's name has a still, words for it, and one page to go on to", () => {
+  const html = intro({ film: "media/a.mp4", still: "media/a.webp", label: "An apple & a man", more: { to: "lab/a/", words: "Open this lab", at: true } });
+  assert.match(html, /preload="none"/);
+  assert.match(html, /poster="media\/a\.webp" src="media\/a\.mp4" aria-label="An apple &(amp|#38); a man"/);
+  assert.match(html, /<a href="lab\/a\/" data-at>Open this lab<\/a>/);
+  assert.doesNotMatch(intro({ film: "a.mp4", still: "a.webp", label: "a" }), /<a|undefined/);
 });
 
 test("a kit's own labels are in its list, in small letters as an address is read, and in no menu", () => {
