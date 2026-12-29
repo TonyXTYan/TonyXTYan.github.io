@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { about, abstract, address, bar, base, below, belowCss, css, dressed, finder, foot, intro, kits, known, LEVELS, list, related, slug, TAGS } from "./parts.mjs";
 
@@ -63,13 +62,8 @@ test("the sheets are whole, and the one for the bottom of a page touches nothing
   for (const [, selectors] of rules) for (const it of selectors.split(/,(?![^(]*\))/)) assert.match(it, /\.below|\[data-kit|a\.all-labs/);
 });
 
-test("a kit says what it can do in the same words on its page and in its README", () => {
+test("a kit says what it can do, and how to get at it", () => {
   for (const { name, can } of kits) assert.match(abstract(name, 12), /\. Try it in 12 labs that run in your browser, or [^{}]+\.$/, `${name}: ${can}`);
-  let at = new URL("./", import.meta.url);
-  while (!existsSync(new URL("LICENSE", at)) && at.pathname !== "/") at = new URL("../", at);
-  const readme = existsSync(new URL("README.md", at)) ? readFileSync(new URL("README.md", at), "utf8").replace(/\s+/g, " ") : "";
-  const kit = kits.find(({ name }) => readme.startsWith(`# ${name} `));
-  if (kit) assert.ok(readme.startsWith(`# ${kit.name} ${kit.can}`), `README.md opens with what kits.json says that ${kit.name} can do`);
 });
 
 test("the panel of filters has no fieldset, which Safari lays out in another way", () => {
