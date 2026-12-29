@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { runInNewContext } from "node:vm";
+import { docPage, docsCss } from "./docs.mjs";
+import { changes } from "./dates.mjs";
 import { theorems } from "./take.mjs";
-import { about, abstract, address, bar, base, below, belowCss, checks, css, dressed, finder, foot, intro, kits, known, LEVELS, list, related, slug, TAGS } from "./parts.mjs";
+import { about, abstract, address, bar, base, below, belowCss, checks, css, dressed, dressedLab, finder, foot, intro, kits, known, LEVELS, list, related, slug, TAGS } from "./parts.mjs";
 import { write, wrong } from "./site.mjs";
 
 test("every lab has an area, a level, tags that a menu has, and related labs that are there", () => {
@@ -64,7 +68,7 @@ test("no area, level or tag has the same word in an address as another", () => {
 test("the sheets are whole, and the one for the bottom of a page touches nothing else on it", () => {
   for (const sheet of [css(), base(), belowCss()]) assert.equal(sheet.split("{").length, sheet.split("}").length);
   const rules = belowCss().replace(/\/\*[\s\S]*?\*\//g, "").replace(/@media[^{]*{/g, "").matchAll(/([^{}]+){/g);
-  for (const [, selectors] of rules) for (const it of selectors.split(/,(?![^(]*\))/)) assert.match(it, /\.below|\[data-kit|a\.all-labs/);
+  for (const [, selectors] of rules) for (const it of selectors.split(/,(?![^(]*\))/)) assert.match(it, /\.below|\[data-kit|a\.all-labs|\[data-look="academic"\]/);
 });
 
 test("a kit says what it can do, and how to get at it", () => {
@@ -129,4 +133,91 @@ test("theorems are counted without comments, private ones and scripts", () => {
   writeFileSync(join(folder, "Kit/scripts/B.lean"), "theorem d : True := trivial\n");
   assert.equal(theorems(folder), 2);
   rmSync(folder, { recursive: true });
+});
+
+test("the documentation has the look of the kit's front page, and leads back to it", () => {
+  const menu = [["Start", [["", "Overview"], ["units.html", "Units"], ["examples/one.html", "One"]]], ["Reference", [["rust/index.html", "Rust", true]]]];
+  const body = '<h1>Units</h1>\n<p><a id="metre"></a></p>\n<h2>The <a href="x">metre</a></h2>\n<h2>A &amp; B</h2>\n<h3 id="own">Own</h3>\n<h2>A &amp; B</h2>';
+  const page = docPage({ kit: "SRKit", title: "Units", here: "units.html", menu, body, code: "https://github.com/TonyXTYan/SRKit" });
+  assert.match(page, /<html lang="en-GB" data-kit="SRKit">/);
+  assert.match(page, /<a class="all" href="\.\.\/"/);
+  assert.match(page, /<li><a href="units\.html" aria-current="page">Units<\/a><\/li>/);
+  assert.match(page, /<a rel="prev" href="\.\/">[\s\S]*<a rel="next" href="examples\/one\.html">/);
+  assert.deepEqual([...page.matchAll(/<h[23] id="([^"]+)"/g)].map((m) => m[1]), ["metre", "a-b", "own", "a-b-2"], "every heading has an address, and those there were stay");
+  assert.ok(page.includes('<li><a href="#metre">The metre</a></li>'));
+  assert.match(docPage({ kit: "SRKit", title: "One", here: "examples/one.html", up: "../", menu, body, code: "x" }), /<a class="to" href="\.\.\/">Documentation[\s\S]*<a rel="prev" href="\.\.\/units\.html">[\s\S]*<span><\/span><\/nav>/);
+  assert.doesNotMatch(page, /undefined|\[object/);
+  const css = docsCss();
+  for (const [, name] of css.matchAll(/var\(--([\w-]+)\)/g)) if (name !== "head") assert.ok(css.includes(`--${name}: `), `--${name} has a value`);
+});
+
+test("a page is dark or light as the device says, until the visitor chooses", () => {
+  const visit = (kept, light) => {
+    const heard = {}, told = [], device = { matches: light, addEventListener: (_, f) => { heard.device = f; } };
+    const page = { document: { documentElement: { dataset: {} }, querySelector: () => ({}), querySelectorAll: () => [], addEventListener: (type, f) => { heard[type] = f; } }, addEventListener: (type, f) => { heard[type] = f; },
+      matchMedia: () => device, CustomEvent: class { constructor(_, { detail }) { this.detail = detail; } }, dispatchEvent: (e) => told.push(e.detail),
+      localStorage: { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } } };
+    runInNewContext(/<script>([\s\S]*)<\/script>/.exec(dressed())[1], page);
+    return { now: () => page.document.documentElement.dataset.theme, press: () => heard.click({ target: { closest: () => true } }), turn: (it) => { device.matches = it; heard.device(); }, told };
+  };
+  assert.deepEqual([visit({}, true).now(), visit({}, false).now(), visit({ "qmkit-theme": "dark" }, true).now()], ["light", "dark", "dark"]);
+  const kept = {}, it = visit(kept, true);
+  it.turn(false);
+  assert.deepEqual([it.now(), it.told, kept], ["dark", ["dark"], {}], "a change on the device is followed, and not kept");
+  it.press();
+  it.turn(false);
+  assert.deepEqual([it.now(), kept], ["light", { "qmkit-theme": "light" }], "a choice stays");
+});
+
+test("a lab was last changed when its own files were, and not when something went through all labs", () => {
+  const root = mkdtempSync(join(tmpdir(), "dates-"));
+  try {
+    const git = (...what) => execFileSync("git", ["-C", root, "-c", "user.name=t", "-c", "user.email=t", "-c", "commit.gpgsign=false", ...what], { stdio: "pipe" });
+    const commit = (day, files) => {
+      for (const [name, text] of Object.entries(files)) {
+        mkdirSync(join(root, name, ".."), { recursive: true });
+        writeFileSync(join(root, name), text);
+      }
+      git("add", ".");
+      git("commit", "-qm", day, "--date", `2026-12-${day}T12:00:00Z`);
+    };
+    git("init", "-q");
+    const names = Array.from({ length: 9 }, (_, i) => `lab${i}`);
+    const files = Object.fromEntries(names.map((name) => [name, [`labs/${name}.js`]]));
+    const all = (text) => Object.fromEntries(names.map((name) => [`labs/${name}.js`, text]));
+    commit("01", all("1"));
+    commit("05", { "labs/lab3.js": "2" });
+    commit("07", all("3"));
+    commit("08", { "labs/lab4.js": "4", "tools/pages/pin.json": "{}" });
+    commit("09", { "labs/kit.js": "5" });
+    const day = Object.fromEntries(Object.entries(changes({ root, files })).map(([name, time]) => [name, time.slice(8, 10)]));
+    assert.deepEqual(day, { ...Object.fromEntries(names.map((name) => [name, "01"])), lab3: "05" });
+    execFileSync("git", ["clone", "-q", "--depth=1", `file://${root}`, join(root, "short")], { stdio: "pipe" });
+    assert.deepEqual(changes({ root: join(root, "short"), files }), {}, "no dates from a clone without the history");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+  const names = known("SRKit"), dates = { twins: "2026-12-26T09:14:00.000Z" };
+  assert.match(list({ kit: "SRKit", names, card: () => "", dates }), /data-name="twins"[^>]* data-when="2026-12-26T09:14:00\.000Z"><time class="when" datetime="2026-12-26">Changed 26 December 2026<\/time>/);
+  assert.match(finder({ kit: "SRKit", names, dates }), /value="updated"/);
+  assert.doesNotMatch(finder({ kit: "SRKit", names }), /value="updated"/);
+});
+
+test("Academic turns the page's own style sheets off, and a lab keeps them", () => {
+  const visit = (html, kept = {}, search = "") => {
+    const sheets = [{ dataset: { academic: "" }, media: "not all" }, { dataset: {}, media: "" }].map((it) => ({ ...it, removeAttribute() { this.media = ""; } }));
+    const heard = {}, root = { dataset: {} };
+    const page = { document: { documentElement: root, querySelector: () => ({}), querySelectorAll: (what) => (what.includes("stylesheet") ? sheets : []), addEventListener: (type, f) => { heard[type] = f; } },
+      addEventListener() {}, CustomEvent: class {}, dispatchEvent() {}, URL, location: { search, href: `https://example.org/${search}` }, history: { replaceState: (_, __, to) => { page.location.href = String(to); } },
+      localStorage: { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } } };
+    runInNewContext(/<script>([\s\S]*)<\/script>/.exec(html)[1], page);
+    return { root, sheets: () => sheets.map((it) => it.media), press: () => heard.click({ target: { closest: (it) => it === "button.style" } }), kept, page };
+  };
+  assert.deepEqual(visit(dressed()).sheets(), ["not all", ""]);
+  assert.deepEqual(visit(dressed(), { "physics-kits-look": "academic" }).sheets(), ["", "not all"]);
+  assert.deepEqual(visit(dressedLab(), { "physics-kits-look": "academic" }).sheets(), ["", ""]);
+  const sent = visit(dressed(), {}, "?look=academic&q=clock");
+  assert.deepEqual([sent.root.dataset.look, sent.kept], ["academic", {}], "an address holds for its page alone");
+  sent.press();
+  assert.deepEqual([sent.root.dataset.look, sent.kept, sent.page.location.href], ["modern", { "physics-kits-look": "modern" }, "https://example.org/?q=clock"]);
 });
