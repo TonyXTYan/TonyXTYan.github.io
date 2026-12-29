@@ -314,33 +314,24 @@ test("the contents lead only to areas that show, and count what shows there", ()
 /** A part of a page that a script can listen to and press. */
 const part = (more = {}) => ({ heard: {}, dataset: {}, addEventListener(type, f) { (this.heard[type] ??= []).push(f); }, send(type, event = {}) { for (const f of this.heard[type] ?? []) f(event); }, ...more });
 
-test("the film beside a name rests in Academic, and a pause of the visitor's holds when the style changes", () => {
-  const visit = (look, withAll) => {
-    const root = { dataset: { look } }, window = part(), did = [];
+test("the film beside a name plays by itself, and one button at a time holds for it", () => {
+  const visit = (withAll) => {
+    const window = part(), did = [];
     const film = part({ play() { did.push("play"); return { catch() {} }; }, pause() { did.push("pause"); } });
     const button = part({}), all = withAll ? part({ textContent: "Pause the pictures", hidden: false }) : null;
     all?.addEventListener("click", () => { all.textContent = all.textContent.startsWith("Pause") ? "Play the pictures" : "Pause the pictures"; });
     const box = { querySelector: (what) => (what === "video" ? film : what.includes("button") ? button : null), parentElement: { querySelector: () => all } };
-    runInNewContext(readFileSync(new URL("intro.js", import.meta.url), "utf8"), { document: { documentElement: root, querySelector: () => box, readyState: "complete" }, matchMedia: () => part({ matches: false }),
+    runInNewContext(readFileSync(new URL("intro.js", import.meta.url), "utf8"), { document: { querySelector: () => box, readyState: "complete" }, matchMedia: () => part({ matches: false }),
       IntersectionObserver: class { constructor(f) { this.f = f; } observe() { this.f([{ isIntersecting: true }]); } }, addEventListener: (type, f) => window.addEventListener(type, f), setTimeout: (f) => f() });
-    return { now: () => did.at(-1), button, all, wear: (it) => { root.dataset.look = it; window.send("physics-kits-look"); } };
+    return { now: () => did.at(-1), button, all };
   };
   for (const withAll of [false, true]) {
-    const its = visit("modern", withAll);
-    assert.equal(its.now(), "play");
-    its.wear("academic");
-    assert.deepEqual([its.now(), its.button.hidden], ["pause", false]);
-    its.wear("modern");
-    assert.equal(its.now(), "play");
+    const its = visit(withAll);
+    assert.deepEqual([its.now(), its.button.hidden], ["play", withAll]);
     (its.all ?? its.button).send("click");
     assert.equal(its.now(), "pause");
-    its.wear("academic");
-    its.wear("modern");
-    assert.equal(its.now(), "pause", "the visitor's pause holds");
-    const plain = visit("academic", withAll);
-    assert.equal(plain.now(), "pause");
-    plain.button.send("click");
-    assert.equal(plain.now(), "play", "it plays when it is asked to");
+    (its.all ?? its.button).send("click");
+    assert.equal(its.now(), "play");
   }
 });
 
