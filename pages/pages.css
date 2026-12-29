@@ -45,7 +45,7 @@
 .read-more { max-width: 1500px; margin: 0 auto; padding: 24px var(--gutter) 4px; font-size: 16px; }
 .read-more dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 28px; margin: 0; }
 .read-more dt { color: var(--soft); }
-.read-more dd { margin: 0; max-width: 78ch; }
+.read-more dd { margin: 0; max-width: 78ch; text-align: left; }
 .read-more small { color: var(--soft); font-size: 14px; }
 @media (max-width: 640px) { .read-more dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } .read-more dd { margin-bottom: 12px; } }
 /* Its settings hidden, a lab's picture has the whole window under the bar. */
@@ -105,7 +105,7 @@
 .labs section { padding: 36px 0 20px; }
 .labs section:first-of-type { padding-top: 28px; }
 .found { display: flex; align-items: center; gap: 12px; max-width: 1500px; margin: 0 auto; padding: 18px var(--gutter) 0; }
-.found button { min-height: 34px; padding: 0 12px; }
+.found button { flex: none; min-height: 34px; padding: 0 12px; }
 .labs section > h2, .labs section > p { max-width: 1500px; margin-inline: auto; padding: 0 var(--gutter); }
 .labs section > p { margin-top: 0.5em; }
 .labs[data-show="small"] .grid { grid-template-columns: repeat(auto-fill, minmax(min(46%, 180px), 1fr)); gap: 22px 18px; }

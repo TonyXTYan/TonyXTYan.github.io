@@ -47,11 +47,11 @@ export const proved = (dir, at, its = []) => its.map(([name, theorem, words]) =>
   if (/-\/\s*$/.test(lines[n - 1])) while (n > 0 && !lines[n].startsWith("/-")) n -= 1; // from what it says in words
   return { to: `${at}${name}.lean#L${n + 1}`, words };
 });
-const BOOK = "M12 6c-2-1.4-5-1.8-8-1.6v13.2c3-.2 6 .2 8 1.6 2-1.4 5-1.8 8-1.6V4.4c-3-.2-6 .2-8 1.6zM12 6v13.2";
+const PAGE = "M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"; // a page: a book is what the guide of a workbench has
 /** The two ways to read more, in the bar of a lab. `docs` is `{ to, words, near }`: the part of the documentation about this lab, or with `near` the closest one.
  *  `lean` is what proved() gives. A lab that has no theorem has no link to one. */
 export const reads = ({ docs, lean = [] } = {}) => [
-  docs && `<a class="read" href="${docs.to}" title="${safe(`Documentation${docs.near ? ", the closest part" : ""}: ${docs.words}`)}">${icon(BOOK)}<span>Documentation</span></a>`,
+  docs && `<a class="read" href="${docs.to}" title="${safe(`Documentation${docs.near ? ", the closest part" : ""}: ${docs.words}`)}">${icon(PAGE)}<span>Documentation</span></a>`,
   lean.length && `<a class="read lean" href="${lean[0].to}" title="${safe(`Proved in Lean: ${lean[0].words}`)}"><span>Lean</span></a>`,
 ].filter(Boolean).join("\n");
 /** The same in words, on every lab's page under the lab. `links` are the kit's own: `[address, words]`. */

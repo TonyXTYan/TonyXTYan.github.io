@@ -6,12 +6,15 @@
   if (panel) {
     const open = form.querySelector(".open");
     const [n, clear, shut] = [open.querySelector("b"), panel.querySelector(".clear"), panel.querySelector(".shut")];
-    const show = (on) => {
+    const show = (on, moves = false) => {
       panel.hidden = !on;
       open.setAttribute("aria-expanded", String(on));
-      if (on) panel.style.setProperty("--room", `${Math.max(220, innerHeight - open.getBoundingClientRect().bottom - 16)}px`); // it scrolls by itself where a window is too low for it
+      if (!on) return;
+      const room = () => innerHeight - open.getBoundingClientRect().bottom - 16;
+      if (moves && panel.scrollHeight > room()) (form.closest(".head") ?? form).scrollIntoView({ block: "start" }); // on a phone, the row goes to the top to make room
+      panel.style.setProperty("--room", `${Math.max(220, room())}px`); // and the panel scrolls by itself where a window is too low for it
     };
-    open.addEventListener("click", () => show(panel.hidden));
+    open.addEventListener("click", () => show(panel.hidden, true));
     shut.addEventListener("click", () => { show(false); open.focus(); });
     clear.addEventListener("click", () => {
       for (const it of panel.querySelectorAll("[type=checkbox]")) it.checked = false;
