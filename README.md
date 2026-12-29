@@ -21,6 +21,7 @@ GitHub Pages user site, served at https://tonyxtyan.github.io/.
 | `/QMKit/demo/` | QMKit's labs (once called demos, so the addresses still say `demo`), a grid and a page for each; `/QMKit/demos/` only forwards old links to it; published from the QMKit repo (GitHub Pages, Actions) |
 | `/physlib_Extensions/` | Six Lean physics libraries, published by [physlib_Extensions](https://github.com/TonyXTYan/physlib_Extensions) |
 | `/lean/`, `/lean/map/` | Compatibility links to the project overview and theorem map |
+| `/PhysicsKits/` | Every lab of the kits on one page, published from the [PhysicsKits](https://github.com/TonyXTYan/PhysicsKits) repo (GitHub Pages, Actions); `404.html` forwards `/PhysicKit/`, `/PhysicsKit/` and `/PhysicKits/` to it |
 | `/previews/` | Index of preview builds, written at each deploy (below) |
 | `/Apple-Silicon-Pareto-Frontier/` | Apple Silicon work per joule, published from that repo |
 | `/TeXCast/` | TeXCast examples (demo, sample talk, sample article), published from the TeXCast repo (GitHub Pages, Actions) |
