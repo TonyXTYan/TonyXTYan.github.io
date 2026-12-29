@@ -221,3 +221,46 @@ test("Academic turns the page's own style sheets off, and a lab keeps them", () 
   sent.press();
   assert.deepEqual([sent.root.dataset.look, sent.kept, sent.page.location.href], ["modern", { "physics-kits-look": "modern" }, "https://example.org/?q=clock"]);
 });
+
+test("few labs that were found keep the order that was asked for", () => {
+  // Just enough of a page for front.js: a list of three labs, in another order than their dates and their names.
+  class Box {
+    constructor(is = "", more = {}) { Object.assign(this, { is, children: [], dataset: {}, hidden: false }, more); }
+    append(...its) { for (const it of its) { it.parent?.children.splice(it.parent.children.indexOf(it), 1); it.parent = this; this.children.push(it); } }
+    replaceChildren(...its) { for (const it of [...this.children]) { it.parent = null; } this.children = []; this.append(...its.filter((it) => it instanceof Box)); }
+    get all() { return this.children.flatMap((it) => [it, ...it.all]); }
+    fits(what) { return what === "[data-name]" ? "name" in this.dataset : what === "[data-name]:not([hidden])" ? "name" in this.dataset && !this.hidden : what === "[data-group]" ? this.is === "group" : what === ".grid" ? this.className === "grid" : this.is === what; }
+    querySelector(what) { return this.all.find((it) => it.fits(what)) ?? null; }
+    querySelectorAll(what) { return this.all.filter((it) => it.fits(what)); }
+    addEventListener(type, f) { (this.heard ??= {})[type] = f; }
+    dispatchEvent() {}
+  }
+  const list = new Box("#labs"), group = new Box("group"), grid = new Box("ul", { className: "grid" });
+  for (const [name, title, when] of [["old", "Zeno", "2026-12-01"], ["new", "Bell", "2026-12-29"], ["mid", "Catch", "2026-12-10"]]) {
+    const lab = new Box("li", { dataset: { name, area: "a", level: "intro", tags: "x", when } });
+    lab.append(new Box("a", { textContent: title }), new Box("h3", { textContent: title }));
+    grid.append(lab);
+  }
+  group.append(grid);
+  list.append(new Box(".found"), group);
+  const radio = (value) => Object.assign([{ value: "area" }, { value: "name" }, { value: "updated" }, { value: "medium" }], { value });
+  const form = new Box(".find", { elements: { q: { value: "" }, group: radio("area"), show: radio("medium") } });
+  form.querySelectorAll = () => [];
+  runInNewContext(readFileSync(new URL("front.js", import.meta.url), "utf8"), {
+    document: { querySelector: (what) => ({ "#labs": list, ".find": form })[what], createElement: (is) => new Box(is), getElementById: () => null }, window: { labWords: { tags: {}, levels: {} } },
+    URLSearchParams, URL, location: { search: "", hash: "", href: "https://example.org/" }, history: { replaceState() {} }, localStorage: { getItem: () => null, setItem() {} }, CustomEvent: class {},
+  });
+  const seen = (q, by) => {
+    form.elements.q.value = q;
+    form.elements.group.value = by;
+    form.heard.input({ target: {} });
+    return list.querySelectorAll("[data-name]:not([hidden])").map((it) => it.dataset.name).join(" ");
+  };
+  assert.equal(seen("", "updated"), "new mid old");
+  assert.equal(seen("e", "updated"), "new old", "found: Zeno and Bell");
+  assert.equal(seen("e", "name"), "new old");
+  assert.equal(seen("c", "name"), "mid");
+  assert.equal(seen("e", "area"), "old new", "the page's own order");
+  assert.equal(seen("e", "updated"), "new old", "and back");
+  assert.equal(seen("", "area"), "old new mid");
+});
