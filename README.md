@@ -127,7 +127,7 @@ on that branch first. The pictures are in `assets/kits/` on `assets-only`. `node
 ## Theorem map
 
 The [project repository](https://github.com/TonyXTYan/physlib_Extensions) owns the
-[map](https://tonyxtyan.github.io/physlib_Extensions/map/), snapshot, notices and tests.
+[theorem explorer](https://tonyxtyan.github.io/physlib_Extensions/explorer/) (once called the theorem map), its snapshot, notices and tests.
 These old entry points forward the query string and fragment so saved links still select the right result.
 The portfolio keeps the original scripts, style sheet, data and licence notices at their old URLs
 for open tabs and direct data readers. This includes the four-library export at `/lean/map/data.json`.
