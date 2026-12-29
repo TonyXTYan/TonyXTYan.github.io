@@ -21,6 +21,7 @@ GitHub Pages user site, served at https://tonyxtyan.github.io/.
 | `/QMKit/demo/` | QMKit's labs (once called demos, so the addresses still say `demo`), a grid and a page for each; `/QMKit/demos/` only forwards old links to it; published from the QMKit repo (GitHub Pages, Actions) |
 | `/physlib_Extensions/` | Six Lean physics libraries, published by [physlib_Extensions](https://github.com/TonyXTYan/physlib_Extensions) |
 | `/lean/`, `/lean/map/` | Compatibility links to the project overview and theorem map |
+| `/PhysicsKits/` | Every lab of the five kits, written by `tools/physics_kits.mjs` (below); `404.html` forwards `/PhysicKit/`, `/PhysicsKit/` and `/PhysicKits/` to it |
 | `/previews/` | Index of preview builds, written at each deploy (below) |
 | `/Apple-Silicon-Pareto-Frontier/` | Apple Silicon work per joule, published from that repo |
 | `/TeXCast/` | TeXCast examples (demo, sample talk, sample article), published from the TeXCast repo (GitHub Pages, Actions) |
@@ -115,6 +116,13 @@ reachable. To preview the page locally with its pictures, put a copy in place (i
 
 `python3 -m pytest tests` checks that the pinned commit has every file the pages name (it skips that check when
 the commit isn't fetched).
+
+## Physics Kits
+
+`PhysicsKits/index.html` is written by `node tools/physics_kits.mjs` from the list of labs in `tools/pages/`. That folder holds the pages that
+all five kits share, taken from the branch [`labs-shared`](https://github.com/TonyXTYan/TonyXTYan.github.io/tree/labs-shared/pages) at one
+commit: `node tools/pages/take.mjs CHECKOUT COMMIT` takes a newer one, and nothing in it is changed here. A new lab goes into `pages/labs.json`
+on that branch first. The pictures are in `assets/kits/` on `assets-only`. `node --test tests/physics-kits.test.mjs` checks all of it.
 
 ## Theorem map
 

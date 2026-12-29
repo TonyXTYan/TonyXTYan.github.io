@@ -10,7 +10,8 @@
     (function () {
       // Public paths only. Sites that are not linked in public are left out on purpose.
       var sites = [
-        "PencilMaps", "physlib_Extensions", "HeLabCore", "SRKit", "GRKit", "TeXCast",
+        "PencilMaps", "physlib_Extensions", "HeLabCore", "TeXCast",
+        "PhysicsKits", "QMKit", "SRKit", "GRKit", "EMKit", "ThermoKit",
         "demo_SRKit_Navigator", "demo_SRKit_first_person", "demo_GRKit_first_person", "demo_TeXCast_SRKit",
         "Better-Timetable-for-AIP-2026", "Apple-Silicon-Pareto-Frontier",
         "PHYS2020-Arduino-Quick-Start", "AIP26_DIST", "previews"
@@ -20,6 +21,10 @@
       // HeLab's manual moved to the public HeLabCore repo; the old address forwards there.
       if (first.toLowerCase() === "helab") {
         location.replace("/HeLabCore" + (path.slice(first.length + 1) || "/") + location.search + location.hash);
+        return;
+      }
+      if (/^physics?kits?$/i.test(first) && first.toLowerCase() !== "physicskits") {
+        location.replace("/PhysicsKits/" + location.search + location.hash);
         return;
       }
       if (first.toLowerCase() === "aip2026") {

@@ -1,0 +1,545 @@
+<!doctype html>
+<!-- tools/physics_kits.mjs writes this page. Change it there. -->
+<html lang="en-AU" data-kit="PhysicsKits">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physics Kits: 132 labs in your browser</title>
+<meta name="description" content="Labs on quantum mechanics, relativity, electromagnetism and heat, each worked out in your browser while you watch.">
+<link rel="canonical" href="https://tonyxtyan.github.io/PhysicsKits/">
+<meta name="theme-color" content="#000000">
+<script>
+{
+  const [root, keys] = [document.documentElement, ["qmkit-theme"]];
+  const wear = (name) => {
+    root.dataset.theme = name === "light" ? "light" : "dark";
+    document.querySelector('meta[name="theme-color"]').content = name === "light" ? "#ffffff" : "#000000";
+  };
+  try { wear(localStorage.getItem(keys[0])); } catch { wear("dark"); }
+  addEventListener("click", ({ target }) => {
+    if (!target.closest?.(".look")) return;
+    wear(root.dataset.theme === "light" ? "dark" : "light");
+    try { for (const key of keys) localStorage.setItem(key, root.dataset.theme); } catch { /* it lasts for this page */ }
+  });
+}
+</script>
+<link rel="icon" href="data:,">
+<style>
+/* The page itself, for a site that hasn't QMKit's style sheet: ThermoKit's front page, and Physics Kits. Its variables are the ones that every kit has.
+   The rules are QMKit's own, from demos/style.css and demos/kit/style.js at 661d0044. */
+:root { --serif: "STIX Two Text", "STIX Two Text Regular", "Times New Roman", serif; --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; --gutter: clamp(16px, 4vw, 48px); --corner: 6px; }
+:root, [data-theme="dark"] { color-scheme: dark; --ink: #f1eff6; --text: #cfccd9; --soft: #a9a6b6; --line: #34323f; --paper: #000000; --strong: #ffffff; --edge: #5d5a6b; --well: #0d0c11; }
+[data-theme="light"] { color-scheme: light; --ink: #1b1a21; --text: #35333f; --soft: #5d5a6b; --line: #d4d2dc; --paper: #ffffff; --strong: #000000; --edge: #8b8798; --well: #f3f2f6; }
+* { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 var(--sans); overflow-x: clip; }
+h1, h2, h3, .figure b { font-family: var(--serif); font-weight: 500; line-height: 1.1; margin: 0; }
+h1 { font-size: clamp(2rem, 4.5vw, 2.75rem); white-space: nowrap; letter-spacing: -0.01em; }
+h3 { font-size: 1.15rem; margin-top: 1.4em; }
+p { margin: 0.7em 0 0; color: var(--soft); max-width: 62ch; }
+a { color: var(--ink); text-underline-offset: 0.25em; text-decoration-color: var(--soft); }
+a:hover { text-decoration-color: var(--ink); }
+:focus-visible { outline: 2px solid var(--strong); outline-offset: 3px; }
+
+.top { padding: 28px var(--gutter) 20px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 40px; align-items: center; }
+.top p { margin: 0; }
+
+/* --- the grid: pictures on the page's own background, so nothing frames them --- */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 36px clamp(20px, 2.5vw, 36px); max-width: 1500px; margin: 0 auto; padding: 24px var(--gutter) 0; list-style: none; }
+.card { display: block; height: 100%; text-decoration: none; border-radius: var(--corner); }
+.picture { display: block; position: relative; aspect-ratio: 8 / 5; border-radius: var(--corner); overflow: hidden; background: var(--paper); }
+.picture > * { display: block; width: 100%; height: 100%; object-fit: cover; }
+.picture video { position: absolute; inset: 0; opacity: 0; } /* until it plays, the still under it shows */
+.picture video.on { opacity: 1; }
+.picture::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--line); border-radius: inherit; }
+.card:hover .picture::after { border-color: var(--soft); }
+.card h3 { font-size: 1.4rem; margin-top: 14px; }
+.card:hover h3 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.card p { margin-top: 6px; font-size: 15px; }
+.card .model { font-size: 14px; }
+/* The row that stays at the top of a page: links, and at the right the button for the style, which does not scroll with them. */
+.head { position: sticky; top: 0; z-index: 2; display: flex; min-height: 49px; background: var(--paper); border-bottom: 1px solid var(--line); }
+.head nav { flex: 1; }
+.head .look { width: auto; padding: 0 var(--gutter) 0 12px; border-radius: 0; }
+.head .look:focus-visible { outline-offset: -3px; }
+/* The grid's parts, one for each kind of demo, and the links to them. */
+.kinds { display: flex; gap: 4px 28px; padding: 0 12px 0 var(--gutter); overflow-x: auto; scrollbar-width: none; }
+.kinds::-webkit-scrollbar { display: none; }
+.kinds a { flex: none; padding: 11px 0; text-decoration: none; white-space: nowrap; }
+.kinds a:hover { text-decoration: underline; }
+.kinds a:focus-visible { outline-offset: -3px; border-radius: var(--corner); }
+/* Other pages of the site, at the right where there is room. */
+.kinds .link { color: var(--soft); }
+.kinds .link:hover { color: var(--ink); }
+.kinds a:not(.link) + .link { margin-left: auto; }
+.kinds span { color: var(--soft); margin-left: 3px; font-variant-numeric: tabular-nums; }
+section[id] { padding: 40px 0 32px; scroll-margin-top: 40px; }
+section[id] > h2, section[id] > p { max-width: 1500px; margin-inline: auto; padding: 0 var(--gutter); }
+section[id]:last-child { padding-bottom: 72px; }
+h2 { font-size: 1.9rem; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: var(--gutter); top: 10px; z-index: 3; padding: 4px 8px; background: var(--paper); }
+button, select, input { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--edge); border-radius: var(--corner); }
+button { cursor: pointer; }
+.look { display: grid; place-items: center; flex: none; min-width: 44px; min-height: 44px; color: var(--soft); border: 0; }
+.look:hover { color: var(--ink); }
+.look svg { width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width: 1.6; }
+.look path { fill: currentcolor; stroke: none; }
+html:not([data-theme]) .look { display: none; } /* without scripts it could do nothing */
+@media (max-width: 640px) { .top { grid-template-columns: minmax(0, 1fr); padding: 20px var(--gutter) 14px; } }
+@media print { .head { position: static; } .find, .look { display: none; } }
+
+/* The pages of the Physics Kits: what all of them share on top of a kit's own style sheet. The colours are the kit's variables, but for one accent
+   for each kit, on the page of the kit or on a part of another page. The accent is for the page alone, and never goes into a picture, where a colour means something in the physics. */
+[data-kit] { --accent: #b9a7ff; }
+[data-kit][data-theme="light"], [data-theme="light"] [data-kit] { --accent: #6247c7; }
+[data-kit="SRKit"] { --accent: #86b6ff; }
+[data-kit="SRKit"][data-theme="light"], [data-theme="light"] [data-kit="SRKit"] { --accent: #1c5fbf; }
+[data-kit="GRKit"] { --accent: #f0b85a; }
+[data-kit="GRKit"][data-theme="light"], [data-theme="light"] [data-kit="GRKit"] { --accent: #8a5a00; }
+[data-kit="EMKit"] { --accent: #5fd0be; }
+[data-kit="EMKit"][data-theme="light"], [data-theme="light"] [data-kit="EMKit"] { --accent: #0a7263; }
+[data-kit="ThermoKit"] { --accent: #ff9b80; }
+[data-kit="ThermoKit"][data-theme="light"], [data-theme="light"] [data-kit="ThermoKit"] { --accent: #b0401d; }
+[data-kit="PhysicsKits"], [data-kit="PhysicsKits"][data-theme="light"] { --accent: var(--ink); }
+.top h1 { color: var(--accent); }
+
+/* --- the bar over a lab --- */
+.labbar { align-items: center; gap: 2px; padding-right: calc(var(--gutter) - 12px); }
+.labbar .all { display: flex; align-items: center; gap: 6px; min-height: 48px; margin-right: auto; padding: 0 12px 0 calc(var(--gutter) - 6px); color: var(--ink); text-decoration: none; white-space: nowrap; }
+@media (hover: hover) { .labbar .all:hover { color: var(--accent); } }
+.labbar .all svg { width: 20px; height: 20px; }
+.labbar svg { flex: none; fill: none; stroke: currentcolor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.labbar .told { overflow: hidden; color: var(--soft); font-size: 14px; white-space: nowrap; text-overflow: ellipsis; }
+.labbar .tool { display: grid; place-items: center; flex: none; width: 44px; min-height: 44px; padding: 0; color: var(--soft); background: none; border: 0; }
+.labbar .tool[hidden] { display: none; }
+.labbar .tool svg { width: 20px; height: 20px; }
+.labbar .tool:hover { color: var(--ink); }
+.labbar .tool[aria-pressed="true"] { color: var(--accent); background: none; }
+.labbar .look { padding: 0; width: 44px; min-height: 44px; }
+.labbar :focus-visible, .find :focus-visible { outline-offset: -3px; }
+/* Its settings hidden, a lab's picture has the whole window under the bar. */
+.split.bare { display: block; }
+.split.bare > .stage { height: calc(100svh - var(--head)); border-bottom: 0; }
+.split.bare > .beside { display: none; }
+
+/* --- a front page: search and filters --- */
+.find { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 0 6px var(--gutter); }
+.find[hidden] { display: none; }
+.find input, .find select { min-height: 36px; font: inherit; font-size: 15px; color: var(--ink); background: var(--well); border: 1px solid var(--line); border-radius: var(--corner); }
+.find input { flex: 1 1 200px; max-width: 340px; padding: 0 12px; -webkit-appearance: none; appearance: none; }
+.find input::placeholder { color: var(--soft); opacity: 1; }
+.find select { flex: 0 1 auto; width: auto; max-width: 168px; padding: 0 6px; text-overflow: ellipsis; }
+.find :is(input, select):hover { border-color: var(--soft); }
+.find select:has(option:checked:not([value=""], [value="area"])) { border-color: var(--accent); }
+.filters { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sizes { display: flex; }
+.sizes button { display: grid; place-items: center; width: 34px; min-height: 34px; padding: 0; color: var(--soft); background: none; border: 0; }
+.sizes svg { width: 18px; height: 18px; fill: none; stroke: currentcolor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.sizes button:hover { color: var(--ink); }
+.sizes button[aria-pressed="true"] { color: var(--accent); background: none; }
+.find .open { display: none; min-height: 36px; padding: 0 12px; background: none; }
+.find .open.on { border-color: var(--accent); }
+.head .find ~ .kinds { flex: 0 0 auto; padding-left: 20px; }
+@media (max-width: 1099.98px) {
+  .head:has(.find) { flex-wrap: wrap; }
+  .find { flex-wrap: wrap; }
+  .find input { max-width: none; }
+  .find .open { display: block; }
+  .filters { flex: 1 0 100%; flex-wrap: wrap; }
+  .find:not(:has(.open[aria-expanded="true"])) .filters { display: none; }
+}
+@media (max-width: 640px) {
+  .find { padding-right: 4px; }
+  .find input { flex-basis: 120px; }
+  .head .find ~ .kinds { display: none; } /* the same links are at the bottom */
+  .filters { display: grid; grid-template-columns: 1fr 1fr; padding-bottom: 4px; }
+  .find select { max-width: none; width: 100%; }
+}
+@media (pointer: coarse) {
+  .find input, .find select, .find .open { min-height: 44px; font-size: 16px; }
+  .sizes button { width: 44px; min-height: 44px; }
+}
+
+/* --- the list of labs --- */
+.labs [hidden] { display: none; }
+.labs section { padding: 36px 0 20px; }
+.labs section:first-of-type { padding-top: 28px; }
+.found { display: flex; align-items: center; gap: 12px; max-width: 1500px; margin: 0 auto; padding: 18px var(--gutter) 0; }
+.found button { min-height: 34px; padding: 0 12px; }
+.labs section > h2, .labs section > p { max-width: 1500px; margin-inline: auto; padding: 0 var(--gutter); }
+.labs section > p { margin-top: 0.5em; }
+.labs[data-show="small"] .grid { grid-template-columns: repeat(auto-fill, minmax(min(46%, 180px), 1fr)); gap: 22px 18px; }
+.labs[data-show="small"] .card h3 { font-size: 1.05rem; margin-top: 8px; }
+.labs[data-show="small"] .card p { display: none; }
+.labs[data-show="large"] .grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); }
+.labs[data-show="list"] .grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.labs[data-show="list"] .card { display: grid; grid-template-columns: 112px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 18px; padding: 10px 0; border-top: 1px solid var(--line); border-radius: 0; }
+.labs[data-show="list"] .card .picture { grid-row: 1 / span 3; align-self: start; }
+.labs[data-show="list"] .card h3 { margin-top: 2px; font-size: 1.15rem; }
+.labs[data-show="list"] .card p { margin-top: 2px; }
+@media (min-width: 900px) {
+  .labs[data-show="list"] .card { grid-template-columns: 112px minmax(0, 300px) minmax(0, 1fr); align-items: center; }
+  .labs[data-show="list"] .card .picture { grid-row: 1; }
+  .labs[data-show="list"] .card .model { grid-column: 3; }
+}
+@media (max-width: 640px) {
+  .labs[data-show="medium"] .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 14px; }
+  .labs[data-show="medium"] .card h3 { font-size: 1.05rem; margin-top: 8px; }
+  .labs[data-show="medium"] .card p { display: none; }
+}
+.card .for { font-family: var(--sans); font-size: 13px; color: var(--soft); }
+
+/* --- the bottom of a page: related labs, and the other kits --- */
+.related { max-width: 1500px; margin: 0 auto; padding: 32px 0 40px; }
+.related h2 { padding: 0 var(--gutter); font-size: 1.5rem; }
+.related .grid { grid-template-columns: repeat(auto-fill, minmax(min(44%, 210px), 1fr)); gap: 22px clamp(14px, 2vw, 28px); padding-top: 18px; }
+.related .card h3 { font-size: 1.1rem; margin-top: 10px; }
+.related .card p, .related video { display: none; }
+.elsewhere { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 22px 0 0; padding: 0 var(--gutter); list-style: none; }
+.elsewhere span { color: var(--soft); }
+.kits { padding: 24px var(--gutter) 32px; border-top: 1px solid var(--line); font-size: 15px; }
+.kits nav, .kits p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 36px; max-width: calc(1500px - 2 * var(--gutter)); margin: 0 auto; }
+.kits ul { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 0; padding: 0; list-style: none; }
+.kits li span { color: var(--soft); }
+.kits b { font-weight: 500; color: var(--accent); }
+.kits p { margin-top: 14px; color: var(--soft); gap: 6px 24px; }
+@media (max-width: 640px) {
+  .kits ul { display: grid; width: 100%; gap: 0; }
+  .kits li { display: flex; justify-content: space-between; border-top: 1px solid var(--line); }
+  .kits li > :first-child { padding: 10px 0; }
+  .kits li > :last-child { padding: 10px 0; }
+}
+/* A still that comes in both styles. */
+[data-theme="dark"] .when-light, [data-theme="light"] .when-dark { display: none; }
+
+
+/* --- the kits, a row for each --- */
+.bar { align-items: center; }
+.bar .find { padding-block: 6px; }
+.kit { display: grid; grid-template-columns: minmax(230px, 300px) minmax(0, 1fr); gap: 16px 40px; align-items: center; max-width: 1500px; margin: 0 auto; padding: 24px var(--gutter); border-top: 1px solid var(--line); }
+.kit:first-of-type { border-top: 0; }
+.kit h2 { font-size: 1.7rem; }
+.kit h2 a { color: var(--accent); text-decoration: none; }
+.kit h2 a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
+.kit p { font-size: 15px; margin-top: 6px; }
+.kit .subject { margin-top: 4px; color: var(--ink); font-size: 16px; }
+.links { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.kit ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; margin: 0; padding: 0; list-style: none; }
+.kit .card h3 { margin-top: 8px; font-size: 1.05rem; }
+/* --- every lab by name --- */
+.every, .more { max-width: 1500px; margin: 0 auto; padding: 24px var(--gutter); border-top: 1px solid var(--line); }
+.every summary { width: max-content; cursor: pointer; font: 500 1.4rem/1.3 var(--serif); }
+.every ul { columns: 260px; column-gap: 32px; margin: 18px 0 0; padding: 0; list-style: none; }
+.every li { break-inside: avoid; padding: 5px 0; }
+.every li a { text-decoration: none; }
+.every li a:hover { text-decoration: underline; }
+.every .which { color: var(--soft); font-size: 14px; }
+.every li[hidden], .finding .kit, .finding .more { display: none; }
+.finding .every { border-top: 0; }
+.every.only summary { list-style: none; cursor: default; }
+.every.only summary::-webkit-details-marker { display: none; }
+.more h2 { font-size: 1.4rem; }
+.end { padding: 20px var(--gutter) 32px; border-top: 1px solid var(--line); }
+.end p { max-width: calc(1500px - 2 * var(--gutter)); margin: 0 auto; font-size: 15px; display: flex; flex-wrap: wrap; gap: 6px 24px; }
+@media (max-width: 1000px) {
+  .kit { grid-template-columns: minmax(0, 1fr); padding-block: 22px; }
+  .kit ul { gap: 14px; }
+}
+@media (max-width: 640px) {
+  /* Three of the four stand in one row, so that all five kits are soon seen. */
+  .kit ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .kit li:nth-child(4) { display: none; }
+  .kit .card h3 { font-size: 0.95rem; }
+  .every ul { columns: 1; }
+  .every li { padding: 9px 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#kits">Skip to the kits</a>
+<header class="top">
+<h1>Physics Kits</h1>
+<p>132 labs on quantum mechanics, relativity, electromagnetism and heat. Each one is worked out in your browser while you watch.</p>
+</header>
+<div class="head bar">
+<form class="find" role="search" hidden>
+<input type="search" name="q" placeholder="Find a lab in any kit" aria-label="Find a lab in any kit" autocomplete="off" spellcheck="false">
+<button class="open" type="button" aria-expanded="false">Filters</button>
+<div class="filters">
+<select name="kit" aria-label="Kit"><option value="">All kits</option><option value="QMKit">QMKit</option><option value="SRKit">SRKit</option><option value="GRKit">GRKit</option><option value="EMKit">EMKit</option><option value="ThermoKit">ThermoKit</option></select>
+<select name="level" aria-label="Level"><option value="">Any level</option><option value="intro">Introduction</option><option value="first-course">First course</option><option value="second-course">Second course</option><option value="advanced">Advanced</option></select>
+<select name="kind" aria-label="Kind of lab"><option value="">Every kind</option><option value="educational">Educational</option><option value="game">Games</option><option value="sandbox">Sandboxes</option><option value="research">Research</option><option value="utility">Utilities</option><option value="webxr">For a headset</option></select>
+</div>
+</form>
+<nav class="kinds" aria-label="Site"><a class="link" href="/">Tony XT Yan</a></nav>
+<button class="look" type="button" aria-label="Switch between dark and light" title="Switch between dark and light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg></button>
+</div>
+<main id="kits">
+<section class="kit" data-kit="QMKit" aria-labelledby="QMKit">
+<div class="about">
+<h2 id="QMKit"><a href="/QMKit/">QMKit</a></h2>
+<p class="subject">Quantum mechanics</p>
+<p>Wavefunctions, measurement, qubits, light and cold atoms, solved in your browser while you watch.</p>
+<p class="links"><a href="/QMKit/">All 71 labs</a> <a href="/QMKit/docs/">Documentation</a> <a href="https://github.com/TonyXTYan/QMKit">Code</a></p>
+</div>
+<ul>
+<li><a class="card" href="/QMKit/demo/double-slit/"><span class="picture"><img src="../assets/kits/qmkit-double-slit.webp" width="480" height="300" alt="" loading="lazy" decoding="async"></span><h3>Double slit</h3></a></li>
+<li><a class="card" href="/QMKit/demo/hydrogen/"><span class="picture"><img src="../assets/kits/qmkit-hydrogen.webp" width="480" height="300" alt="" loading="lazy" decoding="async"></span><h3>Hydrogen</h3></a></li>
+<li><a class="card" href="/QMKit/demo/golf/"><span class="picture"><img src="../assets/kits/qmkit-golf.webp" width="480" height="300" alt="" loading="lazy" decoding="async"></span><h3>Quantum mini golf</h3></a></li>
+<li><a class="card" href="/QMKit/demo/scars/"><span class="picture"><img src="../assets/kits/qmkit-scars.webp" width="480" height="300" alt="" loading="lazy" decoding="async"></span><h3>Quantum scars</h3></a></li>
+</ul>
+</section>
+<section class="kit" data-kit="SRKit" aria-labelledby="SRKit">
+<div class="about">
+<h2 id="SRKit"><a href="/SRKit/">SRKit</a></h2>
+<p class="subject">Special relativity</p>
+<p>Clocks, rulers and light near the speed of light, from closed forms.</p>
+<p class="links"><a href="/SRKit/">All 22 labs</a> <a href="/SRKit/docs/">Documentation</a> <a href="https://github.com/TonyXTYan/SRKit">Code</a></p>
+</div>
+<ul>
+<li><a class="card" href="/SRKit/lab/twins/"><span class="picture"><img class="when-dark" src="../assets/kits/srkit-twins-dark.webp" width="480" height="300" alt="" loading="lazy" decoding="async"><img class="when-light" src="../assets/kits/srkit-twins-light.webp" width="480" height="300" alt="" loading="lazy" decoding="async"></span><h3>Twin paradox</h3></a></li>
+<li><a class="card" href="/SRKit/lab/flyby/"><span class="picture"><img class="when-dark" src="../assets/kits/srkit-flyby-dark.webp" width="480" height="300" alt="" loading="lazy" decoding="async"><img class="when-light" src="../assets/kits/srkit-flyby-light.webp" width="480" height="300" alt="" loading="lazy" decoding="async"></span><h3>A die at nearly the speed of light</h3></a></li>
+<li><a class="card" href="/SRKit/lab/sky/"><span class="picture"><img class="when-dark" src="../assets/kits/srkit-sky-dark.webp" width="480" height="300" alt="" loading="lazy" decoding="async"><img class="when-light" src="../assets/kits/srkit-sky-light.webp" width="480" height="300" alt="" loading="lazy" decoding="async"></span><h3>The sky at nearly the speed of light</h3></a></li>
+<li><a class="card" href="/SRKit/lab/jets/"><span class="picture"><img class="when-dark" src="../assets/kits/srkit-jets-dark.webp" width="480" height="300" alt="" loading="lazy" decoding="async"><img class="when-light" src="../assets/kits/srkit-jets-light.webp" width="480" height="300" alt="" loading="lazy" decoding="async"></span><h3>Faster than light, to look at</h3></a></li>
+</ul>
+</section>
+<section class="kit" data-kit="GRKit" aria-labelledby="GRKit">
+<div class="about">
+<h2 id="GRKit"><a href="/GRKit/">GRKit</a></h2>
+<p class="subject">General relativity</p>
+<p>Black holes, their orbits and their light, and the waves of a merger.</p>
+<p class="links"><a href="/GRKit/">All 6 labs</a> <a href="https://github.com/TonyXTYan/GRKit">Code</a></p>
+</div>
+<ul>
+<li><a class="card" href="/GRKit/lab/lens/"><span class="picture"><img src="../assets/kits/grkit-lens.webp" width="480" height="300" alt="" loading="lazy" decoding="async"></span><h3>A black hole lens</h3></a></li>
+<li><a class="card" href="/GRKit/lab/merger/"><span class="picture"><img src="../assets/kits/grkit-merger.webp" width="480" height="300" alt="" loading="lazy" decoding="async"></span><h3>Two black holes merge</h3></a></li>
+<li><a class="card" href="/GRKit/lab/orbits/"><span class="picture"><img src="../assets/kits/grkit-orbits.webp" width="480" height="300" alt="" loading="lazy" decoding="async"></span><h3>Black hole orbits</h3></a></li>
+<li><a class="card" href="/GRKit/lab/message/"><span class="picture"><img src="../assets/kits/grkit-message.webp" width="480" height="300" alt="" loading="lazy" decoding="async"></span><h3>Draw a gravitational wave</h3></a></li>
+</ul>
+</section>
+<section class="kit" data-kit="EMKit" aria-labelledby="EMKit">
+<div class="about">
+<h2 id="EMKit"><a href="/EMKit/">EMKit</a></h2>
+<p class="subject">Electromagnetism</p>
+<p>Magnetic resonance, antennas, radar, and materials that steer a wave.</p>
+<p class="links"><a href="/EMKit/">All 10 labs</a> <a href="/EMKit/docs/">Documentation</a> <a href="https://github.com/TonyXTYan/EMKit">Code</a></p>
+</div>
+<ul>
+<li><a class="card" href="/EMKit/lab/slab/"><span class="picture"><img src="../assets/kits/emkit-slab.webp" width="480" height="300" alt="" loading="lazy" decoding="async"></span><h3>Negative-index slab</h3></a></li>
+<li><a class="card" href="/EMKit/lab/radar/"><span class="picture"><img class="when-dark" src="../assets/kits/emkit-radar-dark.webp" width="480" height="300" alt="" loading="lazy" decoding="async"><img class="when-light" src="../assets/kits/emkit-radar-light.webp" width="480" height="300" alt="" loading="lazy" decoding="async"></span><h3>Radar sandbox</h3></a></li>
+<li><a class="card" href="/EMKit/lab/antenna/"><span class="picture"><img class="when-dark" src="../assets/kits/emkit-antenna-dark.webp" width="480" height="300" alt="" loading="lazy" decoding="async"><img class="when-light" src="../assets/kits/emkit-antenna-light.webp" width="480" height="300" alt="" loading="lazy" decoding="async"></span><h3>Antenna sandbox</h3></a></li>
+<li><a class="card" href="/EMKit/lab/solid/"><span class="picture"><img class="when-dark" src="../assets/kits/emkit-solid-dark.webp" width="480" height="300" alt="" loading="lazy" decoding="async"><img class="when-light" src="../assets/kits/emkit-solid-light.webp" width="480" height="300" alt="" loading="lazy" decoding="async"></span><h3>3D radar targets</h3></a></li>
+</ul>
+</section>
+<section class="kit" data-kit="ThermoKit" aria-labelledby="ThermoKit">
+<div class="about">
+<h2 id="ThermoKit"><a href="/ThermoKit/">ThermoKit</a></h2>
+<p class="subject">Heat and statistics</p>
+<p>Gases, engines and jets, and the statistics behind them.</p>
+<p class="links"><a href="/ThermoKit/">All 23 labs</a> <a href="https://github.com/TonyXTYan/ThermoKit/tree/main/docs">Documentation</a> <a href="https://github.com/TonyXTYan/ThermoKit">Code</a></p>
+</div>
+<ul>
+<li><a class="card" href="/ThermoKit/#ideal-gas"><span class="picture"><img class="when-dark" src="../assets/kits/thermokit-ideal-gas-dark.webp" width="480" height="300" alt="" loading="lazy" decoding="async"><img class="when-light" src="../assets/kits/thermokit-ideal-gas-light.webp" width="480" height="300" alt="" loading="lazy" decoding="async"></span><h3>Gas laws</h3></a></li>
+<li><a class="card" href="/ThermoKit/#stirling"><span class="picture"><img class="when-dark" src="../assets/kits/thermokit-stirling-dark.webp" width="480" height="300" alt="" loading="lazy" decoding="async"><img class="when-light" src="../assets/kits/thermokit-stirling-light.webp" width="480" height="300" alt="" loading="lazy" decoding="async"></span><h3>Stirling engine</h3></a></li>
+<li><a class="card" href="/ThermoKit/#ising"><span class="picture"><img class="when-dark" src="../assets/kits/thermokit-ising-dark.webp" width="480" height="300" alt="" loading="lazy" decoding="async"><img class="when-light" src="../assets/kits/thermokit-ising-light.webp" width="480" height="300" alt="" loading="lazy" decoding="async"></span><h3>Ising magnet</h3></a></li>
+<li><a class="card" href="/ThermoKit/#radiation"><span class="picture"><img class="when-dark" src="../assets/kits/thermokit-radiation-dark.webp" width="480" height="300" alt="" loading="lazy" decoding="async"><img class="when-light" src="../assets/kits/thermokit-radiation-light.webp" width="480" height="300" alt="" loading="lazy" decoding="async"></span><h3>Blackbody radiation</h3></a></li>
+</ul>
+</section>
+<details class="every" id="labs">
+<summary>All 132 labs by name</summary>
+<ul>
+<li data-kit-name="EMKit" data-level="advanced" data-tags="sandbox educational" data-words="solid Antennas and radar"><a href="/EMKit/lab/solid/">3D radar targets</a> <span class="which">EMKit</span></li>
+<li data-kit-name="GRKit" data-level="first-course" data-tags="educational" data-words="lens Light"><a href="/GRKit/lab/lens/">A black hole lens</a> <span class="which">GRKit</span></li>
+<li data-kit-name="QMKit" data-level="second-course" data-tags="educational" data-words="cat Light and atoms"><a href="/QMKit/demo/cat/">A cat state fading</a> <span class="which">QMKit</span></li>
+<li data-kit-name="SRKit" data-level="first-course" data-tags="educational" data-words="flyby What one sees"><a href="/SRKit/lab/flyby/">A die at nearly the speed of light</a> <span class="which">SRKit</span></li>
+<li data-kit-name="QMKit" data-level="second-course" data-tags="educational" data-words="quantum-field Fields and symmetry"><a href="/QMKit/demo/quantum-field/">A quantum field</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="advanced" data-tags="research" data-words="quantum-fluid Cold atoms"><a href="/QMKit/demo/quantum-fluid/">A quantum fluid under control</a> <span class="which">QMKit</span></li>
+<li data-kit-name="SRKit" data-level="first-course" data-tags="educational" data-words="lens Gravity"><a href="/SRKit/lab/lens/">A star that bends light</a> <span class="which">SRKit</span></li>
+<li data-kit-name="GRKit" data-level="advanced" data-tags="educational" data-words="trip Light"><a href="/GRKit/lab/trip/">A warp trip, seen by everyone</a> <span class="which">GRKit</span></li>
+<li data-kit-name="SRKit" data-level="intro" data-tags="educational" data-words="speeds Speeds and collisions"><a href="/SRKit/lab/speeds/">Adding speeds</a> <span class="which">SRKit</span></li>
+<li data-kit-name="QMKit" data-level="second-course" data-tags="educational" data-words="aharonov-bohm Waves"><a href="/QMKit/demo/aharonov-bohm/">Aharonov–Bohm effect</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="first-course" data-tags="game educational" data-words="laser-amplifier Light and atoms"><a href="/QMKit/demo/laser-amplifier/">Amplify light</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="second-course" data-tags="educational" data-words="jaynes-cummings Light and atoms"><a href="/QMKit/demo/jaynes-cummings/">An atom and light trading a quantum</a> <span class="which">QMKit</span></li>
+<li data-kit-name="EMKit" data-level="first-course" data-tags="sandbox educational" data-words="antenna Antennas and radar"><a href="/EMKit/lab/antenna/">Antenna sandbox</a> <span class="which">EMKit</span></li>
+<li data-kit-name="QMKit" data-level="first-course" data-tags="educational" data-words="bell Foundations"><a href="/QMKit/demo/bell/">Bell test</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="first-course" data-tags="webxr educational" data-words="xr/bell Foundations"><a href="/QMKit/xr/bell/">Bell test in a headset</a> <span class="which">QMKit</span></li>
+<li data-kit-name="SRKit" data-level="first-course" data-tags="educational" data-words="bell Length and simultaneity"><a href="/SRKit/lab/bell/">Bell's spaceships</a> <span class="which">SRKit</span></li>
+<li data-kit-name="SRKit" data-level="first-course" data-tags="educational" data-words="billiards Speeds and collisions"><a href="/SRKit/lab/billiards/">Billiards near the speed of light</a> <span class="which">SRKit</span></li>
+<li data-kit-name="GRKit" data-level="second-course" data-tags="game educational" data-words="generator Orbits and energy"><a href="/GRKit/lab/generator/">Black hole energy generator</a> <span class="which">GRKit</span></li>
+<li data-kit-name="GRKit" data-level="first-course" data-tags="educational" data-words="orbits Orbits and energy"><a href="/GRKit/lab/orbits/">Black hole orbits</a> <span class="which">GRKit</span></li>
+<li data-kit-name="ThermoKit" data-level="first-course" data-tags="educational" data-words="radiation Statistical mechanics"><a href="/ThermoKit/#radiation">Blackbody radiation</a> <span class="which">ThermoKit</span></li>
+<li data-kit-name="QMKit" data-level="first-course" data-tags="educational" data-words="bloch-oscillations Lattices"><a href="/QMKit/demo/bloch-oscillations/">Bloch oscillations</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="intro" data-tags="educational" data-words="bloch Qubits and information"><a href="/QMKit/demo/bloch/">Bloch sphere</a> <span class="which">QMKit</span></li>
+<li data-kit-name="ThermoKit" data-level="first-course" data-tags="educational" data-words="boltzmann Statistical mechanics"><a href="/ThermoKit/#boltzmann">Boltzmann distribution</a> <span class="which">ThermoKit</span></li>
+<li data-kit-name="QMKit" data-level="first-course" data-tags="educational" data-words="condensate Cold atoms"><a href="/QMKit/demo/condensate/">Bose–Einstein condensation</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="second-course" data-tags="utility educational" data-words="bragg Cold atoms"><a href="/QMKit/demo/bragg/">Bragg pulses</a> <span class="which">QMKit</span></li>
+<li data-kit-name="ThermoKit" data-level="second-course" data-tags="educational sandbox" data-words="combustion Jets and rockets"><a href="/ThermoKit/#combustion">Brayton burner</a> <span class="which">ThermoKit</span></li>
+<li data-kit-name="ThermoKit" data-level="second-course" data-tags="educational sandbox" data-words="brayton Jets and rockets"><a href="/ThermoKit/#brayton">Brayton gas turbine</a> <span class="which">ThermoKit</span></li>
+<li data-kit-name="ThermoKit" data-level="first-course" data-tags="educational" data-words="brownian Statistical mechanics"><a href="/ThermoKit/#brownian">Brownian motion</a> <span class="which">ThermoKit</span></li>
+<li data-kit-name="QMKit" data-level="first-course" data-tags="sandbox educational" data-words="laser Light and atoms"><a href="/QMKit/demo/laser/">Build a laser</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="intro" data-tags="game educational" data-words="periodic Atoms"><a href="/QMKit/demo/periodic/">Build the periodic table</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="advanced" data-tags="sandbox" data-words="universe Fields and symmetry"><a href="/QMKit/demo/universe/">Build your own universe</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="advanced" data-tags="educational" data-words="calm-condensate Cold atoms"><a href="/QMKit/demo/calm-condensate/">Calming a condensate</a> <span class="which">QMKit</span></li>
+<li data-kit-name="ThermoKit" data-level="first-course" data-tags="educational" data-words="carnot Engines"><a href="/ThermoKit/#carnot">Carnot engine</a> <span class="which">ThermoKit</span></li>
+<li data-kit-name="QMKit" data-level="intro" data-tags="game" data-words="catch Waves"><a href="/QMKit/demo/catch/">Catch the electron</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="second-course" data-tags="game educational" data-words="interferometer Cold atoms"><a href="/QMKit/demo/interferometer/">Close the interferometer</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="first-course" data-tags="webxr educational" data-words="xr/condensate Cold atoms"><a href="/QMKit/xr/condensate/">Condensate in a headset</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="first-course" data-tags="game educational" data-words="cooling-arcade Cold atoms"><a href="/QMKit/demo/cooling-arcade/">Cooling arcade</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="second-course" data-tags="sandbox educational" data-words="number-states Light and atoms"><a href="/QMKit/demo/number-states/">Count the photons</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="advanced" data-tags="utility" data-words="gpu Methods"><a href="/QMKit/demo/gpu/">CPU and GPU benchmark</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="intro" data-tags="educational" data-words="double-slit Waves"><a href="/QMKit/demo/double-slit/">Double slit</a> <span class="which">QMKit</span></li>
+<li data-kit-name="GRKit" data-level="second-course" data-tags="educational sandbox" data-words="message Gravitational waves"><a href="/GRKit/lab/message/">Draw a gravitational wave</a> <span class="which">GRKit</span></li>
+<li data-kit-name="QMKit" data-level="first-course" data-tags="sandbox educational" data-words="eigenstates Waves"><a href="/QMKit/demo/eigenstates/">Eigenstate sandbox</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="advanced" data-tags="educational" data-words="gravity-entanglement Foundations"><a href="/QMKit/demo/gravity-entanglement/">Entangled by gravity</a> <span class="which">QMKit</span></li>
+<li data-kit-name="ThermoKit" data-level="first-course" data-tags="educational" data-words="entropy Statistical mechanics"><a href="/ThermoKit/#entropy">Entropy and microstates</a> <span class="which">ThermoKit</span></li>
+<li data-kit-name="SRKit" data-level="first-course" data-tags="educational" data-words="jets What one sees"><a href="/SRKit/lab/jets/">Faster than light, to look at</a> <span class="which">SRKit</span></li>
+<li data-kit-name="QMKit" data-level="advanced" data-tags="educational" data-words="feedback-cooling Cold atoms"><a href="/QMKit/demo/feedback-cooling/">Feedback cooling</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="first-course" data-tags="educational" data-words="fermi-sea Cold atoms"><a href="/QMKit/demo/fermi-sea/">Fermi sea and Fermi mixtures</a> <span class="which">QMKit</span></li>
+<li data-kit-name="ThermoKit" data-level="first-course" data-tags="educational" data-words="first-law Gases and heat"><a href="/ThermoKit/#first-law">First law of thermodynamics</a> <span class="which">ThermoKit</span></li>
+<li data-kit-name="ThermoKit" data-level="first-course" data-tags="educational" data-words="four-stroke Engines"><a href="/ThermoKit/#four-stroke">Four-stroke combustion</a> <span class="which">ThermoKit</span></li>
+<li data-kit-name="QMKit" data-level="first-course" data-tags="game sandbox" data-words="fourier-flight Waves"><a href="/QMKit/demo/fourier-flight/">Fourier flight</a> <span class="which">QMKit</span></li>
+<li data-kit-name="ThermoKit" data-level="first-course" data-tags="educational" data-words="mixing Gases and heat"><a href="/ThermoKit/#mixing">Free expansion and mixing</a> <span class="which">ThermoKit</span></li>
+<li data-kit-name="ThermoKit" data-level="intro" data-tags="educational sandbox" data-words="ideal-gas Gases and heat"><a href="/ThermoKit/#ideal-gas">Gas laws</a> <span class="which">ThermoKit</span></li>
+<li data-kit-name="QMKit" data-level="second-course" data-tags="educational" data-words="ghost Light and atoms"><a href="/QMKit/demo/ghost/">Ghost imaging</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="first-course" data-tags="educational" data-words="grover Qubits and information"><a href="/QMKit/demo/grover/">Grover's search</a> <span class="which">QMKit</span></li>
+<li data-kit-name="SRKit" data-level="intro" data-tags="game" data-words="hail What one sees"><a href="/SRKit/lab/hail/">Hail a ship with light</a> <span class="which">SRKit</span></li>
+<li data-kit-name="QMKit" data-level="second-course" data-tags="educational" data-words="hanbury-brown-twiss Cold atoms"><a href="/QMKit/demo/hanbury-brown-twiss/">Hanbury Brown–Twiss</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="second-course" data-tags="educational" data-words="hofstadter Lattices"><a href="/QMKit/demo/hofstadter/">Hofstadter butterfly</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="first-course" data-tags="educational" data-words="hong-ou-mandel Light and atoms"><a href="/QMKit/demo/hong-ou-mandel/">Hong–Ou–Mandel</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="intro" data-tags="educational" data-words="hydrogen Atoms"><a href="/QMKit/demo/hydrogen/">Hydrogen</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="first-course" data-tags="educational" data-words="interpretations Foundations"><a href="/QMKit/demo/interpretations/">Interpretations</a> <span class="which">QMKit</span></li>
+<li data-kit-name="ThermoKit" data-level="second-course" data-tags="educational sandbox" data-words="ising Statistical mechanics"><a href="/ThermoKit/#ising">Ising magnet</a> <span class="which">ThermoKit</span></li>
+<li data-kit-name="SRKit" data-level="second-course" data-tags="educational" data-words="ring Acceleration and rotation"><a href="/SRKit/lab/ring/">Light round a spinning ring</a> <span class="which">SRKit</span></li>
+<li data-kit-name="SRKit" data-level="intro" data-tags="educational" data-words="train Length and simultaneity"><a href="/SRKit/lab/train/">Lightning and the train</a> <span class="which">SRKit</span></li>
+<li data-kit-name="ThermoKit" data-level="second-course" data-tags="educational" data-words="phases Statistical mechanics"><a href="/ThermoKit/#phases">Liquid and vapour</a> <span class="which">ThermoKit</span></li>
+<li data-kit-name="ThermoKit" data-level="second-course" data-tags="educational sandbox" data-words="lattice Statistical mechanics"><a href="/ThermoKit/#lattice">Liquid–vapour lattice gas</a> <span class="which">ThermoKit</span></li>
+<li data-kit-name="SRKit" data-level="intro" data-tags="educational" data-words="muons Time and clocks"><a href="/SRKit/lab/muons/">Muons that reach the ground</a> <span class="which">SRKit</span></li>
+<li data-kit-name="QMKit" data-level="intro" data-tags="game educational" data-words="starlight Atoms"><a href="/QMKit/demo/starlight/">Name that star</a> <span class="which">QMKit</span></li>
+<li data-kit-name="EMKit" data-level="second-course" data-tags="educational sandbox" data-words="slab Waves and materials"><a href="/EMKit/lab/slab/">Negative-index slab</a> <span class="which">EMKit</span></li>
+<li data-kit-name="EMKit" data-level="first-course" data-tags="game educational" data-words="nmr Magnetic resonance"><a href="/EMKit/lab/nmr/">NMR detective</a> <span class="which">EMKit</span></li>
+<li data-kit-name="QMKit" data-level="first-course" data-tags="educational" data-words="noether Fields and symmetry"><a href="/QMKit/demo/noether/">Noether's lab</a> <span class="which">QMKit</span></li>
+<li data-kit-name="EMKit" data-level="second-course" data-tags="educational sandbox" data-words="poling Waves and materials"><a href="/EMKit/lab/poling/">Nonlinear crystal</a> <span class="which">EMKit</span></li>
+<li data-kit-name="QMKit" data-level="first-course" data-tags="game" data-words="gate-noughts Qubits and information"><a href="/QMKit/demo/gate-noughts/">Noughts and crosses with gates</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="first-course" data-tags="sandbox" data-words="sculptor Atoms"><a href="/QMKit/demo/sculptor/">Orbital sculptor</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="first-course" data-tags="webxr sandbox" data-words="xr/sculptor Atoms"><a href="/QMKit/xr/sculptor/">Orbital sculptor in a headset</a> <span class="which">QMKit</span></li>
+<li data-kit-name="SRKit" data-level="first-course" data-tags="educational" data-words="horizon Acceleration and rotation"><a href="/SRKit/lab/horizon/">Out of light's reach</a> <span class="which">SRKit</span></li>
+<li data-kit-name="QMKit" data-level="second-course" data-tags="educational" data-words="path-integral Waves"><a href="/QMKit/demo/path-integral/">Path integral</a> <span class="which">QMKit</span></li>
+<li data-kit-name="EMKit" data-level="advanced" data-tags="sandbox utility" data-words="pcb Antennas and radar"><a href="/EMKit/lab/pcb/">PCB antenna sandbox</a> <span class="which">EMKit</span></li>
+<li data-kit-name="QMKit" data-level="first-course" data-tags="utility educational" data-words="perturbation Methods"><a href="/QMKit/demo/perturbation/">Perturbation theory</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="advanced" data-tags="educational" data-words="spdc Light and atoms"><a href="/QMKit/demo/spdc/">Photon pairs from a crystal</a> <span class="which">QMKit</span></li>
+<li data-kit-name="ThermoKit" data-level="first-course" data-tags="educational sandbox" data-words="engines Engines"><a href="/ThermoKit/#engines">Piston engines</a> <span class="which">ThermoKit</span></li>
+<li data-kit-name="EMKit" data-level="advanced" data-tags="sandbox educational" data-words="metasurface Waves and materials"><a href="/EMKit/lab/metasurface/">Programmable metasurface</a> <span class="which">EMKit</span></li>
+<li data-kit-name="QMKit" data-level="second-course" data-tags="sandbox educational" data-words="density-matrix Qubits and information"><a href="/QMKit/demo/density-matrix/">Pull at a density matrix</a> <span class="which">QMKit</span></li>
+<li data-kit-name="SRKit" data-level="second-course" data-tags="educational" data-words="laplace Gravity"><a href="/SRKit/lab/laplace/">Pulled to where it was</a> <span class="which">SRKit</span></li>
+<li data-kit-name="QMKit" data-level="first-course" data-tags="educational" data-words="carpet Waves"><a href="/QMKit/demo/carpet/">Quantum carpet</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="second-course" data-tags="game" data-words="stirap-courier Qubits and information"><a href="/QMKit/demo/stirap-courier/">Quantum Courier</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="first-course" data-tags="educational" data-words="eraser Foundations"><a href="/QMKit/demo/eraser/">Quantum eraser</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="first-course" data-tags="sandbox educational" data-words="galton Waves"><a href="/QMKit/demo/galton/">Quantum Galton board</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="advanced" data-tags="educational research" data-words="collapse Foundations"><a href="/QMKit/demo/collapse/">Quantum mechanics or collapse</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="intro" data-tags="game" data-words="golf Waves"><a href="/QMKit/demo/golf/">Quantum mini golf</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="intro" data-tags="game" data-words="noughts Qubits and information"><a href="/QMKit/demo/noughts/">Quantum noughts and crosses</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="second-course" data-tags="game" data-words="pool Waves"><a href="/QMKit/demo/pool/">Quantum pool</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="advanced" data-tags="research" data-words="scars Waves"><a href="/QMKit/demo/scars/">Quantum scars</a> <span class="which">QMKit</span></li>
+<li data-kit-name="ThermoKit" data-level="second-course" data-tags="educational" data-words="quantum Statistical mechanics"><a href="/ThermoKit/#quantum">Quantum statistics</a> <span class="which">ThermoKit</span></li>
+<li data-kit-name="QMKit" data-level="first-course" data-tags="educational" data-words="zeno Foundations"><a href="/QMKit/demo/zeno/">Quantum Zeno</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="second-course" data-tags="educational" data-words="qubit-decoherence Qubits and information"><a href="/QMKit/demo/qubit-decoherence/">Qubits decohering</a> <span class="which">QMKit</span></li>
+<li data-kit-name="EMKit" data-level="first-course" data-tags="sandbox educational" data-words="radar Antennas and radar"><a href="/EMKit/lab/radar/">Radar sandbox</a> <span class="which">EMKit</span></li>
+<li data-kit-name="ThermoKit" data-level="second-course" data-tags="educational sandbox" data-words="ramjet Jets and rockets"><a href="/ThermoKit/#ramjet">Ramjet</a> <span class="which">ThermoKit</span></li>
+<li data-kit-name="ThermoKit" data-level="second-course" data-tags="educational" data-words="rankine Engines"><a href="/ThermoKit/#rankine">Rankine steam turbine</a> <span class="which">ThermoKit</span></li>
+<li data-kit-name="ThermoKit" data-level="second-course" data-tags="educational sandbox" data-words="vortex Engines"><a href="/ThermoKit/#vortex">Ranque–Hilsch vortex tube</a> <span class="which">ThermoKit</span></li>
+<li data-kit-name="QMKit" data-level="advanced" data-tags="educational" data-words="reference-frames Foundations"><a href="/QMKit/demo/reference-frames/">Reference frames</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="second-course" data-tags="educational" data-words="shor Qubits and information"><a href="/QMKit/demo/shor/">Shor's algorithm</a> <span class="which">QMKit</span></li>
+<li data-kit-name="EMKit" data-level="second-course" data-tags="educational sandbox" data-words="spin-echo Magnetic resonance"><a href="/EMKit/lab/spin-echo/">Spin echo</a> <span class="which">EMKit</span></li>
+<li data-kit-name="QMKit" data-level="advanced" data-tags="educational" data-words="squeezing Light and atoms"><a href="/QMKit/demo/squeezing/">Spin squeezing</a> <span class="which">QMKit</span></li>
+<li data-kit-name="ThermoKit" data-level="second-course" data-tags="educational sandbox" data-words="staged-combustion Jets and rockets"><a href="/ThermoKit/#staged-combustion">Staged-combustion rocket</a> <span class="which">ThermoKit</span></li>
+<li data-kit-name="QMKit" data-level="advanced" data-tags="educational sandbox" data-words="standard-model Fields and symmetry"><a href="/QMKit/demo/standard-model/">Standard Model Feynman diagrams</a> <span class="which">QMKit</span></li>
+<li data-kit-name="SRKit" data-level="first-course" data-tags="educational" data-words="bend Gravity"><a href="/SRKit/lab/bend/">Starlight past a star</a> <span class="which">SRKit</span></li>
+<li data-kit-name="QMKit" data-level="intro" data-tags="educational" data-words="stern-gerlach Foundations"><a href="/QMKit/demo/stern-gerlach/">Stern–Gerlach</a> <span class="which">QMKit</span></li>
+<li data-kit-name="ThermoKit" data-level="first-course" data-tags="educational sandbox" data-words="stirling Engines"><a href="/ThermoKit/#stirling">Stirling engine</a> <span class="which">ThermoKit</span></li>
+<li data-kit-name="QMKit" data-level="advanced" data-tags="utility research" data-words="superposed-bragg Cold atoms"><a href="/QMKit/demo/superposed-bragg/">Superposed Bragg pulses</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="second-course" data-tags="educational" data-words="symmetry Fields and symmetry"><a href="/QMKit/demo/symmetry/">Symmetry lab</a> <span class="which">QMKit</span></li>
+<li data-kit-name="EMKit" data-level="second-course" data-tags="sandbox educational" data-words="shape Antennas and radar"><a href="/EMKit/lab/shape/">Target shapes</a> <span class="which">EMKit</span></li>
+<li data-kit-name="QMKit" data-level="first-course" data-tags="educational" data-words="teleportation Qubits and information"><a href="/QMKit/demo/teleportation/">Teleportation</a> <span class="which">QMKit</span></li>
+<li data-kit-name="SRKit" data-level="intro" data-tags="educational" data-words="orbiter Gravity"><a href="/SRKit/lab/orbiter/">The clock in orbit</a> <span class="which">SRKit</span></li>
+<li data-kit-name="QMKit" data-level="first-course" data-tags="educational" data-words="epr Foundations"><a href="/QMKit/demo/epr/">The EPR argument</a> <span class="which">QMKit</span></li>
+<li data-kit-name="SRKit" data-level="first-course" data-tags="educational" data-words="radar Gravity"><a href="/SRKit/lab/radar/">The late radar echo</a> <span class="which">SRKit</span></li>
+<li data-kit-name="SRKit" data-level="intro" data-tags="educational" data-words="clock Time and clocks"><a href="/SRKit/lab/clock/">The light clock</a> <span class="which">SRKit</span></li>
+<li data-kit-name="SRKit" data-level="first-course" data-tags="educational" data-words="orbit Gravity"><a href="/SRKit/lab/orbit/">The orbit that never closes</a> <span class="which">SRKit</span></li>
+<li data-kit-name="SRKit" data-level="intro" data-tags="educational" data-words="barn Length and simultaneity"><a href="/SRKit/lab/barn/">The pole in the barn</a> <span class="which">SRKit</span></li>
+<li data-kit-name="SRKit" data-level="first-course" data-tags="educational" data-words="sky What one sees"><a href="/SRKit/lab/sky/">The sky at nearly the speed of light</a> <span class="which">SRKit</span></li>
+<li data-kit-name="QMKit" data-level="intro" data-tags="educational" data-words="polarisers Foundations"><a href="/QMKit/demo/polarisers/">Three polarisers</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="first-course" data-tags="educational" data-words="decoherence Qubits and information"><a href="/QMKit/demo/decoherence/">Three ways to decohere</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="advanced" data-tags="game" data-words="topological-conveyor Lattices"><a href="/QMKit/demo/topological-conveyor/">Topological conveyor</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="second-course" data-tags="educational" data-words="ion-gate Qubits and information"><a href="/QMKit/demo/ion-gate/">Trapped-ion gate</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="intro" data-tags="educational" data-words="tunnelling Waves"><a href="/QMKit/demo/tunnelling/">Tunnelling</a> <span class="which">QMKit</span></li>
+<li data-kit-name="SRKit" data-level="second-course" data-tags="educational" data-words="turn Speeds and collisions"><a href="/SRKit/lab/turn/">Turned without turning</a> <span class="which">SRKit</span></li>
+<li data-kit-name="SRKit" data-level="intro" data-tags="educational" data-words="twins Time and clocks"><a href="/SRKit/lab/twins/">Twin paradox</a> <span class="which">SRKit</span></li>
+<li data-kit-name="GRKit" data-level="advanced" data-tags="educational" data-words="merger Gravitational waves"><a href="/GRKit/lab/merger/">Two black holes merge</a> <span class="which">GRKit</span></li>
+<li data-kit-name="ThermoKit" data-level="second-course" data-tags="educational" data-words="refrigeration Engines"><a href="/ThermoKit/#refrigeration">Vapour compression</a> <span class="which">ThermoKit</span></li>
+<li data-kit-name="QMKit" data-level="intro" data-tags="game" data-words="bowling Waves"><a href="/QMKit/demo/bowling/">Wavefunction bowling</a> <span class="which">QMKit</span></li>
+<li data-kit-name="QMKit" data-level="intro" data-tags="sandbox" data-words="sandbox Waves"><a href="/QMKit/demo/sandbox/">Wavefunction sandbox</a> <span class="which">QMKit</span></li>
+<li data-kit-name="ThermoKit" data-level="intro" data-tags="educational" data-words="temperature Gases and heat"><a href="/ThermoKit/#temperature">What is temperature?</a> <span class="which">ThermoKit</span></li>
+<li data-kit-name="SRKit" data-level="first-course" data-tags="educational" data-words="diagram Length and simultaneity"><a href="/SRKit/lab/diagram/">Whose now is it?</a> <span class="which">SRKit</span></li>
+</ul>
+</details>
+<section class="more" aria-labelledby="proofs">
+<h2 id="proofs">Proofs</h2>
+<p>Six libraries of machine-checked proofs stand beside the kits, in quantum mechanics, quantum optics, cold atoms, relativity, statistical mechanics and electromagnetism.</p>
+<p class="links"><a href="/physlib_Extensions/">Physics in Lean</a> <a href="/physlib_Extensions/map/">Map of the theorems</a></p>
+</section>
+</main>
+<script>(function finder() {
+  const form = document.querySelector(".find");
+  const every = document.querySelector(".every");
+  const summary = every.querySelector("summary");
+  const all = summary.textContent;
+  const labs = [...every.querySelectorAll("li")];
+  const flat = (text) => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const words = new Map(labs.map((it) => [it, flat(`${it.textContent} ${it.dataset.words} ${it.dataset.level} ${it.dataset.tags}`)]));
+  const fields = [...form.elements].filter((it) => it.name);
+  const given = new URLSearchParams(location.search);
+  for (const it of fields) if (given.has(it.name)) it.value = given.get(it.name);
+  for (const it of fields) if (it.selectedIndex === -1) it.value = "";
+  const { q, kit, level, kind } = form.elements;
+  const open = form.querySelector(".open");
+  const show = () => {
+    const terms = flat(q.value).split(/\s+/).filter(Boolean);
+    const finding = fields.some((it) => it.value.trim());
+    let n = 0;
+    for (const it of labs) {
+      const fits = (!kit.value || it.dataset.kitName === kit.value) && (!level.value || it.dataset.level === level.value)
+        && (!kind.value || it.dataset.tags.split(" ").includes(kind.value)) && terms.every((term) => words.get(it).includes(term));
+      it.hidden = !fits;
+      n += fits;
+    }
+    if (finding !== every.classList.contains("only")) every.open = finding;
+    document.body.classList.toggle("finding", finding);
+    every.classList.toggle("only", finding);
+    summary.textContent = !finding ? all : n === 1 ? "1 lab" : n ? `${n} labs` : "No lab fits. Try another word, or fewer filters.";
+    open.classList.toggle("on", Boolean(kit.value || level.value || kind.value));
+  };
+  const write = () => {
+    const to = new URLSearchParams(location.search);
+    for (const it of fields) it.value.trim() ? to.set(it.name, it.value.trim()) : to.delete(it.name);
+    history.replaceState(null, "", `${location.pathname}${to.size ? `?${to}` : ""}${location.hash}`);
+  };
+  form.addEventListener("input", () => { show(); write(); });
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const its = labs.filter((it) => !it.hidden);
+    if (its.length === 1) its[0].querySelector("a").click();
+  });
+  summary.addEventListener("click", (e) => { if (every.classList.contains("only")) e.preventDefault(); });
+  open.onclick = () => open.setAttribute("aria-expanded", String(open.getAttribute("aria-expanded") !== "true"));
+  addEventListener("keydown", (e) => {
+    if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest("input, select, textarea")) {
+      e.preventDefault();
+      q.focus();
+    }
+  });
+  form.hidden = false;
+  show();
+})();</script>
+</body>
+</html>
