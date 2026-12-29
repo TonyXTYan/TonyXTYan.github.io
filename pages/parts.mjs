@@ -148,7 +148,7 @@ ${line ? `<p>${safe(line)}</p>` : ""}
 <ul class="grid">
 ${its.map((name) => {
     const it = about(kit, name);
-    return `<li data-name="${name}" data-area="${slug(it.area)}" data-level="${slug(it.level)}" data-tags="${[...it.tags, ...(labels[name] ?? [])].join(" ").toLowerCase()}">${card(name)}</li>`;
+    return `<li data-name="${name}" data-area="${slug(it.area)}" data-level="${slug(it.level)}" data-tags="${it.tags.join(" ")}"${labels[name]?.length ? ` data-labels="${labels[name].join(" ").toLowerCase()}"` : ""}>${card(name)}</li>`;
   }).join("\n")}
 </ul>
 </section>`).join("\n")}

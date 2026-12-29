@@ -44,8 +44,8 @@
       return !asked.length || asked.includes(value);
     };
     const fits = (it) => {
-      const { area: a, level: l, tags, name } = it.dataset;
-      const its = tags.split(" ");
+      const { area: a, level: l, tags, labels = "", name } = it.dataset;
+      const its = `${tags} ${labels}`.split(" ");
       return either(area, a) && either(level, l) && (!tag.value || its.includes(tag.value))
         && more.every((term) => has(area, term) || has(level, term) || its.includes(term) || name === term)
         && q.value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/\s+/).every((word) => searched.get(it).includes(word));
@@ -94,9 +94,11 @@
       for (const section of stands === "area" ? home.keys() : parts.children) section.hidden = !section.querySelector("[data-name]:not([hidden])");
       found.hidden = !narrowed;
       if (narrowed) {
-        const again = Object.assign(document.createElement("button"), { type: "button", textContent: "Show all" });
+        const again = Object.assign(document.createElement("button"), { type: "button", textContent: "Show all labs" });
         again.addEventListener("click", () => { const was = group.value; form.reset(); more = []; group.value = was; changed(); q.focus(); });
-        found.replaceChildren(n ? `${n} ${n === 1 ? "lab" : "labs"} ` : "No lab fits. ", again);
+        const labs = `${n} ${n === 1 ? "lab" : "labs"}`;
+        const chosen = more.some((term) => !menus.some((menu) => has(menu, term))); // a link brought somebody here, and no menu shows what it asked for
+        found.replaceChildren(!n ? "No lab fits. " : chosen ? `This link shows a chosen set of ${labs}, out of ${all.length}. ` : `${labs} `, again);
       }
       form.querySelector(".open").classList.toggle("on", menus.some((it) => it.value) || more.length > 0);
     };
