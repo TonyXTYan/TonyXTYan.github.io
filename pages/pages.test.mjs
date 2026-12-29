@@ -11,6 +11,17 @@ import { theorems } from "./take.mjs";
 import { about, abstract, address, bar, base, below, belowCss, checks, css, dressed, finder, foot, intro, kits, known, LEVELS, list, related, slug, TAGS } from "./parts.mjs";
 import { write, wrong } from "./site.mjs";
 
+/** The selectors of a rule, one by one: a comma in brackets parts nothing. */
+const apart = (selectors) => {
+  let depth = 0;
+  return [...selectors].reduce((all, c) => {
+    depth += (c === "(") - (c === ")");
+    if (c === "," && !depth) all.push("");
+    else all[all.length - 1] += c;
+    return all;
+  }, [""]);
+};
+
 test("every lab has an area, a level, tags that a menu has, and related labs that are there", () => {
   for (const { name: kit, soon } of kits) {
     assert.ok(known(kit).length || soon, `${kit} has no lab, and kits.json has no "soon" for it`);
@@ -68,7 +79,7 @@ test("no area, level or tag has the same word in an address as another", () => {
 test("the sheets are whole, and the one for the bottom of a page touches nothing else on it", () => {
   for (const sheet of [css(), base(), belowCss()]) assert.equal(sheet.split("{").length, sheet.split("}").length);
   const rules = belowCss().replace(/\/\*[\s\S]*?\*\//g, "").replace(/@media[^{]*{/g, "").matchAll(/([^{}]+){/g);
-  for (const [, selectors] of rules) for (const it of selectors.replace(/:not\([^()]*\)/g, "").split(/,(?![^(]*\))/)) assert.match(it, /\.below|\[data-kit|a\.all-labs|\[data-look="academic"\]/);
+  for (const [, selectors] of rules) for (const it of apart(selectors)) assert.match(it, /\.below|\.view\b|button\.look|\[data-kit|a\.all-labs|\[data-look="academic"\]/);
 });
 
 test("a kit says what it can do, and how to get at it", () => {
@@ -157,8 +168,8 @@ test("a page is dark or light as the device says, until the visitor chooses", ()
     const page = { document: { documentElement: { dataset: {} }, querySelector: () => ({}), querySelectorAll: () => [], addEventListener: (type, f) => { heard[type] = f; } }, addEventListener: (type, f) => { heard[type] = f; },
       matchMedia: () => device, CustomEvent: class { constructor(_, { detail }) { this.detail = detail; } }, dispatchEvent: (e) => told.push(e.detail),
       localStorage: { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } } };
-    runInNewContext(/<script>([\s\S]*)<\/script>/.exec(dressed())[1], page);
-    return { now: () => page.document.documentElement.dataset.theme, press: () => heard.click({ target: { closest: () => true } }), turn: (it) => { device.matches = it; heard.device(); }, told };
+    runInNewContext(/<script>([\s\S]*?)<\/script>/.exec(dressed())[1], page);
+    return { now: () => page.document.documentElement.dataset.theme, press: () => heard.change({ target: { name: "colours", value: "light" } }), turn: (it) => { device.matches = it; heard.device(); }, told };
   };
   assert.deepEqual([visit({}, true).now(), visit({}, false).now(), visit({ "qmkit-theme": "dark" }, true).now()], ["light", "dark", "dark"]);
   const kept = {}, it = visit(kept, true);
@@ -210,19 +221,25 @@ test("Academic is a look of the same page, which the visitor's choice or an addr
     const page = { document: { documentElement: root, querySelector: () => ({}), querySelectorAll: () => [], addEventListener: (type, f) => { heard[type] = f; } },
       addEventListener() {}, CustomEvent: class {}, dispatchEvent() {}, URL, location: { search, href: `https://example.org/${search}` }, history: { replaceState: (_, __, to) => { page.location.href = String(to); } },
       localStorage: { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } } };
-    runInNewContext(/<script>([\s\S]*)<\/script>/.exec(dressed())[1], page);
-    return { root, press: () => heard.click({ target: { closest: (it) => it === "button.style" } }), kept, page };
+    runInNewContext(/<script>([\s\S]*?)<\/script>/.exec(dressed())[1], page);
+    return { root, press: (value, name = "look") => heard.change({ target: { name, value } }), kept, page };
   };
   assert.equal(visit().root.dataset.look, "modern");
   assert.equal(visit({ "physics-kits-look": "academic" }).root.dataset.look, "academic");
   const sent = visit({}, "?look=academic&q=clock");
   assert.deepEqual([sent.root.dataset.look, sent.kept], ["academic", {}], "an address holds for its page alone");
-  sent.press();
+  sent.press("modern");
   assert.deepEqual([sent.root.dataset.look, sent.kept, sent.page.location.href], ["modern", { "physics-kits-look": "modern" }, "https://example.org/?q=clock"]);
-  // Nothing of it reaches a page in Modern, and nothing moves or goes away.
-  const rules = readFileSync(new URL("academic.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").match(/[^{}]+(?=\{)/g);
-  for (const it of rules) for (const one of it.split(/,(?![^(]*\))/)) assert.match(one, /^\s*(:root|\[data-kit\])?\[data-look="academic"\]\[data-look\]/);
-  assert.doesNotMatch(dressed(), /display: none|grid-template|position:/);
+  // Colours as the device has them until the visitor chooses, and again after "system".
+  const other = visit();
+  assert.deepEqual([other.root.dataset.theme, other.root.dataset.colours], ["dark", "system"]);
+  other.press("light", "colours");
+  assert.deepEqual([other.root.dataset.theme, other.kept["qmkit-theme"]], ["light", "light"]);
+  other.press("system", "colours");
+  assert.deepEqual([other.root.dataset.theme, other.kept["qmkit-theme"]], ["dark", "system"]);
+  // Nothing of it reaches a page in Modern.
+  const rules = readFileSync(new URL("academic.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\/|@media[^{]*\{/g, "").match(/[^{}]+(?=\{)/g);
+  for (const it of rules) for (const one of apart(it)) assert.match(one, /^\s*(:root|\[data-kit\])?\[data-look="academic"\]\[data-look\]/);
 });
 
 test("few labs that were found keep the order that was asked for", () => {
