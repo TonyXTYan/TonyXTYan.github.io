@@ -13,6 +13,8 @@ and copies its `assets/` folder into the site, and the build fails if a page on 
 `assets/` that the pinned commit doesn't have. So the page and its pictures always change together, in one commit
 on `main`.
 
+The pictures of https://tonyxtyan.github.io/PhysicsKits/ are in `assets/kits/`.
+
 To add or replace a picture, commit it here under `assets/figures/`, then point `assets-only.lock` on `main` at
 the new commit in the same change that edits the page. `main`'s README has the steps.
 
