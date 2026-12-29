@@ -8,7 +8,7 @@ import { runInNewContext } from "node:vm";
 import { docPage, docsCss } from "./docs.mjs";
 import { changes } from "./dates.mjs";
 import { theorems } from "./take.mjs";
-import { about, abstract, address, bar, base, below, belowCss, checks, css, dressed, dressedLab, finder, foot, intro, kits, known, LEVELS, list, related, slug, TAGS } from "./parts.mjs";
+import { about, abstract, address, bar, base, below, belowCss, checks, css, dressed, finder, foot, intro, kits, known, LEVELS, list, related, slug, TAGS } from "./parts.mjs";
 import { write, wrong } from "./site.mjs";
 
 test("every lab has an area, a level, tags that a menu has, and related labs that are there", () => {
@@ -204,23 +204,25 @@ test("a lab was last changed when its own files were, and not when something wen
   assert.doesNotMatch(finder({ kit: "SRKit", names }), /value="updated"/);
 });
 
-test("Academic turns the page's own style sheets off, and a lab keeps them", () => {
-  const visit = (html, kept = {}, search = "") => {
-    const sheets = [{ dataset: { academic: "" }, media: "not all" }, { dataset: {}, media: "" }].map((it) => ({ ...it, removeAttribute() { this.media = ""; } }));
+test("Academic is a look of the same page, which the visitor's choice or an address asks for", () => {
+  const visit = (kept = {}, search = "") => {
     const heard = {}, root = { dataset: {} };
-    const page = { document: { documentElement: root, querySelector: () => ({}), querySelectorAll: (what) => (what.includes("stylesheet") ? sheets : []), addEventListener: (type, f) => { heard[type] = f; } },
+    const page = { document: { documentElement: root, querySelector: () => ({}), querySelectorAll: () => [], addEventListener: (type, f) => { heard[type] = f; } },
       addEventListener() {}, CustomEvent: class {}, dispatchEvent() {}, URL, location: { search, href: `https://example.org/${search}` }, history: { replaceState: (_, __, to) => { page.location.href = String(to); } },
       localStorage: { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } } };
-    runInNewContext(/<script>([\s\S]*)<\/script>/.exec(html)[1], page);
-    return { root, sheets: () => sheets.map((it) => it.media), press: () => heard.click({ target: { closest: (it) => it === "button.style" } }), kept, page };
+    runInNewContext(/<script>([\s\S]*)<\/script>/.exec(dressed())[1], page);
+    return { root, press: () => heard.click({ target: { closest: (it) => it === "button.style" } }), kept, page };
   };
-  assert.deepEqual(visit(dressed()).sheets(), ["not all", ""]);
-  assert.deepEqual(visit(dressed(), { "physics-kits-look": "academic" }).sheets(), ["", "not all"]);
-  assert.deepEqual(visit(dressedLab(), { "physics-kits-look": "academic" }).sheets(), ["", ""]);
-  const sent = visit(dressed(), {}, "?look=academic&q=clock");
+  assert.equal(visit().root.dataset.look, "modern");
+  assert.equal(visit({ "physics-kits-look": "academic" }).root.dataset.look, "academic");
+  const sent = visit({}, "?look=academic&q=clock");
   assert.deepEqual([sent.root.dataset.look, sent.kept], ["academic", {}], "an address holds for its page alone");
   sent.press();
   assert.deepEqual([sent.root.dataset.look, sent.kept, sent.page.location.href], ["modern", { "physics-kits-look": "modern" }, "https://example.org/?q=clock"]);
+  // Nothing of it reaches a page in Modern, and nothing moves or goes away.
+  const rules = readFileSync(new URL("academic.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").match(/[^{}]+(?=\{)/g);
+  for (const it of rules) for (const one of it.split(/,(?![^(]*\))/)) assert.match(one, /^\s*(:root|\[data-kit\])?\[data-look="academic"\]\[data-look\]/);
+  assert.doesNotMatch(dressed(), /display: none|grid-template|position:/);
 });
 
 test("few labs that were found keep the order that was asked for", () => {
