@@ -26,7 +26,7 @@ export function astray() {
   let at = here;
   while (!existsSync(join(at, "LICENSE")) && dirname(at) !== at) at = dirname(at);
   const readme = existsSync(join(at, "README.md")) ? readFileSync(join(at, "README.md"), "utf8").replace(/\s+/g, " ") : "";
-  return JSON.parse(readFileSync(join(here, "kits.json"), "utf8")).find(({ name, can }) => readme.startsWith(`# ${name} `) && !readme.startsWith(`# ${name} ${can}`))?.name;
+  return JSON.parse(readFileSync(join(here, "kits.json"), "utf8")).find(({ name, can }) => new RegExp(`^# ${name}\\b`).test(readme) && !readme.startsWith(`# ${name} ${can}`))?.name;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
