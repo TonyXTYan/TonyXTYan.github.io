@@ -29,7 +29,8 @@ fields are for (3, 8, 13).
 | `interpretations` | Foundations | first course | educational | phase | double-slit, collapse, eraser, bell |
 | `polarisers` | Foundations | intro | educational | phase | stern-gerlach, bell, zeno |
 | `stern-gerlach` | Foundations | intro | educational | phase | polarisers, bloch, bell |
-| `zeno` | Foundations | first course | educational | phase | bloch, polarisers, feedback-cooling |
+| `zeno` | Foundations | first course | educational | phase | bloch, polarisers, feedback-cooling, quantum-measurement |
+| `quantum-measurement` | Foundations | advanced | sandbox, educational | phase | zeno, feedback-cooling, number-states, squeezing, bloch |
 | `epr` | Foundations | first course | educational | phase | bell, spdc, ghost, teleportation |
 | `bell` | Foundations | first course | educational | phase | epr, polarisers, spdc, the headset scene |
 | `eraser` | Foundations | first course | educational | phase | double-slit, ghost, interpretations, bell |
@@ -50,11 +51,11 @@ fields are for (3, 8, 13).
 | `gate-noughts` | Qubits and information | first course | game | phase | noughts, grover, ion-gate |
 | `cat` | Light and atoms | second course | educational | phase | decoherence, qubit-decoherence, jaynes-cummings, number-states |
 | `jaynes-cummings` | Light and atoms | second course | educational | phase | cat, number-states, bloch, laser |
-| `number-states` | Light and atoms | second course | sandbox, educational | phase | jaynes-cummings, cat, laser, quantum-field |
+| `number-states` | Light and atoms | second course | sandbox, educational | phase | jaynes-cummings, cat, laser, quantum-measurement, quantum-field |
 | `hong-ou-mandel` | Light and atoms | first course | educational | plain | spdc, hanbury-brown-twiss, ghost |
 | `ghost` | Light and atoms | second course | educational | plain | spdc, eraser, epr, hong-ou-mandel |
 | `spdc` | Light and atoms | advanced | educational | light | hong-ou-mandel, ghost, epr, laser |
-| `squeezing` | Light and atoms | advanced | educational | phase | ion-gate, qubit-decoherence, interferometer, cat |
+| `squeezing` | Light and atoms | advanced | educational | phase | ion-gate, qubit-decoherence, interferometer, quantum-measurement, cat |
 | `laser` | Light and atoms | first course | sandbox, educational | light | laser-amplifier, number-states, cooling-arcade, spdc |
 | `laser-amplifier` | Light and atoms | first course | game, educational | light | laser, number-states, jaynes-cummings |
 | `hydrogen` | Atoms | intro | educational | phase | sculptor, periodic, starlight, perturbation |
@@ -70,7 +71,7 @@ fields are for (3, 8, 13).
 | `interferometer` | Cold atoms | second course | game, educational | phase | bragg, superposed-bragg, reference-frames, SRKit `ring` |
 | `superposed-bragg` | Cold atoms | advanced | utility, research | phase | bragg, interferometer |
 | `calm-condensate` | Cold atoms | advanced | educational | phase | feedback-cooling, condensate, squeezing |
-| `feedback-cooling` | Cold atoms | advanced | educational | phase | calm-condensate, cooling-arcade, zeno |
+| `feedback-cooling` | Cold atoms | advanced | educational | phase | calm-condensate, cooling-arcade, zeno, quantum-measurement |
 | `quantum-fluid` | Cold atoms | advanced | research | phase, heat | condensate, calm-condensate, the headset scene |
 | Headset: condensate | Cold atoms | first course | WebXR, educational | phase | condensate, quantum-fluid |
 | `bloch-oscillations` | Lattices | first course | educational | phase | hofstadter, topological-conveyor, bragg |

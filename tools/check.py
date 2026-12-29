@@ -13,15 +13,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 NEEDED = ["README.md", "PLAN.md", "BUILD.md", "LABS.md", "AUDIT.md", "GRAPHICS.md", "CLAIMS.md", "AGENTS.md", "handoff/QMKit.md", "handoff/SRKit.md", "handoff/GRKit.md", "tools/check.py", ".github/workflows/check.yml"]
-KINDS = {".md", ".py", ".yml"}  # add .css and .js once there is something to share
-PUBLIC = {"SRKit", "GRKit", "QMKit", "TonyXTYan.github.io", "Better-Timetable-for-AIP-2026", "TeXCast"}  # repositories that may be linked
+KINDS = {".md", ".py", ".yml", ".js", ".mjs", ".css", ".json"}
+PUBLIC = {"SRKit", "GRKit", "QMKit", "EMKit", "ThermoKit", "CMKit", "MathKit", "TonyXTYan.github.io", "Better-Timetable-for-AIP-2026", "TeXCast"}  # repositories that may be linked
 PRIVATE = {
     "an email address": r"[\w.+-]+@[\w-]+\.\w[\w.-]*",
     "a path on a computer": r"/(?:Users|home|root|mnt|private)/|\b[A-Z]:\\",
     "a link to a chat": r"claude\.ai/|chatgpt\.com/|\bc(?:msg|se|han)_\w{6}",
     "a key": r"\b(?:gh[pousr]_|github_pat_|sk-|AKIA|xox[abp]-)\w{8}|-----BEGIN [A-Z ]*PRIVATE",
 }
-FINE = {"noreply@anthropic.com", "checkout@v4"}  # who signs the commits, and a step of the workflow
+FINE = {"noreply@anthropic.com", "checkout@v4", "setup-node@v4"}  # who signs the commits, and a step of the workflow
 NONE = "0" * 40
 wrong = []
 
