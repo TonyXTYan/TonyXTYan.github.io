@@ -249,24 +249,22 @@ const listed = (areas) => {
     append(...its) { for (const it of its) { it.parent?.children.splice(it.parent.children.indexOf(it), 1); it.parent = this; this.children.push(it); } }
     replaceChildren(...its) { for (const it of [...this.children]) { it.parent = null; } this.children = []; this.append(...its.filter((it) => it instanceof Box)); }
     get all() { return this.children.flatMap((it) => [it, ...it.all]); }
-    fits(what) { return what === "[data-name]" ? "name" in this.dataset : what === "[data-name]:not([hidden])" ? "name" in this.dataset && !this.hidden : what === "[data-group]" ? this.is === "group" : what === ".contents" ? this.is === "nav" : what.startsWith("[data-part=") ? what === `[data-part="${this.dataset.part}"]` : what === ".grid" ? this.className === "grid" : this.is === what; }
+    fits(what) { return what === "[data-name]" ? "name" in this.dataset : what === "[data-name]:not([hidden])" ? "name" in this.dataset && !this.hidden : what === "[data-group]" ? this.is === "group" : what === ".grid" ? this.className === "grid" : this.is === what; }
     querySelector(what) { return this.all.find((it) => it.fits(what)) ?? null; }
     querySelectorAll(what) { return this.all.filter((it) => it.fits(what)); }
     addEventListener(type, f) { (this.heard ??= {})[type] = f; }
     dispatchEvent() {}
   }
-  const list = new Box("#labs"), nav = new Box("nav");
-  list.append(new Box(".found"), nav);
+  const list = new Box("#labs");
+  list.append(new Box(".found"));
   for (const [id, labs] of Object.entries(areas)) {
-    const group = new Box("group", { id }), grid = new Box("ul", { className: "grid" }), entry = new Box("li", { dataset: { part: id } });
+    const group = new Box("group", { id }), grid = new Box("ul", { className: "grid" });
     for (const [name, title, when] of labs) {
       const lab = new Box("li", { dataset: { name, area: id, level: "intro", tags: "x", when } });
       lab.append(new Box("a", { textContent: title }), new Box("h3", { textContent: title }));
       grid.append(lab);
     }
     group.append(grid);
-    entry.append(new Box("span"));
-    nav.append(entry);
     list.append(group);
   }
   const radio = (value) => Object.assign([{ value: "area" }, { value: "name" }, { value: "updated" }, { value: "medium" }], { value });
@@ -282,8 +280,8 @@ const listed = (areas) => {
     form.heard.input({ target: {} });
     return list.querySelectorAll("[data-name]:not([hidden])").map((it) => it.dataset.name).join(" ");
   };
-  const contents = () => (nav.hidden ? null : nav.children.filter((it) => !it.hidden).map((it) => `${it.dataset.part} ${it.children[0].textContent}`).join(", "));
-  return { seen, contents };
+  const parts = () => list.children.filter((it) => it.is === "group" && !it.hidden).map((it) => it.id).join(" ");
+  return { seen, parts };
 };
 
 test("few labs that were found keep the order that was asked for", () => {
@@ -298,17 +296,17 @@ test("few labs that were found keep the order that was asked for", () => {
   assert.equal(seen("", "area"), "old new mid");
 });
 
-test("the contents lead only to areas that show, and count what shows there", () => {
+test("an area shows while a lab in it fits, and few labs stand in one list", () => {
   const some = (word, n) => Array.from({ length: n }, (_, i) => [`${word}-${i}`, `${word} ${i}`, "2026-12-01"]);
-  const { seen, contents } = listed({ waves: [...some("apple", 8), ...some("plum", 2)], atoms: some("apple", 5), fields: some("plum", 3) });
+  const { seen, parts } = listed({ waves: [...some("apple", 8), ...some("plum", 2)], atoms: some("apple", 5), fields: some("plum", 3) });
   seen("", "area");
-  assert.equal(contents(), "waves (10), atoms (5), fields (3)");
+  assert.equal(parts(), "waves atoms fields");
   seen("apple", "area");
-  assert.equal(contents(), "waves (8), atoms (5)", "13 labs fit, so they stay in their areas");
+  assert.equal(parts(), "waves atoms", "13 labs fit, so they stay in their areas");
   seen("plum", "area");
-  assert.equal(contents(), null, "few labs stand in one list");
+  assert.equal(parts(), "", "few labs stand in one list");
   seen("", "area");
-  assert.equal(contents(), "waves (10), atoms (5), fields (3)", "and all of them again");
+  assert.equal(parts(), "waves atoms fields", "and all of them again");
 });
 
 /** A part of a page that a script can listen to and press. */
