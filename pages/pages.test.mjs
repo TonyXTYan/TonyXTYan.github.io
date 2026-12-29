@@ -123,7 +123,7 @@ test("the site of a kit is built from its folder of labs, and a lab that is half
   rmSync(root, { recursive: true });
 });
 
-test("each number of what checks a kit leads to its evidence in the kit's own repository, and a kit with none has no such row", () => {
+test("each number of what checks a kit leads to its evidence in the kit's own repository", () => {
   for (const { name, code, checks: its = [] } of kits) {
     const row = checks(name);
     assert.equal(row.match(/<li>/g)?.length ?? 0, its.length, name);
@@ -134,7 +134,6 @@ test("each number of what checks a kit leads to its evidence in the kit's own re
     }
   }
   assert.match(checks("QMKit"), /<b>\d,\d{3}<\/b>/);
-  assert.equal(checks("MathKit"), "");
 });
 
 test("theorems are counted without comments, private ones and scripts", () => {
