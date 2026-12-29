@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { about, address, bar, finder, foot, kits, known, LEVELS, list, related, slug, TAGS } from "./parts.mjs";
+import { about, address, bar, base, below, belowCss, css, dressed, finder, foot, kits, known, LEVELS, list, related, slug, TAGS } from "./parts.mjs";
 
 test("every lab has an area, a level, tags that a menu has, and related labs that are there", () => {
   for (const { name: kit } of kits) {
@@ -23,7 +23,7 @@ test("the parts say what they should, and nothing is left unfilled", () => {
   const card = (name) => `<a href="${name}/"><h3>${name}</h3></a>`;
   for (const { name: kit } of kits) {
     const names = known(kit);
-    const text = [bar({ kit, home: "../" }), finder({ kit, names }), list({ kit, names, card }), foot({ kit }), ...names.map((name) => related({ kit, name, card }))].join("");
+    const text = [bar({ kit, home: "../" }), finder({ kit, names }), list({ kit, names, card }), foot({ kit }), below({ kit, name: names[0], card, links: [] }), dressed("a", "b"), ...names.map((name) => related({ kit, name, card }))].join("");
     assert.doesNotMatch(text, /undefined|NaN|\[object/, kit);
     for (const name of names) assert.equal(text.split(`data-name="${name}"`).length, 2, `${kit}/${name} is in the list once`);
   }
@@ -38,4 +38,10 @@ test("no area, level or tag has the same word in an address as another", () => {
     const all = [...new Set(known(kit).map((lab) => slug(about(kit, lab).area))), ...LEVELS.map(slug), ...Object.keys(TAGS)];
     assert.equal(new Set(all).size, all.length, kit);
   }
+});
+
+test("the sheets are whole, and the one for the bottom of a page touches nothing else on it", () => {
+  for (const sheet of [css(), base(), belowCss()]) assert.equal(sheet.split("{").length, sheet.split("}").length);
+  const rules = belowCss().replace(/\/\*[\s\S]*?\*\//g, "").replace(/@media[^{]*{/g, "").matchAll(/([^{}]+){/g);
+  for (const [, selectors] of rules) for (const it of selectors.split(/,(?![^(]*\))/)) assert.match(it, /\.below|\[data-kit|a\.all-labs/);
 });
