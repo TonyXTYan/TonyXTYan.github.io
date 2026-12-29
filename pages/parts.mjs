@@ -13,7 +13,7 @@ export const HUB = "https://tonyxtyan.github.io/PhysicsKits/";
  *  has `soon` instead, which goes from kits.json once it has. */
 export const abstract = (name, n) => {
   const { can, use, soon } = kits.find((kit) => kit.name === name);
-  return `${can} ${n || !soon ? use.replace("{labs}", n === 1 ? "1 lab" : `${n} labs`) : soon}`;
+  return `${can} ${n || !soon ? use.replace("{labs} that run", n === 1 ? "1 lab that runs" : `${n} labs that run`) : soon}`;
 };
 
 const safe = (text) => String(text).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);

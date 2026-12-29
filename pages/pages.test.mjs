@@ -98,7 +98,7 @@ test("the site of a kit is built from its folder of labs, and a lab that is half
   const out = join(root, "out");
   assert.deepEqual(write({ kit: "CMKit", root, out, code: "https://github.com/TonyXTYan/CMKit/blob/main/" }), ["new-lab"]);
   const [front, page] = ["index.html", "lab/new-lab/index.html"].map((file) => readFileSync(join(out, file), "utf8"));
-  assert.match(front, /Try it in 1 lab that run/);
+  assert.match(front, /Try it in 1 lab that runs /);
   assert.match(front, /href="lab\/new-lab\/"/);
   assert.match(page, /Pull it &#38; let go\./);
   for (const file of ["js/kit.js", "lab/new-lab/lab.js", "lab/new-lab/picture.svg", "pages.css"]) assert.ok(existsSync(join(out, file)), file);
