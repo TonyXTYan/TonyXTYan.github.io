@@ -6,6 +6,8 @@ import { readFileSync } from "node:fs";
 const file = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
 export const kits = JSON.parse(file("kits.json"));
 const { areas, labs } = JSON.parse(file("labs.json"));
+/** The typeface of the headings, for a page that has it from nowhere else. A Mac has it already. */
+export const fonts = () => `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,500;1,400&amp;display=swap">`;
 export const HUB = "https://tonyxtyan.github.io/PhysicsKits/";
 /** What a kit can do, in kits.json: `can` opens its front page, its page's description and its README, and `use` says how to get at it, with `n` labs. */
 export const abstract = (name, n) => {

@@ -65,7 +65,13 @@
 .top:has(#intro) > p { grid-row: 3; margin-top: 10px; }
 .top:has(#intro) > .motion { grid-row: 4; justify-self: start; align-self: start; margin-top: 14px; }
 .top > #intro { grid-column: 2; grid-row: 1 / -1; }
-@media (max-width: 760px) {
+/* In a window of middle size the film stays small, so that the labs are in sight, and its buttons go under it. */
+@media (min-width: 601px) and (max-width: 900px) {
+  .top:has(#intro) { grid-template-columns: minmax(0, 1fr) minmax(0, 38%); gap: 0 28px; }
+  .top #intro .over, .front #intro .over { position: static; margin-top: 8px; }
+  .top #intro .over > *, .front #intro .over > * { color: var(--ink); background: none; border-color: var(--line); }
+}
+@media (max-width: 600px) {
   .top:has(#intro) { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; padding-block: 16px 14px; }
   .top:has(#intro) > :nth-child(n) { grid-row: auto; }
   .top > #intro { grid-column: 1; grid-row: auto; margin-top: 14px; max-width: none; }
