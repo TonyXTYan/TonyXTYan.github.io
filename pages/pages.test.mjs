@@ -120,7 +120,7 @@ test("no area, level or tag has the same word in an address as another", () => {
 test("the sheets are whole, and the one for the bottom of a page touches nothing else on it", () => {
   for (const sheet of [css(), base(), belowCss()]) assert.equal(sheet.split("{").length, sheet.split("}").length);
   const rules = belowCss().replace(/\/\*[\s\S]*?\*\//g, "").replace(/@media[^{]*{/g, "").matchAll(/([^{}]+){/g);
-  for (const [, selectors] of rules) for (const it of apart(selectors)) assert.match(it, /\.below|\.view\b|button\.look|\[data-kit|a\.all-labs|\[data-look="academic"\]/);
+  for (const [, selectors] of rules) for (const it of apart(selectors)) assert.match(it, /\.below|\.view\b|#lab-bar|\[data-kit|\[data-look="academic"\]/);
 });
 
 test("a kit says what it can do, and how to get at it", () => {
