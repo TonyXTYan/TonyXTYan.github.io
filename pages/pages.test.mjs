@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { execFileSync, spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { docPage, docsCss } from "./docs.mjs";
 import { changes } from "./dates.mjs";
-import { theorems } from "./take.mjs";
+import { FILES, theorems } from "./take.mjs";
 import { wrong as amiss } from "./kit.mjs";
 import { about, abstract, address, bar, base, below, belowCss, checks, css, dressed, finder, foot, home, intro, kits, known, LEVELS, list, related, said, slug, TAGS } from "./parts.mjs";
 import { write, wrong } from "./site.mjs";
@@ -65,6 +66,15 @@ test("a kit.json that a page can use has nothing wrong with it, and each fault i
   assert.match(but((it) => { it.featured.push("gone"); }), /"featured" has to be up to four labs/);
   assert.match(but((it) => { it.pictures["*"] = "../*"; }), /"pictures" has to say/);
   assert.match(but((it) => { it.checks[0].at = "blob/main/../../x"; }), /"checks" has one/);
+  assert.match(but((it) => { it.checks[0].what = 1; }), /"checks" has one/);
+  assert.match(but((it) => { it.checks = [null]; }), /"checks" has one .*: null/);
+  assert.match(but((it) => { it.checks = {}; }), /"checks" has to be a list/);
+  assert.match(but((it) => { it.featured = "hydrogen"; }), /"featured" has to be a list/);
+  assert.match(but((it) => { it.elsewhere = null; }), /"elsewhere" has to be an object/);
+  assert.match(but((it) => { it.pictures["*"] = 5; }), /"pictures" has to say/);
+  for (const to of ["SRKit/../../outside", "SRKit/A lab", "SRKit/a/b/c"]) {
+    assert.match(but((it) => { it.labs.hydrogen.related.push(to); it.elsewhere[to] = "Outside"; }), /"elsewhere" has SRKit.*, which has to be a lab/, `${to} can't be the name of a lab, so nothing leads there`);
+  }
   assert.match(but((it) => { it.docs = "https://example.org/"; }), /"docs" has to be/);
   assert.match(but((it) => { delete it.soon; }, "CMKit"), /"soon" has to say/);
 });
@@ -161,6 +171,27 @@ test("the site of a kit is built from its folder of labs, and a lab that is half
 test("each number of what checks a kit leads to its evidence in the kit's own repository", () => {
   assert.match(checks("QMKit"), /<a href="https:\/\/github\.com\/TonyXTYan\/QMKit\/blob\/main\/lean\/coverage\.md"><b>5,390<\/b> <span>theorems proved in Lean<\/span>/);
   assert.equal(checks("SRKit"), "");
+});
+
+test("a kit that has lost its kit.json is told so, and the page of all kits needs none", () => {
+  const root = mkdtempSync(join(tmpdir(), "taken-")), here = join(root, "tools/pages");
+  mkdirSync(here, { recursive: true });
+  writeFileSync(join(root, "LICENSE"), "");
+  for (const name of FILES) cpSync(new URL(name, import.meta.url), join(here, name));
+  const sum = (name) => createHash("sha256").update(readFileSync(join(here, name))).digest("hex");
+  writeFileSync(join(here, "pin.json"), JSON.stringify({ files: Object.fromEntries(FILES.map((name) => [name, sum(name)])) }));
+  const check = () => { const { status, stderr } = spawnSync(process.execPath, [join(here, "take.mjs"), "--check"], { encoding: "utf8" }); return status === 0 ? "" : stderr; };
+  assert.match(check(), /kit\.json: there is none at the top of the kit/);
+  writeFileSync(join(root, "tools/kits.mjs"), "");
+  assert.equal(check(), "");
+  rmSync(join(root, "tools/kits.mjs"));
+  writeFileSync(join(root, "kit.json"), JSON.stringify(said.SRKit));
+  assert.match(check(), /README\.md should open with what kit\.json says/);
+  writeFileSync(join(root, "README.md"), `# SRKit\n\n${said.SRKit.can}\n`);
+  assert.equal(check(), "");
+  writeFileSync(join(root, "kit.json"), JSON.stringify({ ...said.SRKit, checks: {} }));
+  assert.match(check(), /kit\.json: "checks" has to be a list/);
+  rmSync(root, { recursive: true });
 });
 
 test("theorems are counted without comments, private ones and scripts", () => {
