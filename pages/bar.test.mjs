@@ -47,7 +47,8 @@ function run() {
     MutationObserver: class { constructor(does) { world.changed = does; } observe() {} },
   };
   vm.runInNewContext(readFileSync(new URL("lab.js", import.meta.url), "utf8"), world);
-  const press = (key) => heard.keydown({ key, target: { closest: (what) => (what.includes("body") ? {} : null) }, preventDefault() {} });
+  // Where the focus is: in the lab's own part of the page, in the bar or the row under it, or in a link at the bottom.
+  const press = (key, where = "main") => heard.keydown({ key, target: { closest: (what) => (what.split(", ").includes(where) ? {} : null) }, preventDefault() {} });
   return { world, made, root, press, ready: (detail) => heard["lab-ready"]({ detail }) };
 }
 
@@ -64,7 +65,9 @@ test("the tools of the bar do what the workbench does itself", async () => {
   press("s");
   press("Escape");
   assert.equal(sides, 1, "S and Escape are the workbench's own");
-  press("f");
+  press("f", "footer");
+  assert.ok(!root.filled, "a key pressed at the bottom of the page is not for the lab");
+  press("f", "#lab-bar");
   assert.ok(root.filled);
 });
 
@@ -72,6 +75,8 @@ test("a workbench that has no keys gets both, and one that uses F keeps it", () 
   const one = run();
   let sides = 0;
   one.ready({ url: () => "", side: () => { sides += 1; } });
+  one.press("s", "footer");
+  assert.equal(sides, 0);
   one.press("s");
   assert.equal(sides, 1);
   const two = run();

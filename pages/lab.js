@@ -59,7 +59,7 @@
   // No key is taken from a lab that uses it, or from somebody who is typing.
   addEventListener("keydown", (e) => {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.closest?.("input:not([type=range], [type=checkbox], [type=radio]), textarea, select, dialog, [contenteditable]")) return;
-    const here = Boolean(e.target.closest?.(bench ? "body" : ".demo, .labbar"));
+    const here = Boolean(e.target.closest?.(bench ? "main, #lab-bar" : ".demo, .labbar"));
     if ((e.key === "s" || e.key === "S") && here && !heard("s") && !side.hidden) bare(!isBare());
     else if ((e.key === "f" || e.key === "F") && here && !heard("f") && !full.hidden) fill();
     else if (e.key === "Escape" && !bench && isBare() && !isFull()) bare(false);
