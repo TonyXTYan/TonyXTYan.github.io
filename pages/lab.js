@@ -1,7 +1,7 @@
 // What the bar over a lab does: copy a link to it as it stands, hide its settings, and full screen. The page's own script sends "lab-ready" once
 // the lab is there, with `link()`, which writes its settings as they stand in an address.
 // A workbench, which over() in parts.mjs gives this bar, keeps its own ways: it sends `url()`, the whole address, `side()`, which hides or shows its panel and
-// leaves data-panel="hidden" on <html> while it is hidden, and in `keys` those of S and F that it hears itself.
+// leaves data-panel="hidden" on the root of the page while it is hidden, and in `keys` those of S and F that it hears itself.
 {
   const [link, side, full] = ["link", "side", "full"].map((name) => document.querySelector(`.labbar .${name}`));
   const told = document.querySelector(".labbar .told");
