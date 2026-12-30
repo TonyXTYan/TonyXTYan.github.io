@@ -46,7 +46,7 @@ here or in PhysicsKits.
 | `docs` | Its documentation: a page of its site, or of its repository |
 | `checks` | The numbers of what Lean, SymPy and the Wolfram Language check, each with the page on `main` that shows it. A number is only what has run or is committed. `take.mjs --check` refuses more theorems than the kit's `lean/` has |
 | `featured` | Up to four labs for its row on the page of all kits. Without it, the first four |
-| `pictures` | Where the pictures of the labs are, as in `{ "*": "thumbs/*" }`, where `*` is the lab: `thumbs/NAME.webp`, or `NAME-dark.webp` and `NAME-light.webp` for a lab that looks different in the two, and a clip of the same name in `.mp4` where there is one. They are on the kit's branch `assets-only`, at the commit in `assets-only.lock`, or else on its `main`. They are 8 by 5, and the page of all kits makes its own smaller ones from any that are wider than 480 pixels, or 640 for a clip |
+| `pictures` | Where the pictures of the labs are, as in `{ "*": "thumbs/*" }`, where `*` is the lab: `thumbs/NAME.webp`, or `NAME-dark.webp` and `NAME-light.webp` for a lab that looks different in the two, and a clip of the same name in `.mp4` where there is one. They are on the kit's branch `assets-only`, at the commit in `assets-only.lock`, or else on its `main`. They are 8 by 5, and the page of all kits makes smaller ones of its own from any that are wider than 640 pixels |
 | `areas` | The parts of its list of labs, in their order, each with a line |
 | `labs` | Each lab by the name in its address, with its `title`, `area`, `level`, `tags` and `related` labs. A lab of another kit has that in front: `SRKit/twins` |
 | `elsewhere` | The titles of the labs of other kits that `related` leads to |
