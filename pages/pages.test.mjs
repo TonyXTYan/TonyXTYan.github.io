@@ -409,3 +409,34 @@ test("S and F count only once a lab is there, and only while the focus is in it"
   press("Escape", "page");
   assert.ok(!classes.has("bare"));
 });
+
+test("the menu has a row for graphics only where a lab can be set, and says what automatic has found", () => {
+  const made = [];
+  const node = (more = {}) => ({ hidden: true, style: {}, heard: {}, html: "", text: "", setAttribute() {}, hasAttribute: () => true, getBoundingClientRect: () => ({ top: 0, bottom: 40, right: 300 }), contains: () => false, focus() {},
+    addEventListener(type, f) { this.heard[type] = f; }, insertAdjacentHTML(_, html) { this.html += html; },
+    set innerHTML(html) { this.html = html; }, get innerHTML() { return this.html; },
+    querySelector(what) { return what === ".level" && this.html.includes('class="level"') ? this : null; }, set textContent(text) { this.text = text; }, get textContent() { return this.text; },
+    querySelectorAll() { return []; }, ...more });
+  const heard = {};
+  const page = { addEventListener() {}, innerHeight: 800, document: { documentElement: { dataset: { look: "modern", colours: "system" }, clientWidth: 400 }, body: { append: (it) => made.push(it) }, readyState: "complete", querySelectorAll: () => [],
+    createElement: () => node(), addEventListener: (type, f) => { heard[type] = f; } } };
+  page.window = page;
+  runInNewContext(readFileSync(new URL("view.js", import.meta.url), "utf8"), page);
+  const circle = node();
+  const press = () => heard.click({ detail: 1, stopPropagation() {}, target: { closest: () => circle } });
+  press();
+  assert.doesNotMatch(made[0].html, /graphics/);
+  press();
+  let choice = "auto", tell;
+  page.labGraphics = { levels: ["auto", "lowest", "low", "medium", "high"], get: () => choice, now: () => "low", set: (it) => { choice = it; tell(); }, on: (f) => { tell = f; } };
+  press();
+  press();
+  press();
+  assert.equal(made.length, 1);
+  assert.equal(made[0].html.match(/name="graphics"/g).length, 5, "the row is made once, however often the menu opens");
+  assert.match(made[0].text, /^Drawn on low now/);
+  made[0].heard.change({ target: { name: "graphics", value: "high" } });
+  assert.deepEqual([choice, made[0].text], ["high", "For every lab, until you choose another."]);
+  made[0].heard.change({ target: { name: "look", value: "academic" } });
+  assert.equal(choice, "high");
+});
