@@ -119,7 +119,6 @@
    "superposed-bragg": {"title":"Superposed Bragg pulses","area":"Cold atoms","level":"advanced","tags":["utility","research"],"related":["bragg","interferometer"]},
    "calm-condensate": {"title":"Calming a condensate","area":"Cold atoms","level":"advanced","tags":["educational"],"related":["feedback-cooling","condensate","squeezing"]},
    "feedback-cooling": {"title":"Feedback cooling","area":"Cold atoms","level":"advanced","tags":["educational"],"related":["calm-condensate","cooling-arcade","zeno","quantum-measurement"]},
-   "slab-sound": {"title":"Sound in a flat condensate","area":"Cold atoms","level":"advanced","tags":["educational"],"related":["quantum-fluid","feedback-cooling","calm-condensate","condensate"]},
    "quantum-fluid": {"title":"A quantum fluid under control","area":"Cold atoms","level":"advanced","tags":["research"],"related":["condensate","calm-condensate","xr/condensate"]},
    "xr/condensate": {"title":"Condensate","area":"Cold atoms","level":"first course","tags":["webxr","educational"],"related":["condensate","quantum-fluid"]},
    "bloch-oscillations": {"title":"Bloch oscillations","area":"Lattices","level":"first course","tags":["educational"],"related":["hofstadter","topological-conveyor","bragg"]},
@@ -204,11 +203,7 @@
    "bosons": {"title":"Bose fluctuations","area":"Statistical mechanics","level":"second course","tags":["educational"],"related":["quantum","entropy","boltzmann"]},
    "phases": {"title":"Liquid and vapour","area":"Statistical mechanics","level":"second course","tags":["educational"],"related":["lattice","rankine"]}
   },
-  "CMKit": {
-   "inverted-oscillator": {"title":"Catching an inverted oscillator","area":"Oscillations","level":"second course","tags":["educational"],"related":["QMKit/feedback-cooling","MathKit/diffusion"]}
-  },
-  "MathKit": {
-   "diffusion": {"title":"When diffusion grows","area":"Numerical analysis","level":"first course","tags":["educational","physics"],"related":["ThermoKit/brownian","QMKit/fourier-flight"]}
-  }
+  "CMKit": {},
+  "MathKit": {}
  }
 }
