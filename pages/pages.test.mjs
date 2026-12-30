@@ -8,8 +8,24 @@ import { runInNewContext } from "node:vm";
 import { docPage, docsCss } from "./docs.mjs";
 import { changes } from "./dates.mjs";
 import { theorems } from "./take.mjs";
-import { about, abstract, address, bar, base, below, belowCss, checks, css, dressed, finder, foot, intro, kits, known, LEVELS, list, related, slug, TAGS } from "./parts.mjs";
+import { wrong as amiss } from "./kit.mjs";
+import { about, abstract, address, bar, base, below, belowCss, checks, css, dressed, finder, foot, home, intro, kits, known, LEVELS, list, related, said, slug, TAGS } from "./parts.mjs";
 import { write, wrong } from "./site.mjs";
+
+/** What five kits might say about themselves. The real ones are in the kits: each has its own kit.json, and its own checks hold it to wrong() in kit.mjs. */
+const lab = (title, area, related, more = {}) => ({ title, area, level: "intro", tags: ["educational"], related, ...more });
+const kit = (name, areas, labs, more = {}) => ({
+  name, line: "One line.", can: `${name} works things out.`, use: "Try it in {labs} that run in your browser, or use the library.", docs: "docs/", pictures: { "*": "thumbs/*" }, areas, labs, ...more,
+});
+const MANY = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`wave-${i}`, lab(`Wave ${i}`, "Waves", ["hydrogen"], { level: LEVELS[i % 4] })]));
+Object.assign(said, {
+  QMKit: kit("QMKit", { Waves: "They spread.", Atoms: "Small." }, { hydrogen: lab("Hydrogen & more", "Atoms", ["wave-1", "SRKit/twins"]), "xr/bell": lab("Bell", "Atoms", ["hydrogen"], { tags: ["webxr"] }), ...MANY },
+    { checks: [{ n: 5390, what: "theorems proved in Lean", at: "blob/main/lean/coverage.md" }], featured: ["hydrogen", "wave-3"], pictures: { "*": "demos/thumbs/*", "xr/*": "xr/thumbs/*" }, elsewhere: { "SRKit/twins": "Twin <paradox>" } }),
+  SRKit: kit("SRKit", { Clocks: "They tick." }, { twins: lab("Twins", "Clocks", ["ring"]), ring: lab("Ring", "Clocks", ["twins"]), ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`clock-${i}`, lab(`Clock ${i}`, "Clocks", ["ring"])])) }),
+  ThermoKit: kit("ThermoKit", { Engines: "They push." }, { carnot: lab("Carnot engine", "Engines", ["QMKit/hydrogen"]) }, { docs: "https://github.com/TonyXTYan/ThermoKit/tree/main/docs", elsewhere: { "QMKit/hydrogen": "Hydrogen" } }),
+  CMKit: kit("CMKit", { Oscillations: "They swing." }, {}, { soon: "The first labs are on the way." }),
+});
+const told = kits.filter(({ name }) => said[name]);
 
 /** The selectors of a rule, one by one: a comma in brackets parts nothing. */
 const apart = (selectors) => {
@@ -22,33 +38,48 @@ const apart = (selectors) => {
   }, [""]);
 };
 
-test("every lab has an area, a level, tags that a menu has, and related labs that are there", () => {
-  for (const { name: kit, soon } of kits) {
-    assert.ok(known(kit).length || soon, `${kit} has no lab, and kits.json has no "soon" for it`);
-    for (const lab of known(kit)) {
-      const it = about(kit, lab);
-      assert.ok(it.title && it.area && LEVELS.includes(it.level), `${kit}/${lab}`);
-      assert.ok(it.tags.length && it.tags.every((tag) => TAGS[tag]), `${kit}/${lab}: ${it.tags}`);
-      assert.ok(it.related.length, `${kit}/${lab} has no related lab`);
-      for (const to of it.related) {
-        const [there, name] = /^(\w+Kit)\/(.+)$/.exec(to)?.slice(1) ?? [kit, to];
-        assert.ok(known(there).includes(name), `${kit}/${lab} leads to ${to}`);
-        assert.ok(there !== kit || name !== lab, `${kit}/${lab} leads to itself`);
-      }
-    }
-  }
+test("a kit.json that a page can use has nothing wrong with it, and each fault is said in words", () => {
+  for (const { name } of told) assert.deepEqual(amiss(said[name]), [], name);
+  const but = (change, name = "QMKit") => {
+    const it = structuredClone(said[name]);
+    change(it);
+    return amiss(it).join("\n");
+  };
+  assert.match(amiss(null)[0], /not an object/);
+  assert.match(but((it) => { it.name = "XKit"; }), /none of QMKit/);
+  assert.match(but((it) => { it.can = "Two\nlines"; }), /"can" has to be a line/);
+  assert.match(but((it) => { delete it.labs; }), /"labs" has to be an object/);
+  assert.match(but((it) => { it.lab = {}; }), /"lab" is not something/);
+  assert.match(but((it) => { it.labs["a b"] = it.labs.hydrogen; }), /"a b" can't be the name/);
+  assert.match(but((it) => { it.labs["../../x"] = it.labs.hydrogen; }), /can't be the name/);
+  assert.match(but((it) => { delete it.labs.hydrogen.title; }), /hydrogen has no title/);
+  assert.match(but((it) => { it.labs.hydrogen.area = "Atom"; }), /hydrogen has the area "Atom", which is none of Waves, Atoms/);
+  assert.match(but((it) => { it.labs.hydrogen.level = "easy"; }), /hydrogen has the level "easy"/);
+  assert.match(but((it) => { it.labs.hydrogen.tags = ["toy"]; }), /hydrogen has the tags \["toy"\]/);
+  assert.match(but((it) => { it.labs.hydrogen.tag = []; }), /hydrogen has "tag"/);
+  assert.match(but((it) => { it.labs.hydrogen.related.push("gone"); }), /hydrogen leads to gone, which is no lab here/);
+  assert.match(but((it) => { it.labs.hydrogen.related.push("hydrogen"); }), /which is itself/);
+  assert.match(but((it) => { it.labs.hydrogen.related.push("SRKit/ring"); }), /leads to SRKit\/ring, whose title "elsewhere" has to have/);
+  assert.match(but((it) => { it.labs.hydrogen.related.push("CMKit/spring"); it.elsewhere["CMKit/spring"] = "Spring"; }), /another kit that has a site/, "nothing leads to a site that isn't there");
+  assert.match(but((it) => { it.elsewhere["SRKit/ring"] = "Ring"; }), /which no lab leads to/);
+  assert.match(but((it) => { it.featured.push("gone"); }), /"featured" has to be up to four labs/);
+  assert.match(but((it) => { it.pictures["*"] = "../*"; }), /"pictures" has to say/);
+  assert.match(but((it) => { it.checks[0].at = "blob/main/../../x"; }), /"checks" has one/);
+  assert.match(but((it) => { it.docs = "https://example.org/"; }), /"docs" has to be/);
+  assert.match(but((it) => { delete it.soon; }, "CMKit"), /"soon" has to say/);
 });
 
 test("the parts say what they should, and nothing is left unfilled", () => {
   const card = (name) => `<a href="${name}/"><h3>${name}</h3></a>`;
-  for (const { name: kit } of kits) {
+  for (const { name: kit } of told) {
     const names = known(kit);
     const text = [bar({ kit, home: "../" }), finder({ kit, names }), list({ kit, names, card }), foot({ kit }), names.length ? below({ kit, name: names[0], card, links: [] }) : "", dressed("a", "b"), ...names.map((name) => related({ kit, name, card }))].join("");
     assert.doesNotMatch(text, /undefined|NaN|\[object/, kit);
     for (const name of names) assert.equal(text.split(`data-name="${name}"`).length, 2, `${kit}/${name} is in the list once`);
   }
   assert.match(list({ kit: "QMKit", names: [...known("QMKit"), "new"], card }), /<h2>More labs<\/h2>/);
-  assert.equal(list({ kit: "GRKit", names: known("GRKit"), card }).split("<h2>").length, 2, "a few labs stand under one heading");
+  assert.equal(list({ kit: "ThermoKit", names: known("ThermoKit"), card }).split("<h2>").length, 2, "a few labs stand under one heading");
+  assert.match(related({ kit: "QMKit", name: "hydrogen", card }), /<a href="https:\/\/tonyxtyan\.github\.io\/SRKit\/lab\/twins\/">Twin &#60;paradox&#62;<\/a> <span>SRKit<\/span>/, "with the title that the kit has for it");
   assert.equal(address("SRKit", "ring"), "https://tonyxtyan.github.io/SRKit/lab/ring/");
   assert.equal(address("ThermoKit", "carnot"), "https://tonyxtyan.github.io/ThermoKit/#carnot");
 });
@@ -70,7 +101,7 @@ test("a kit's own labels are in its list, in small letters as an address is read
 });
 
 test("no area, level or tag has the same word in an address as another", () => {
-  for (const { name: kit } of kits) {
+  for (const { name: kit } of told) {
     const all = [...new Set(known(kit).map((lab) => slug(about(kit, lab).area))), ...LEVELS.map(slug), ...Object.keys(TAGS)];
     assert.equal(new Set(all).size, all.length, kit);
   }
@@ -83,7 +114,7 @@ test("the sheets are whole, and the one for the bottom of a page touches nothing
 });
 
 test("a kit says what it can do, and how to get at it", () => {
-  for (const { name, can } of kits) assert.match(abstract(name, 12), /\. Try it in 12 labs that run in your browser, or [^{}]+\.$/, `${name}: ${can}`);
+  for (const { name, can } of Object.values(said)) assert.match(abstract(name, 12), /\. Try it in 12 labs that run in your browser, or [^{}]+\.$/, `${name}: ${can}`);
 });
 
 test("the panel of filters has no fieldset, which Safari lays out in another way", () => {
@@ -91,11 +122,15 @@ test("the panel of filters has no fieldset, which Safari lays out in another way
 });
 
 test("a kit whose first labs are still to come has a page that says so, and nothing leads to a site that isn't there", () => {
-  for (const { name: kit, code, soon } of kits.filter(({ name }) => !known(name).length)) {
+  for (const { name: kit, code } of kits.filter(({ site }) => !site)) {
+    assert.ok(foot({ kit: "QMKit" }).includes(`<a href="${code}">${kit}</a>`));
+    assert.equal(home(kits.find(({ name }) => name === kit)), code);
+    assert.throws(() => address(kit, "spring"), /has no site yet/);
+    if (!said[kit]) continue;
+    const { soon } = said[kit];
     assert.ok(abstract(kit, 0).endsWith(soon) && !/\d labs/.test(abstract(kit, 0)), kit);
     assert.match(list({ kit, names: [], card: String }), /The first labs are on the way/);
     assert.doesNotMatch(finder({ kit, names: [] }), /class="find"/);
-    assert.ok(foot({ kit: "QMKit" }).includes(`<a href="${code}">${kit}</a>`));
   }
 });
 
@@ -105,12 +140,12 @@ test("the site of a kit is built from its folder of labs, and a lab that is half
   mkdirSync(lab, { recursive: true });
   mkdirSync(join(root, "js"));
   writeFileSync(join(root, "js/kit.js"), "export const two = 2;\n");
-  assert.equal(wrong("CMKit", root).length, 5 + known("CMKit").length);
+  assert.equal(wrong("CMKit", root).length, 5);
   writeFileSync(join(lab, "lab.json"), JSON.stringify({ line: "Pull it & let go.", docs: ["README.md", "", "The README"] }));
   writeFileSync(join(lab, "lab.html"), '<section class="demo"></section>');
   writeFileSync(join(lab, "lab.js"), 'import "../../js/kit.js";\n');
   writeFileSync(join(lab, "picture.svg"), "<svg/>");
-  assert.deepEqual(wrong("CMKit", root).map((it) => it.split(" ")[0]), ["labs/new-lab/", ...known("CMKit").map(() => "labs.json")]);
+  assert.deepEqual(wrong("CMKit", root).map((it) => it.split(" ")[0]), ["labs/new-lab/"]);
   const out = join(root, "out");
   assert.deepEqual(write({ kit: "CMKit", root, out, code: "https://github.com/TonyXTYan/CMKit/blob/main/" }), ["new-lab"]);
   const [front, page] = ["index.html", "lab/new-lab/index.html"].map((file) => readFileSync(join(out, file), "utf8"));
@@ -124,16 +159,8 @@ test("the site of a kit is built from its folder of labs, and a lab that is half
 });
 
 test("each number of what checks a kit leads to its evidence in the kit's own repository", () => {
-  for (const { name, code, checks: its = [] } of kits) {
-    const row = checks(name);
-    assert.equal(row.match(/<li>/g)?.length ?? 0, its.length, name);
-    for (const { n, what, at } of its) {
-      assert.ok(Number.isInteger(n) && n > 0 && /\b(Lean|SymPy|Wolfram)\b/.test(what), `${name}: ${n} ${what}`);
-      assert.match(at, /^(blob|tree)\/(main|claude\/dev)\/[\w./-]+$/);
-      assert.ok(row.includes(`href="${code}/${at}"`));
-    }
-  }
-  assert.match(checks("QMKit"), /<b>\d,\d{3}<\/b>/);
+  assert.match(checks("QMKit"), /<a href="https:\/\/github\.com\/TonyXTYan\/QMKit\/blob\/main\/lean\/coverage\.md"><b>5,390<\/b> <span>theorems proved in Lean<\/span>/);
+  assert.equal(checks("SRKit"), "");
 });
 
 test("theorems are counted without comments, private ones and scripts", () => {
