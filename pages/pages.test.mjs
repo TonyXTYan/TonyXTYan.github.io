@@ -105,12 +105,12 @@ test("the site of a kit is built from its folder of labs, and a lab that is half
   mkdirSync(lab, { recursive: true });
   mkdirSync(join(root, "js"));
   writeFileSync(join(root, "js/kit.js"), "export const two = 2;\n");
-  assert.equal(wrong("CMKit", root).length, 5);
+  assert.equal(wrong("CMKit", root).length, 5 + known("CMKit").length);
   writeFileSync(join(lab, "lab.json"), JSON.stringify({ line: "Pull it & let go.", docs: ["README.md", "", "The README"] }));
   writeFileSync(join(lab, "lab.html"), '<section class="demo"></section>');
   writeFileSync(join(lab, "lab.js"), 'import "../../js/kit.js";\n');
   writeFileSync(join(lab, "picture.svg"), "<svg/>");
-  assert.deepEqual(wrong("CMKit", root).map((it) => it.split(" ")[0]), ["labs/new-lab/"]);
+  assert.deepEqual(wrong("CMKit", root).map((it) => it.split(" ")[0]), ["labs/new-lab/", ...known("CMKit").map(() => "labs.json")]);
   const out = join(root, "out");
   assert.deepEqual(write({ kit: "CMKit", root, out, code: "https://github.com/TonyXTYan/CMKit/blob/main/" }), ["new-lab"]);
   const [front, page] = ["index.html", "lab/new-lab/index.html"].map((file) => readFileSync(join(out, file), "utf8"));

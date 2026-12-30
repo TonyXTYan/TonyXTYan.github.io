@@ -199,6 +199,8 @@
    "lattice": {"title":"Liquid–vapour lattice gas","area":"Statistical mechanics","level":"second course","tags":["educational","sandbox"],"related":["ising","phases"]},
    "quantum": {"title":"Quantum statistics","area":"Statistical mechanics","level":"second course","tags":["educational"],"related":["radiation","boltzmann","QMKit/fermi-sea","QMKit/condensate"]},
    "radiation": {"title":"Blackbody radiation","area":"Statistical mechanics","level":"first course","tags":["educational"],"related":["quantum","boltzmann","QMKit/starlight"]},
+   "feedback": {"title":"Information and work","area":"Statistical mechanics","level":"second course","tags":["educational"],"related":["boltzmann","entropy","quantum"]},
+   "bosons": {"title":"Bose fluctuations","area":"Statistical mechanics","level":"second course","tags":["educational"],"related":["quantum","entropy","boltzmann"]},
    "phases": {"title":"Liquid and vapour","area":"Statistical mechanics","level":"second course","tags":["educational"],"related":["lattice","rankine"]}
   },
   "CMKit": {},
