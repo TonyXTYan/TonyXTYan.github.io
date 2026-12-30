@@ -417,9 +417,8 @@ test("the menu has a row for graphics only where a lab can be set, and says what
     set innerHTML(html) { this.html = html; }, get innerHTML() { return this.html; },
     querySelector(what) { return !this.html.includes('class="level"') ? null : what === '[data-row="graphics"]' ? levels : what === ".level" ? this : null; }, set textContent(text) { this.text = text; }, get textContent() { return this.text; },
     querySelectorAll() { return (this.inputs ??= []).push(...[...this.html.matchAll(/name="(\w+)" value="(\w+)"/g)].slice(this.inputs.length).map(([, name, value]) => ({ name, value, checked: false }))), this.inputs; }, ...more });
-  const heard = {}, levels = { hidden: false, contains: () => false, addEventListener(type, f) { this[type] = f; } };
-  const later = [];
-  const page = { addEventListener(type, f) { heard[type] = f; }, setTimeout: (f) => later.push(f), innerHeight: 800, document: { documentElement: { dataset: { look: "modern", colours: "system" }, clientWidth: 400 }, body: { append: (it) => made.push(it) }, readyState: "complete", querySelectorAll: () => [],
+  const heard = {}, levels = { hidden: false };
+  const page = { addEventListener() {}, innerHeight: 800, document: { documentElement: { dataset: { look: "modern", colours: "system" }, clientWidth: 400 }, body: { append: (it) => made.push(it) }, readyState: "complete", querySelectorAll: () => [],
     createElement: () => node(), addEventListener: (type, f) => { heard[type] = f; } } };
   page.window = page;
   runInNewContext(readFileSync(new URL("view.js", import.meta.url), "utf8"), page);
@@ -444,47 +443,26 @@ test("the menu has a row for graphics only where a lab can be set, and says what
   assert.deepEqual(checked(), ["high"]);
   page.labGraphics.set("lowest"); // from another tab, while the menu is open
   assert.deepEqual([checked(), levels.hidden], [["lowest"], false]);
-  // Where the calculation is what takes the time, the lab says so, and the levels go.
-  let why = "The calculation is the slow part.";
-  page.labGraphics.why = () => why;
-  tell();
-  assert.deepEqual([levels.hidden, made[0].text], [true, why]);
-  why = "";
-  press();
-  press();
-  assert.deepEqual([levels.hidden, made[0].text], [false, "For every lab, until you choose another."], "it is asked again whenever the menu opens");
-  // On a low screen the menu has room under the circle only while the levels are gone. When they come back it goes over the circle.
+  // Where the calculation is what takes the time, the lab says so, and the levels are gone when the menu opens next. An open menu stays as it is, so that no press lands beside
+  // what it was meant for: on this low screen it is under the circle without the levels, and over it with them.
   page.innerHeight = 500;
   circle.getBoundingClientRect = () => ({ top: 270, bottom: 310, right: 300 });
   Object.defineProperty(made[0], "offsetHeight", { get: () => (levels.hidden ? 180 : 250) });
+  const again = () => { press(); press(); }, is = () => [levels.hidden, made[0].style.top, made[0].text];
+  const free = "For every lab, until you choose another.";
+  let why = "";
+  page.labGraphics.why = () => why;
+  again();
+  assert.deepEqual(is(), [false, "14px", free]);
   why = "The calculation is the slow part.";
   tell();
-  assert.deepEqual([levels.hidden, made[0].style.top], [true, "316px"]);
+  assert.deepEqual(is(), [false, "14px", free]);
+  again();
+  assert.deepEqual(is(), [true, "316px", why]);
   why = "";
   tell();
-  assert.deepEqual([levels.hidden, made[0].style.top], [false, "14px"]);
-  // With somebody on a level it stays until they leave.
-  levels.contains = (it) => it === "a level";
-  page.document.activeElement = "a level";
-  why = "The calculation is the slow part.";
-  tell();
-  assert.equal(levels.hidden, false);
-  page.document.activeElement = null;
-  levels.focusout({ relatedTarget: "a level" });
-  levels.focusout({ relatedTarget: null });
-  assert.equal(levels.hidden, true);
-  // A press on another row takes the focus from a level. The rows stay where they are until its click has come.
-  why = "";
-  tell();
-  why = "The calculation is the slow part.";
-  const top = made[0].style.top;
-  made[0].heard.pointerdown();
-  levels.focusout({ relatedTarget: null });
-  tell();
-  assert.deepEqual([levels.hidden, made[0].style.top], [false, top]);
-  heard.pointerup();
-  assert.equal(levels.hidden, false, "not before the click");
-  for (const f of later.splice(0)) f();
-  assert.deepEqual([levels.hidden, made[0].style.top], [true, "316px"]);
+  assert.deepEqual(is(), [true, "316px", "The calculation is the slow part."]);
+  again();
+  assert.deepEqual(is(), [false, "14px", free]);
   assert.doesNotMatch(made[0].html, /class="[^"]*\blook\b/, "no row has the name of the circle, whose look and presses it would get");
 });
