@@ -22,16 +22,20 @@
     const lab = window.labGraphics;
     if (!lab || menu.querySelector(".level")) return;
     menu.insertAdjacentHTML("beforeend", `${row(["graphics", "Graphics", lab.levels.map((it) => [it, GRAPHICS[it] ?? it])])}<p class="level" role="status"></p>`);
-    const tell = () => { menu.querySelector(".level").textContent = lab.get() === "auto" ? `Drawn on ${(GRAPHICS[lab.now()] ?? lab.now()).toLowerCase()} now, by how fast this computer is.` : "For every lab, until you choose another."; };
+    const tell = () => {
+      check(); // the choice may come from another tab while the menu is open
+      menu.querySelector(".level").textContent = lab.get() === "auto" ? `Drawn on ${(GRAPHICS[lab.now()] ?? lab.now()).toLowerCase()} now, by how fast this computer is.` : "For every lab, until you choose another.";
+    };
     lab.on(tell);
     tell();
   };
+  const check = () => { for (const it of menu.querySelectorAll("input")) it.checked = it.value === now(it.name); };
   const show = (on) => {
     if (on) graphics();
     menu.hidden = !on;
     button.setAttribute("aria-expanded", String(on));
     if (!on) return;
-    for (const it of menu.querySelectorAll("input")) it.checked = it.value === now(it.name);
+    check();
     place();
   };
   const make = () => {
