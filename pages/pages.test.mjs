@@ -418,7 +418,8 @@ test("the menu has a row for graphics only where a lab can be set, and says what
     querySelector(what) { return !this.html.includes('class="level"') ? null : what === '[data-row="graphics"]' ? levels : what === ".level" ? this : null; }, set textContent(text) { this.text = text; }, get textContent() { return this.text; },
     querySelectorAll() { return (this.inputs ??= []).push(...[...this.html.matchAll(/name="(\w+)" value="(\w+)"/g)].slice(this.inputs.length).map(([, name, value]) => ({ name, value, checked: false }))), this.inputs; }, ...more });
   const heard = {}, levels = { hidden: false, contains: () => false, addEventListener(type, f) { this[type] = f; } };
-  const page = { addEventListener() {}, innerHeight: 800, document: { documentElement: { dataset: { look: "modern", colours: "system" }, clientWidth: 400 }, body: { append: (it) => made.push(it) }, readyState: "complete", querySelectorAll: () => [],
+  const later = [];
+  const page = { addEventListener(type, f) { heard[type] = f; }, setTimeout: (f) => later.push(f), innerHeight: 800, document: { documentElement: { dataset: { look: "modern", colours: "system" }, clientWidth: 400 }, body: { append: (it) => made.push(it) }, readyState: "complete", querySelectorAll: () => [],
     createElement: () => node(), addEventListener: (type, f) => { heard[type] = f; } } };
   page.window = page;
   runInNewContext(readFileSync(new URL("view.js", import.meta.url), "utf8"), page);
@@ -472,5 +473,18 @@ test("the menu has a row for graphics only where a lab can be set, and says what
   levels.focusout({ relatedTarget: "a level" });
   levels.focusout({ relatedTarget: null });
   assert.equal(levels.hidden, true);
+  // A press on another row takes the focus from a level. The rows stay where they are until its click has come.
+  why = "";
+  tell();
+  why = "The calculation is the slow part.";
+  const top = made[0].style.top;
+  made[0].heard.pointerdown();
+  levels.focusout({ relatedTarget: null });
+  tell();
+  assert.deepEqual([levels.hidden, made[0].style.top], [false, top]);
+  heard.pointerup();
+  assert.equal(levels.hidden, false, "not before the click");
+  for (const f of later.splice(0)) f();
+  assert.deepEqual([levels.hidden, made[0].style.top], [true, "316px"]);
   assert.doesNotMatch(made[0].html, /class="[^"]*\blook\b/, "no row has the name of the circle, whose look and presses it would get");
 });
