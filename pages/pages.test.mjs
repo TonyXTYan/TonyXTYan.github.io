@@ -415,9 +415,9 @@ test("the menu has a row for graphics only where a lab can be set, and says what
   const node = (more = {}) => ({ hidden: true, style: {}, heard: {}, html: "", text: "", setAttribute() {}, hasAttribute: () => true, getBoundingClientRect: () => ({ top: 0, bottom: 40, right: 300 }), contains: () => false, focus() {},
     addEventListener(type, f) { this.heard[type] = f; }, insertAdjacentHTML(_, html) { this.html += html; },
     set innerHTML(html) { this.html = html; }, get innerHTML() { return this.html; },
-    querySelector(what) { return what === ".level" && this.html.includes('class="level"') ? this : null; }, set textContent(text) { this.text = text; }, get textContent() { return this.text; },
+    querySelector(what) { return !this.html.includes('class="level"') ? null : what === ".graphics" ? levels : what === ".level" ? this : null; }, set textContent(text) { this.text = text; }, get textContent() { return this.text; },
     querySelectorAll() { return (this.inputs ??= []).push(...[...this.html.matchAll(/name="(\w+)" value="(\w+)"/g)].slice(this.inputs.length).map(([, name, value]) => ({ name, value, checked: false }))), this.inputs; }, ...more });
-  const heard = {};
+  const heard = {}, levels = { hidden: false, contains: () => false };
   const page = { addEventListener() {}, innerHeight: 800, document: { documentElement: { dataset: { look: "modern", colours: "system" }, clientWidth: 400 }, body: { append: (it) => made.push(it) }, readyState: "complete", querySelectorAll: () => [],
     createElement: () => node(), addEventListener: (type, f) => { heard[type] = f; } } };
   page.window = page;
@@ -442,5 +442,14 @@ test("the menu has a row for graphics only where a lab can be set, and says what
   const checked = () => made[0].inputs.filter((it) => it.name === "graphics" && it.checked).map((it) => it.value);
   assert.deepEqual(checked(), ["high"]);
   page.labGraphics.set("lowest"); // from another tab, while the menu is open
-  assert.deepEqual(checked(), ["lowest"]);
+  assert.deepEqual([checked(), levels.hidden], [["lowest"], false]);
+  // Where the calculation is what takes the time, the lab says so, and the levels go.
+  let why = "The calculation is the slow part.";
+  page.labGraphics.why = () => why;
+  tell();
+  assert.deepEqual([levels.hidden, made[0].text], [true, why]);
+  why = "";
+  press();
+  press();
+  assert.deepEqual([levels.hidden, made[0].text], [false, "For every lab, until you choose another."], "it is asked again whenever the menu opens");
 });
