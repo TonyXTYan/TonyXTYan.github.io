@@ -33,6 +33,10 @@ node take.mjs --check           # in the kit's own checks
 A page has `data-kit="QMKit"` on `<html>`, and `pages.css` after the kit's sheet. Its lab sends `lab-ready` to the window once it is there, with `link()` in `detail`, which
 gives the lab's settings as they stand in an address. A lab that `labs.json` doesn't have still gets its page and its card, under "More labs".
 
+The bar over a lab is `bar()` on every page: the way back, Documentation and Lean, then the tools, which copy a link, hide the settings and fill the screen, then the circle. A lab that is a
+workbench, with a page and style sheet of its own, gets the same bar from `over()` in place of its own header, and its style from `belowCss()`. What only that lab has, a guide or scenes say, stands
+as words before the tools, and on a narrow screen in a row under the bar. Its script sends `lab-ready` with `url()`, `side()` and `keys`: `lab.js` says what they are.
+
 ## Dark or light
 
 `dressed()` goes in the head of every page: a page is dark or light as the visitor's device says, until the visitor presses the button, and that choice holds on every page of every kit. A lab in a frame on

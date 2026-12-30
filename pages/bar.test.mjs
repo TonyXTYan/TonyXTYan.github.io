@@ -1,0 +1,82 @@
+// The bar over a lab, and over a workbench that has buttons of its own: the same parts in the same order.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import vm from "node:vm";
+import { bar, belowCss, look, over } from "./parts.mjs";
+
+const read = { docs: { to: "docs/x.html", words: "The part about it" }, lean: [{ to: "https://example.org/x.lean", words: "one thing" }] };
+const page = `<body><header class="mast"><button id="all">All labs</button><a href="x/" id="designs" aria-label="PCB designs"><i></i></a>
+<button id="guide" title="Lab guide" class="big"><i></i><span>Lab guide</span></button><button data-open="view">View</button></header><main>The lab</main></body>`;
+const names = (html) => [...html.matchAll(/<(?:a|button) [^>]*?class="([^"]+)"/g)].map(([, name]) => name);
+
+test("a workbench has the bar that every lab has, with its own buttons before the tools", () => {
+  const its = over({ page, kit: "EMKit", home: "../../", read, look, own: ["<b>Scenes</b>", ["designs", "Designs"], ["guide", "Guide", "What to try"], ["view", "View"]] });
+  const plain = names(bar({ kit: "EMKit", home: "../../", read, look }));
+  assert.deepEqual(plain, ["all", "read", "read lean", "tool link", "tool side", "tool full", "look"]);
+  assert.deepEqual(names(its), ["all", "read", "read lean", "tool word", "tool word", "tool word", ...plain.slice(3)]);
+  assert.match(its, /<a class="all" id="all" href="\.\.\/\.\.\/" aria-label="All EMKit labs">/);
+  assert.match(its, /<a href="x\/" id="designs" class="tool word">Designs<\/a>/);
+  assert.match(its, /<button id="guide" class="tool word" title="What to try">Guide<\/button>/);
+  assert.match(its, /<button data-open="view" class="tool word">View<\/button>/);
+  assert.ok(!its.includes("mast") && its.includes("<main>The lab</main>"));
+  assert.ok(its.includes("<b>Scenes</b>\n<a"));
+  assert.throws(() => over({ page, kit: "EMKit", home: "", own: [["scenes", "Scenes"]] }), /no scenes/);
+  assert.throws(() => over({ page: "<main></main>", kit: "EMKit", home: "" }), /no header/);
+});
+
+test("the style of the bar is the same in there, under one name", () => {
+  const css = belowCss();
+  for (const rule of [".labbar .all {", ".read {", ".own .word {", ".labbar .tool {"]) {
+    const all = readFileSync(new URL("pages.css", import.meta.url), "utf8"), from = all.indexOf(`\n${rule}`) + 1;
+    assert.ok(from && css.includes(`#lab-bar ${all.slice(from, all.indexOf("}", from) + 1)}`), rule);
+  }
+  assert.doesNotMatch(css, /^\.(labbar|own|read)\b/m);
+});
+
+/** Runs lab.js on a bar with buttons that note what is done to them. */
+function run() {
+  const heard = {};
+  const made = {};
+  const root = { dataset: { panel: "right" }, requestFullscreen: async () => { root.filled = true; } };
+  const make = (name) => made[name] ??= { hidden: true, textContent: "", at: {}, on: {}, setAttribute(key, value) { this.at[key] = value; }, addEventListener(type, does) { this.on[type] = does; } };
+  const world = {
+    document: { documentElement: root, fullscreenEnabled: true, fullscreenElement: null, querySelector: (which) => (which === ".demo" ? null : make(which.replace(/^\.labbar ?\.?/, ""))), addEventListener() {} },
+    addEventListener: (type, does) => { heard[type] = does; }, dispatchEvent() {}, setTimeout: () => 0, clearTimeout() {}, URLSearchParams,
+    location: { origin: "https://example.org", pathname: "/lab/", search: "" }, navigator: { clipboard: { writeText: async (text) => { world.copied = text; } } },
+    MutationObserver: class { constructor(does) { world.changed = does; } observe() {} },
+  };
+  vm.runInNewContext(readFileSync(new URL("lab.js", import.meta.url), "utf8"), world);
+  const press = (key) => heard.keydown({ key, target: { closest: (what) => (what.includes("body") ? {} : null) }, preventDefault() {} });
+  return { world, made, root, press, ready: (detail) => heard["lab-ready"]({ detail }) };
+}
+
+test("the tools of the bar do what the workbench does itself", async () => {
+  const { world, made: { link, side, full }, root, press, ready } = run();
+  let sides = 0;
+  ready({ url: () => "https://example.org/lab/#scene=1", side: () => { sides += 1; root.dataset.panel = "hidden"; world.changed(); }, keys: "s" });
+  assert.ok(![link, side, full].some((it) => it.hidden));
+  assert.equal(side.at["aria-pressed"], "false");
+  await link.on.click();
+  assert.equal(world.copied, "https://example.org/lab/#scene=1");
+  side.on.click();
+  assert.deepEqual([sides, side.at["aria-pressed"], side.title], [1, "true", "Show the settings (S)"]);
+  press("s");
+  press("Escape");
+  assert.equal(sides, 1, "S and Escape are the workbench's own");
+  press("f");
+  assert.ok(root.filled);
+});
+
+test("a workbench that has no keys gets both, and one that uses F keeps it", () => {
+  const one = run();
+  let sides = 0;
+  one.ready({ url: () => "", side: () => { sides += 1; } });
+  one.press("s");
+  assert.equal(sides, 1);
+  const two = run();
+  two.ready({ url: () => "", side() {}, keys: "sf" });
+  two.press("f");
+  assert.ok(!two.root.filled);
+  assert.equal(two.made.full.title, "Full screen");
+});
