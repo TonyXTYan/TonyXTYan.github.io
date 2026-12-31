@@ -33,7 +33,10 @@ function open(labs, search = "") {
   });
   const chosen = { level: "auto" }, set = [], touched = [], put = new Set();
   let now = 0;
-  const raf = (ms) => (f) => setImmediate(() => f(now += ms));
+  const held = []; // what a page that is put away was asked for: it comes when the page is back, cancelled or not, as in the worst case
+  let holds = false;
+  const raf = (ms) => (f) => { const go = () => (holds ? held.push(go) : f(now += ms)); setImmediate(go); return 1; };
+  const cancelAnimationFrame = () => {};
   const button = Object.assign(new El("button"), { hidden: true });
   const film = { paused: false, pause() { this.paused = true; }, play: async () => void (film.paused = false) };
   const body = new El("body");
@@ -45,7 +48,7 @@ function open(labs, search = "") {
     play.addEventListener("click", () => touched.push("play"));
     const slider = { min: "0", max: "10", value: "4", isConnected: true, dispatchEvent() { touched.push(this.value); store["QMKit/x"] = this.value; } };
     frame.contentWindow = {
-      labErrors: throws ? [throws] : [], requestAnimationFrame: raf(ms), Event: class {},
+      labErrors: throws ? [throws] : [], requestAnimationFrame: raf(ms), cancelAnimationFrame, Event: class {},
       labGraphics: levels && { levels: ["auto", ...levels], get: () => chosen.level, now: () => (chosen.level === "auto" ? levels[0] : chosen.level), set: (it) => { set.push(it); chosen.level = it; } },
     };
     slider.ownerDocument = { defaultView: frame.contentWindow };
@@ -70,7 +73,7 @@ function open(labs, search = "") {
       querySelector: () => button, querySelectorAll: (it) => (it === "video" ? [film] : cards),
     },
     location: { search }, sessionStorage, AbortController, URLSearchParams, performance, navigator: { userAgent: "a browser", hardwareConcurrency: 8 }, innerWidth: 1200, innerHeight: 800, devicePixelRatio: 2,
-    setTimeout: (f, ms) => setTimeout(f, ms > 15000 ? ms : ms / 50), clearTimeout, setInterval: (f, ms) => setInterval(f, ms), clearInterval, requestAnimationFrame: raf(1000 / 120), matchMedia: () => ({ matches: false }), Blob, URL,
+    setTimeout: (f, ms) => setTimeout(f, ms > 15000 ? ms : ms / 50), clearTimeout, setInterval: (f, ms) => setInterval(f, ms), clearInterval, requestAnimationFrame: raf(1000 / 120), cancelAnimationFrame, matchMedia: () => ({ matches: false }), Blob, URL,
   };
   world_.window = world_;
   runInNewContext(readFileSync(new URL("speed.js", import.meta.url), "utf8"), world_);
@@ -79,7 +82,8 @@ function open(labs, search = "") {
     return JSON.parse(JSON.stringify(world_.labSpeed));
   };
   const away = (hidden) => { world_.document.visibilityState = hidden ? "hidden" : "visible"; for (const f of put) f(); };
-  return { button, body, film, store, set, touched, chosen, over, away, put, world: world_ };
+  const freeze = (on) => { holds = on; if (!on) for (const go of held.splice(0)) setImmediate(go); };
+  return { freeze, button, body, film, store, set, touched, chosen, over, away, put, world: world_ };
 }
 
 test("every lab is opened and watched, and what it did is told, the slowest first", async () => {
@@ -93,7 +97,7 @@ test("every lab is opened and watched, and what it did is told, the slowest firs
   assert.deepEqual(results.map(({ lab, fps, error, errors }) => [lab, fps, error, errors]), [["QMKit/bell", 63, undefined, []], ["QMKit/golf", 25, undefined, ["no light"]], ["QMKit/cat", undefined, "did not start", []]]);
   assert.deepEqual([results[0].how, results[0].pictures, results[0].pixels], ["js", null, [800, 500]], "one that stands still says nothing about its own pictures");
   const [dialog] = page.body.find("dialog");
-  assert.match(dialog.find("h2")[0].textContent, /^1 of 3 had no error and 45 new pictures a second or more/);
+  assert.match(dialog.find("h2")[0].textContent, /^0 of 3 had no error and 45 new pictures a second or more, and 1 could have had them$/);
   assert.deepEqual(dialog.find("tr").slice(1).map((it) => it.find("td")[0].textContent), ["The cat", "The golf: 1 error, no light", "The bell"]);
   assert.deepEqual(dialog.find("tr").slice(1).map((it) => it.find("td")[1].textContent), ["", "up to 25", "up to 63"], "none of them counted");
   assert.equal(page.world.labSpeed.now, "gpu", "the one that was open last");
@@ -142,6 +146,20 @@ test("what was measured while the page was put away counts for nothing", async (
   const { results: [it] } = await page.over();
   assert.equal(it.fps, 63);
   assert.equal(page.put.size, 0);
+});
+
+test("a look that was given up takes no part in the next one, though a frame of it comes later", async () => {
+  const page = open({ bell: { share: 1 } }, "?seconds=2");
+  page.button.click();
+  for (let k = 0; k < 100 && !page.put.size; k++) await new Promise((go) => setTimeout(go, 2));
+  page.freeze(true);
+  page.away(true);
+  await new Promise((go) => setTimeout(go, 300)); // longer than the time after which a look is given up here
+  page.away(false);
+  await new Promise((go) => setTimeout(go, 60)); // the next look has begun
+  page.freeze(false);
+  const { results: [it] } = await page.over();
+  assert.deepEqual([it.frames, it.pictures], [126, 63]);
 });
 
 test("a fast lab with an error is no good one, and its error is there to read", async () => {
