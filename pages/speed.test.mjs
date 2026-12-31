@@ -92,8 +92,8 @@ test("every lab is opened and watched, and what it did is told, the slowest firs
   assert.deepEqual(results.map(({ lab, fps, error, errors }) => [lab, fps, error, errors]), [["QMKit/bell", 63, undefined, []], ["QMKit/golf", 25, undefined, ["no light"]], ["QMKit/cat", undefined, "did not start", []]]);
   assert.deepEqual([results[0].how, results[0].pictures, results[0].pixels], ["js", null, [800, 500]], "one that stands still says nothing about its own pictures");
   const [dialog] = page.body.find("dialog");
-  assert.match(dialog.find("h2")[0].textContent, /^1 of 3 had 45 new pictures a second or more/);
-  assert.deepEqual(dialog.find("tr").slice(1).map((it) => it.find("td")[0].textContent), ["The cat", "The golf", "The bell"]);
+  assert.match(dialog.find("h2")[0].textContent, /^1 of 3 had no error and 45 new pictures a second or more/);
+  assert.deepEqual(dialog.find("tr").slice(1).map((it) => it.find("td")[0].textContent), ["The cat", "The golf: 1 error, no light", "The bell"]);
   assert.deepEqual(dialog.find("tr").slice(1).map((it) => it.find("td")[1].textContent), ["", "up to 25", "up to 63"], "none of them counted");
   assert.equal(page.world.labSpeed.now, "gpu", "the one that was open last");
   assert.deepEqual(page.store, { "QMKit/bell": "mine" }, "the settings of this tab are as they were");
@@ -117,8 +117,18 @@ test("a lab whose pictures come slower than the browser could draw is told by it
   assert.equal(it.fps, 63);
   assert.ok(it.pictures <= 5, String(it.pictures));
   const [dialog] = page.body.find("dialog");
-  assert.match(dialog.find("h2")[0].textContent, /^0 of 1 had 45/);
+  assert.match(dialog.find("h2")[0].textContent, /^0 of 1 had no error and 45/);
   assert.equal(dialog.find("td")[1].textContent, String(it.pictures));
+});
+
+test("a fast lab with an error is no good one, and its error is there to read", async () => {
+  const page = open({ bell: { share: 1, throws: "boom" } });
+  page.button.click();
+  await page.over();
+  const [dialog] = page.body.find("dialog");
+  assert.match(dialog.find("h2")[0].textContent, /^0 of 1 /);
+  assert.equal(dialog.find("td")[0].textContent, "The bell: 1 error, boom");
+  assert.equal(dialog.find("tr")[1].className, "low");
 });
 
 test("it stops when it is told to, also in the middle of a lab, puts everything back, and can start anew", async () => {
