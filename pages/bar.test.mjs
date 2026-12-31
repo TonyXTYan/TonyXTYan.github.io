@@ -92,6 +92,7 @@ test("a narrow lab keeps the way back named and the copy message clear of the to
   assert.match(home, /class="told" role="status"/);
   for (const css of [readFileSync(new URL("pages.css", import.meta.url), "utf8"), belowCss()]) {
     assert.ok(css.includes(".labbar .all span { display: none; }"));
+    assert.ok(css.includes("@media (max-width: 379px)"));
     assert.ok(css.includes(".labbar .told:not(:empty) { position: absolute;"));
     assert.ok(css.includes(".labbar > .tool, ") && css.includes(".labbar > .look { width: 40px;"));
   }

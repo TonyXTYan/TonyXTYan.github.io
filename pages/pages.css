@@ -34,7 +34,9 @@
   .labbar .read { justify-content: center; min-width: 40px; padding: 0 6px; }
 }
 @media (max-width: 420px) {
-  .labbar .all { padding-right: 4px; }
+  /* This version of the bar still spells out Lean. Leave room for the longest kit name. */
+  .labbar { gap: 0; }
+  .labbar .all { gap: 3px; padding-right: 2px; font-size: 15px; }
 }
 .labbar .told { overflow: hidden; color: var(--soft); font-size: 14px; white-space: nowrap; text-overflow: ellipsis; }
 .labbar .tool { display: grid; place-items: center; flex: none; width: 44px; min-height: 44px; padding: 0; color: var(--soft); background: none; border: 0; }
@@ -49,10 +51,12 @@
 @media (max-width: 760px) {
   .labbar .told:not(:empty) { position: absolute; top: calc(100% + 6px); right: 8px; max-width: calc(100% - 16px); padding: 6px 10px; background: var(--paper); color: var(--ink); border: 1px solid var(--edge, var(--line)); border-radius: var(--corner); white-space: normal; overflow-wrap: anywhere; pointer-events: none; }
 }
+@media (max-width: 379px) {
+  .labbar > .tool, .labbar > .look { width: 40px; min-width: 40px; }
+}
 @media (max-width: 359px) {
   .labbar .all { flex: none; min-width: 44px; justify-content: center; padding-inline: 8px; }
   .labbar .all span { display: none; }
-  .labbar > .tool, .labbar > .look { width: 40px; min-width: 40px; }
 }
 /* What only some labs have, in words: a guide, scenes, files to save. It stands in the bar, before the tools, and where there is no room for it lab.js puts it in a row under the bar. */
 .own { display: flex; flex: none; align-items: center; gap: 2px; }
