@@ -223,7 +223,7 @@ test("a page is dark or light as the device says, until the visitor chooses", ()
   const visit = (kept, light) => {
     const heard = {}, told = [], device = { matches: light, addEventListener: (_, f) => { heard.device = f; } };
     const page = { document: { documentElement: { dataset: {} }, querySelector: () => ({}), querySelectorAll: () => [], addEventListener: (type, f) => { heard[type] = f; } }, addEventListener: (type, f) => { heard[type] = f; },
-      matchMedia: () => device, CustomEvent: class { constructor(_, { detail }) { this.detail = detail; } }, dispatchEvent: (e) => told.push(e.detail),
+      matchMedia: (it) => (it.includes("scheme") ? device : { matches: false }), CustomEvent: class { constructor(_, { detail }) { this.detail = detail; } }, dispatchEvent: (e) => told.push(e.detail),
       localStorage: { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } } };
     runInNewContext(/<script>([\s\S]*?)<\/script>/.exec(dressed())[1], page);
     return { now: () => page.document.documentElement.dataset.theme, press: () => heard.change({ target: { name: "colours", value: "light" } }), turn: (it) => { device.matches = it; heard.device(); }, told };
@@ -235,6 +235,41 @@ test("a page is dark or light as the device says, until the visitor chooses", ()
   it.press();
   it.turn(false);
   assert.deepEqual([it.now(), kept], ["light", { "qmkit-theme": "light" }], "a choice stays");
+});
+
+test("a page has more contrast where the device asks for it or the visitor does, and tells the pictures", () => {
+  const visit = (kept, more) => {
+    const heard = {}, told = [], device = { matches: more, addEventListener: (_, f) => { heard.device = f; } };
+    const page = { document: { documentElement: { dataset: {} }, querySelector: () => ({}), querySelectorAll: () => [], addEventListener: (type, f) => { heard[type] = f; } }, addEventListener: (type, f) => { heard[type] = f; },
+      matchMedia: (it) => (it === "(prefers-contrast: more)" ? device : { matches: false }), CustomEvent: class { constructor(type, { detail }) { Object.assign(this, { type, detail }); } }, dispatchEvent: (e) => told.push([e.type, e.detail]),
+      localStorage: { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } } };
+    runInNewContext(/<script>([\s\S]*?)<\/script>/.exec(dressed())[1], page);
+    return { now: () => page.document.documentElement.dataset.contrast, press: (value) => heard.change({ target: { name: "contrast", value } }), turn: (it) => { device.matches = it; heard.device(); }, told };
+  };
+  assert.deepEqual([visit({}, true).now(), visit({}, false).now(), visit({ "physics-kits-contrast": "usual" }, true).now(), visit({ "physics-kits-contrast": "more" }, false).now()], ["true", "false", "false", "true"]);
+  const kept = {}, it = visit(kept, false);
+  it.turn(true);
+  assert.deepEqual([it.now(), kept], ["true", {}]);
+  it.press("usual");
+  it.turn(true);
+  assert.deepEqual([it.now(), kept], ["false", { "physics-kits-contrast": "usual" }]);
+  it.press("more");
+  assert.deepEqual(it.told, [["physics-kits-contrast", true], ["physics-kits-contrast", false], ["physics-kits-contrast", true]]);
+});
+test("with more contrast words stand out by 10 to 1 and lines by 3 to 1, dark and light, and the accents by 4.5", () => {
+  const light = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const apart = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
+  const read = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
+  const rules = [...read("contrast.css").matchAll(/\[data-theme(="light")?\] \{([^}]*--ink[^}]*)\}/g)];
+  assert.equal(rules.length, 2);
+  for (const [, white, text] of rules) {
+    const its = Object.fromEntries([...text.matchAll(/--(\w+): (#\w{6})/g)].map((m) => [m[1], m[2]])), paper = white ? "#ffffff" : "#000000";
+    for (const name of ["ink", "text", "strong", "soft"]) for (const under of [paper, its.well, its.panel, its.code]) assert.ok(apart(its[name], under) >= 10, `${name} on ${under}: ${apart(its[name], under)}`);
+    for (const name of ["line", "edge", "mid"]) assert.ok(apart(its[name], paper) >= 3, name);
+    const accents = [...read("pages.css").matchAll(/^\[data-kit[^{]*\{ --accent: (#\w{6}); \}/gm)].filter((m) => m[0].includes("light") === Boolean(white));
+    assert.ok(accents.length > 6);
+    for (const [, accent] of accents) assert.ok(apart(accent, paper) >= 4.5, accent);
+  }
 });
 
 test("a lab was last changed when its own files were, and not when something went through all labs", () => {
