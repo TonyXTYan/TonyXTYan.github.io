@@ -4,7 +4,7 @@ What the lab pages of [SRKit](https://github.com/TonyXTYan/SRKit), [GRKit](https
 [QMKit](https://github.com/TonyXTYan/QMKit) are to have in common: their styles, and the page code that builds controls and pages.
 The physics stays in the kits.
 
-**Stage 0 baseline preparation is authorized.** No kit uses this branch yet; live-site publication remains separate.
+**Stage 0 baseline preparation is authorized.** The kits take the page files in `pages/` from here, each at a commit that it names, so nothing here changes a live site by itself.
 
 - [PLAN.md](PLAN.md): what is wanted. Start here.
 - [BUILD.md](BUILD.md): how it gets built, in stages, and what has to be decided first.
