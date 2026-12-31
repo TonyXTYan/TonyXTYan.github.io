@@ -39,7 +39,8 @@ function parts(url, type, text) {
     if (/^<link/.test(tag) && !/\brel="(?:stylesheet|modulepreload|preload|icon|manifest)"/.test(tag)) continue;
     for (const [, it] of tag.matchAll(/\b(?:href|src|poster)="([^"#]+)"/g)) add(it);
   }
-  if (type.includes("javascript") || type.includes("html")) for (const [, it] of text.matchAll(/["'](\.\.?\/[\w./-]+\.(?:js|mjs|wasm|json|webp|png|jpg|svg|bin|woff2)(?:\?v=[0-9a-f]{10})?)["']/g)) add(it);
+  const script = type.includes("html") ? [...text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(([, it]) => it).join("\n") : type.includes("javascript") ? text : "";
+  for (const [, it] of script.matchAll(/["'](\.\.?\/[\w./-]+\.(?:js|mjs|wasm|json|webp|png|jpg|svg|bin|woff2)(?:\?v=[0-9a-f]{10})?)["']/g)) add(it);
   if (type.includes("css")) for (const [, it] of text.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) if (!it.startsWith("data:")) add(it);
   return found.filter((it) => (here(it) && !isPage(it) && !/\.(?:mp4|webm|pdf)$/.test(it)) || FONTS.test(it));
 }
