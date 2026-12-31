@@ -412,7 +412,7 @@ test("S and F count only once a lab is there, and only while the focus is in it"
 
 test("the menu has a row for graphics only where a lab can be set, and says what automatic has found", () => {
   const made = [];
-  const node = (more = {}) => ({ hidden: true, style: {}, heard: {}, html: "", text: "", setAttribute() {}, hasAttribute: () => true, getBoundingClientRect: () => ({ top: 0, bottom: 40, right: 300 }), contains: () => false, focus() {},
+  const node = (more = {}) => ({ hidden: true, style: {}, classList: { toggle(it, on) { this[it] = on; } }, heard: {}, html: "", text: "", setAttribute() {}, hasAttribute: () => true, getBoundingClientRect: () => ({ top: 0, bottom: 40, right: 300 }), contains: () => false, focus() {},
     addEventListener(type, f) { this.heard[type] = f; }, insertAdjacentHTML(_, html) { this.html += html; },
     set innerHTML(html) { this.html = html; }, get innerHTML() { return this.html; },
     querySelector(what) { return !this.html.includes('class="level"') ? null : what === '[data-row="graphics"]' ? levels : what === ".level" ? this : null; }, set textContent(text) { this.text = text; }, get textContent() { return this.text; },
@@ -426,6 +426,7 @@ test("the menu has a row for graphics only where a lab can be set, and says what
   const press = () => heard.click({ detail: 1, stopPropagation() {}, target: { closest: () => circle } });
   press();
   assert.doesNotMatch(made[0].html, /graphics/);
+  assert.ok(!made[0].classList.levels, "without the levels the menu has the same layout on a phone as anywhere");
   let choice = "auto", tell;
   page.labGraphics = { levels: ["auto", "lowest", "low", "medium", "high"], get: () => choice, now: () => "low", set: (it) => { choice = it; tell(); }, on: (f) => { tell = f; } };
   const before = made[0].html;
@@ -450,21 +451,30 @@ test("the menu has a row for graphics only where a lab can be set, and says what
   page.innerHeight = 500;
   circle.getBoundingClientRect = () => ({ top: 270, bottom: 310, right: 300 });
   Object.defineProperty(made[0], "offsetHeight", { get: () => (levels.hidden ? 180 : 250) });
-  const again = () => { press(); press(); }, is = () => [levels.hidden, made[0].style.top, made[0].text];
+  const again = () => { press(); press(); }, is = () => [levels.hidden, made[0].style.top, made[0].text, made[0].classList.levels];
   const free = "For every lab, until you choose another.";
   let why = "";
   page.labGraphics.why = () => why;
   again();
-  assert.deepEqual(is(), [false, "14px", free]);
+  assert.deepEqual(is(), [false, "14px", free, true]);
   why = "The calculation is the slow part.";
   tell();
-  assert.deepEqual(is(), [false, "14px", free]);
+  assert.deepEqual(is(), [false, "14px", free, true]);
   again();
-  assert.deepEqual(is(), [true, "316px", why]);
+  assert.deepEqual(is(), [true, "316px", why, false]);
   why = "";
   tell();
-  assert.deepEqual(is(), [true, "316px", "The calculation is the slow part."]);
+  assert.deepEqual(is(), [true, "316px", "The calculation is the slow part.", false]);
   again();
-  assert.deepEqual(is(), [false, "14px", free]);
+  assert.deepEqual(is(), [false, "14px", free, true]);
   assert.doesNotMatch(made[0].html, /class="[^"]*\blook\b/, "no row has the name of the circle, whose look and presses it would get");
+});
+
+test("on a phone only a menu with the five levels of graphics has a layout of its own", () => {
+  for (const file of ["pages.css", "academic.css"]) {
+    const css = readFileSync(new URL(file, import.meta.url), "utf8").replace(/\/\*.*?\*\//gs, "");
+    const narrow = [...css.matchAll(/@media \(max-width: (?:500|350)px\) \{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)].flatMap(([, rules]) => [...rules.matchAll(/([^{}]*)\{([^{}]*)\}/g)]).filter(([, who]) => /\.view\b/.test(who));
+    assert.ok(narrow.length > 1, file);
+    for (const [, who, what] of narrow) assert.ok(who.includes(".view.levels") || /^\s*max-width:[^;]*;?\s*$/.test(what), `${file}: ${who.trim()}`);
+  }
 });
