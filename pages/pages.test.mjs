@@ -417,8 +417,8 @@ test("the menu has a row for graphics only where a lab can be set, and says what
     set innerHTML(html) { this.html = html; }, get innerHTML() { return this.html; },
     querySelector(what) { return !this.html.includes('class="level"') ? null : what === '[data-row="graphics"]' ? levels : what === ".level" ? this : null; }, set textContent(text) { this.text = text; }, get textContent() { return this.text; },
     querySelectorAll() { return (this.inputs ??= []).push(...[...this.html.matchAll(/name="(\w+)" value="(\w+)"/g)].slice(this.inputs.length).map(([, name, value]) => ({ name, value, checked: false }))), this.inputs; }, ...more });
-  const heard = {}, levels = { hidden: false };
-  const page = { addEventListener() {}, innerHeight: 800, document: { documentElement: { dataset: { look: "modern", colours: "system" }, clientWidth: 400 }, body: { append: (it) => made.push(it) }, readyState: "complete", querySelectorAll: () => [],
+  const heard = {}, levels = { hidden: false, setAttribute() {} };
+  const page = { addEventListener(type, f) { heard[type] = f; }, innerHeight: 800, document: { documentElement: { dataset: { look: "modern", colours: "system" }, clientWidth: 400 }, body: { append: (it) => made.push(it) }, readyState: "complete", querySelectorAll: () => [],
     createElement: () => node(), addEventListener: (type, f) => { heard[type] = f; } } };
   page.window = page;
   runInNewContext(readFileSync(new URL("view.js", import.meta.url), "utf8"), page);
@@ -426,10 +426,9 @@ test("the menu has a row for graphics only where a lab can be set, and says what
   const press = () => heard.click({ detail: 1, stopPropagation() {}, target: { closest: () => circle } });
   press();
   assert.doesNotMatch(made[0].html, /graphics/);
-  press();
   let choice = "auto", tell;
   page.labGraphics = { levels: ["auto", "lowest", "low", "medium", "high"], get: () => choice, now: () => "low", set: (it) => { choice = it; tell(); }, on: (f) => { tell = f; } };
-  press();
+  heard["lab-ready"](); // the lab comes only now, into a menu that is open
   press();
   press();
   assert.equal(made.length, 1);
