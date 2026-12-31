@@ -1,8 +1,11 @@
 // The labs without a network: worker.js on a made-up site, with the parts of a browser that it needs.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import vm from "node:vm";
+import { kept } from "./kept.mjs";
 import { foot, offline, worker } from "./parts.mjs";
 
 const AT = "https://kits.example/QMKit/";
@@ -205,4 +208,22 @@ test("a lab that needs the network, as its card says, is not asked for and not c
   assert.equal(it.told.textContent, "All labs but 1 are kept on this device and work without a network.");
   const away = await open({ cards: ["a", "far"], pages: ["lab/a/"], online: false });
   assert.deepEqual(away.list.map((card) => card.away), [false, true]);
+});
+
+test("kept.mjs tells a kit what its worker keeps of a built site, and what a page names that is not there", async () => {
+  const site = mkdtempSync(join(tmpdir(), "kept-"));
+  try {
+    mkdirSync(join(site, "lab/a"), { recursive: true });
+    const put = (file, text) => writeFileSync(join(site, file), text);
+    put("sw.js", worker());
+    put("index.html", "<p>all labs</p>");
+    put("lab/a/index.html", '<script type="module" src="../a.js"></script>');
+    put("lab/a.js", 'import "./b.js";');
+    put("lab/b.js", "export {};");
+    const its = kept(site);
+    assert.deepEqual(await its.keep(["lab/a/?x=1", ""]), { kept: 2, of: 2, failed: 0 });
+    assert.deepEqual([[...its.names()].sort(), await its.lost()], [["", "lab/a.js", "lab/a/", "lab/b.js"], []]);
+    put("lab/a.js", 'import "./b.js"; import "./gone.js";');
+    assert.deepEqual(await kept(site).keep(["lab/a/"]), { kept: 0, of: 1, failed: 1 });
+  } finally { rmSync(site, { recursive: true, force: true }); }
 });
