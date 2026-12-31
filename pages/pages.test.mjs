@@ -7,7 +7,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { docPage, docsCss } from "./docs.mjs";
-import { changes } from "./dates.mjs";
+import { changes, version } from "./dates.mjs";
 import { FILES, theorems } from "./take.mjs";
 import { wrong as amiss } from "./kit.mjs";
 import { about, abstract, address, bar, base, below, belowCss, checks, css, dressed, finder, foot, home, intro, kits, known, LEVELS, list, related, said, slug, TAGS } from "./parts.mjs";
@@ -262,6 +262,11 @@ test("a lab was last changed when its own files were, and not when something wen
     assert.deepEqual(day, { ...Object.fromEntries(names.map((name) => [name, "01"])), lab3: "05" });
     execFileSync("git", ["clone", "-q", "--depth=1", `file://${root}`, join(root, "short")], { stdio: "pipe" });
     assert.deepEqual(changes({ root: join(root, "short"), files }), {}, "no dates from a clone without the history");
+    assert.equal(version(join(root, "short")), null, "nobody to name");
+    writeFileSync(join(root, "LICENSE"), "MIT License\n\nCopyright (c) 2026 A Person\n");
+    const { commit: made, by, date } = version(root);
+    assert.deepEqual([made, by], [git("rev-parse", "HEAD").toString().trim(), "A Person"]);
+    assert.ok(Math.abs(new Date(date) - Date.now()) < 6e5);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

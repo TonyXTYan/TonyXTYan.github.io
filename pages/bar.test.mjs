@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
-import { bar, belowCss, look, over, readMore } from "./parts.mjs";
+import { bar, belowCss, cited, look, over, readMore } from "./parts.mjs";
 
 const read = { docs: { to: "docs/x.html", words: "The part about it" }, lean: [{ to: "https://example.org/x.lean", words: "one thing" }] };
 const page = `<body><header class="mast"><button id="all">All labs</button><a href="x/" id="designs" aria-label="PCB designs"><i></i></a>
@@ -140,6 +140,14 @@ test("a link copied from the bar says which look the page has, as one from the p
   root.dataset.look = "academic";
   await link.on.click();
   assert.equal(world.copied, "https://example.org/lab/?height=8&panel=off&look=academic");
+});
+
+test("a lab says how to cite it, with the commit that its page was built from", () => {
+  const commit = "0123456789abcdef0123456789abcdef01234567";
+  const cite = cited("QMKit", "Up & down", { commit, by: "A Person", date: "2026-12-30T23:30:00.000Z" });
+  assert.equal(cite, `A Person, “Up &#38; down”, QMKit, version 0123456 of 31 December 2026, <a href="https://github.com/TonyXTYan/QMKit/tree/${commit}">github.com/TonyXTYan/QMKit</a>`);
+  assert.ok(readMore({ cite }).includes(`<dt>Cite</dt><dd>${cite}</dd>`));
+  assert.doesNotMatch(readMore({ cite: cited("QMKit", "Up & down", null) }), /Cite/, "and says nothing where that isn't known");
 });
 
 test("what Lean has proved is told once, under the lab, with the ways to all of it", () => {
