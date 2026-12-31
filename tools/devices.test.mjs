@@ -9,32 +9,40 @@ const line = (name, more = {}) => ({ lab: `QMKit/${name}`, title: name, fps: 60,
 
 test("a kit's front page goes through its labs, and one that hangs is told and left behind", async () => {
   const names = ["bell", "golf", "cat", "carpet"], went = [];
-  let state = null, asked = 0;
-  const browser = {
+  let state = { run: "another", step: 9, done: true, about: {}, names: ["old"], results: [{ ...line("old"), lab: "SRKit/old" }] }, asked = 0, opened = 0; // what the page before had found
+  const it = {
     async go(url) {
-      went.push(url);
-      const only = new URL(url).searchParams.get("only"), all = only ? only.split(",") : names;
-      [state, asked] = [{ done: false, about: { rate: 120 }, names: all, results: [] }, 0];
+      const { searchParams } = new URL(url), only = searchParams.get("only");
+      went.push(url.replace(/speed=[^&]+/, "speed"));
+      asked = -2;
+      const next = { run: searchParams.get("speed"), step: 0, done: false, about: { rate: 120 }, names: only ? only.split(",") : names, results: [] };
+      setTimeout(() => (state = next), 5);
     },
     async ask() {
-      if (asked++ === 0) throw new Error("the page is still on its way");
+      if (asked++ < 0) return JSON.stringify(state);
       const next = state.names[state.results.length];
-      if (next && next !== "golf") state.results.push(line(next));
+      if (next === "golf") return new Promise(() => {}); // the page hangs, and answers nothing at all
+      if (next === "cat" && state.step++ < 40) return JSON.stringify(state); // slow, but something is done all the time
+      if (next) state.results.push(line(next));
       if (state.results.length === state.names.length) state.done = true;
       return JSON.stringify(state);
     },
   };
+  const browser = async (anew) => { if (anew) opened++; return it; };
   const said = [];
   const { about, results } = await sweep(browser, { site: "https://a.b/", kit: "QMKit", query: "&seconds=1", patience: 60, look: 2, say: ({ lab }) => said.push(lab) });
   assert.deepEqual(went, ["https://a.b/QMKit/?speed&seconds=1", "https://a.b/QMKit/?speed&seconds=1&only=cat,carpet"]);
+  assert.equal(opened, 1, "a browser that hangs is given up");
   assert.deepEqual(results.map(({ lab, error }) => [lab, error]), [["QMKit/bell", undefined], ["QMKit/golf", "nothing came for 0.06 s"], ["QMKit/cat", undefined], ["QMKit/carpet", undefined]]);
   assert.deepEqual([about.rate, said], [120, results.map(({ lab }) => lab)]);
-  await assert.rejects(sweep({ go: async () => {}, ask: async () => null }, { site: "https://a.b/", kit: "X", patience: 10, look: 2 }), /has no test of its labs/);
+  await assert.rejects(sweep(async () => ({ go: async () => {}, ask: async () => null }), { site: "https://a.b/", kit: "X", patience: 10, look: 2 }), /has no test of its labs/);
 });
 
 test("what is wrong with a lab is an error, or too few frames", () => {
   assert.equal(wrong(line("a"), 45), null);
-  assert.equal(wrong(line("a", { fps: 30 }), 45), "30 frames a second");
+  assert.equal(wrong(line("a", { fps: 30 }), 45), "30 pictures a second");
+  assert.equal(wrong(line("a", { pictures: 3 }), 45), "3 pictures a second", "though the browser could have drawn 60");
+  assert.equal(wrong(line("a", { pictures: null }), 45), null);
   assert.equal(wrong(line("a", { fps: 30 }), 15), null);
   assert.equal(wrong(line("a", { errors: ["no light"] }), 45), "1 error: no light");
   assert.equal(wrong({ lab: "a", error: "did not start", errors: [] }, 45), "did not start");

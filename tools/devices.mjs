@@ -1,4 +1,4 @@
-// Tests every lab of the kits on this Mac's own browsers, and on an iPhone or iPad that hangs on its cable: that each opens without an error, and how many frames a second it has.
+// Tests every lab of the kits on this Mac's own browsers, and on an iPhone or iPad that hangs on its cable: that each opens without an error, and how many pictures a second it has.
 //
 //     node tools/devices.mjs                               Chrome, Safari and a phone or tablet, whichever of them is there, and all three kits
 //     node tools/devices.mjs --on iphone --kits QMKit      one device, one kit
@@ -10,7 +10,7 @@
 //     --levels all                     every level of graphics, and not only automatic
 //     --controls                       moves every slider to both ends too
 //     --seconds 2                      how long each lab is watched
-//     --limit 45                       frames a second that a lab has to reach. 15 on the oldest computer that the labs are meant for
+//     --limit 45                       new pictures a second that a lab has to have. 15 on the oldest computer that the labs are meant for
 //     --site https://tonyxtyan.github.io/    where the kits are: a copy on this computer does as well, but a phone has to reach it
 //     --out FILE                       where the results go: a line of JSON for each lab, ours to read and for no repository
 //
@@ -32,6 +32,11 @@ const sleep = (ms) => new Promise((go) => setTimeout(go, ms));
 const free = () => new Promise((done) => {
   const it = createServer().listen(0, "127.0.0.1", () => { const { port } = it.address(); it.close(() => done(port)); });
 });
+/** What comes of it, or an error after `ms`: a page that hangs answers nothing at all. */
+const soon = (it, ms = 15000) => {
+  let late;
+  return Promise.race([it, new Promise((_, no) => (late = setTimeout(() => no(new Error(`no answer in ${ms / 1000} s`)), ms)))]).finally(() => clearTimeout(late));
+};
 /** Tries until something comes of it, or tells the last trouble. */
 async function patiently(f, ms = 15000) {
   for (const end = Date.now() + ms; ;) {
@@ -70,7 +75,7 @@ async function safari(name) {
   try {
     await Promise.race([broken, patiently(() => fetch(`http://127.0.0.1:${port}/status`))]);
     const it = await webdriver(`http://127.0.0.1:${port}`, SAFARI[name]);
-    return { ...it, end: async () => { await it.end(); run.kill(); } };
+    return { ...it, end: async () => { await soon(it.end(), 5000).catch(() => {}); run.kill(); } };
   } catch (e) {
     run.kill();
     throw e;
@@ -129,25 +134,26 @@ const DEVICES = { chrome, safari: () => safari("safari"), iphone: () => safari("
 // --- the test ----------------------------------------------------------------------------------------------------------------------------------------------------
 
 /**
- * Has the front page of a kit go through its labs, and gives `{ about, results }`. A lab that nothing comes of for `patience` ms, because it hangs or has taken the page with it, is told as
- * such, and the page is opened anew for the ones after it.
+ * Has the front page of a kit go through its labs, and gives `{ about, results }`. `browser()` gives the browser, and `browser(true)` a new one in its place. A lab that does nothing for
+ * `patience` ms, because it hangs or has taken the page with it, is told as such, and a new browser goes on after it.
  */
-export async function sweep(browser, { site, kit, query = "", only = "", patience = 90000, look = 1500, say = () => {} }) {
+export async function sweep(browser, { site, kit, query = "", only = "", patience = 60000, look = 1500, say = () => {} }) {
   const results = [], had = new Set();
-  let about = null, left = only;
+  let about = null, left = only, anew = false;
   for (;;) {
-    await browser.go(`${site}${kit}/?speed${query}${left && `&only=${left}`}`);
-    let state = null, count = -1, since = Date.now();
+    const it = await browser(anew);
+    const run = `${kit}-${Date.now().toString(36)}-${had.size}`; // so that what an earlier page has found is never taken for this one's
+    await soon(it.go(`${site}${kit}/?speed=${run}${query}${left && `&only=${left}`}`), Math.max(patience, look));
+    let state = null, step = -1, count = 0, since = Date.now();
     while (Date.now() - since < patience) {
       await sleep(look);
-      const now = await browser.ask("globalThis.labSpeed ? JSON.stringify(labSpeed) : null").catch(() => null);
-      if (now) state = JSON.parse(now);
-      const n = state?.results.length ?? -1;
-      if (n !== count) {
-        for (const it of state.results.slice(Math.max(count, 0))) say(it);
-        [count, since] = [n, Date.now()];
-      }
-      if (state?.done) break;
+      const now = JSON.parse(await soon(it.ask("globalThis.labSpeed ? JSON.stringify(labSpeed) : null"), Math.max(patience / 4, look)).catch(() => null));
+      if (now?.run !== run) continue;
+      state = now;
+      for (const one of state.results.slice(count)) say(one);
+      count = state.results.length;
+      if (state.done) break;
+      if (state.step !== step) [step, since] = [state.step, Date.now()];
     }
     if (!state) throw new Error(`${site}${kit}/ has no test of its labs, or did not open`);
     about ??= state.about;
@@ -160,11 +166,13 @@ export async function sweep(browser, { site, kit, query = "", only = "", patienc
     results.push({ lab: `${kit}/${stuck}`, title: stuck, error: `nothing came for ${patience / 1000} s`, errors: [] });
     say(results.at(-1));
     if (!rest.length) return { about, results };
-    left = rest.join(",");
+    [left, anew] = [rest.join(","), true];
   }
 }
+/** New pictures a second: those of the lab where it counts them, and otherwise as many as the browser could draw. */
+const rate = ({ fps, pictures }) => Math.min(fps, pictures ?? Infinity);
 /** What is wrong with a line of the results, in words, or null. */
-export const wrong = (it, limit) => it.error || (it.errors.length ? `${it.errors.length} ${it.errors.length === 1 ? "error" : "errors"}: ${it.errors[0]}` : it.fps < limit ? `${it.fps} frames a second` : null);
+export const wrong = (it, limit) => it.error || (it.errors.length ? `${it.errors.length} ${it.errors.length === 1 ? "error" : "errors"}: ${it.errors[0]}` : rate(it) < limit ? `${rate(it)} pictures a second` : null);
 
 async function main() {
   const { values: { on, kits, site, only, levels, controls, seconds, limit, out } } = parseArgs({ options: {
@@ -174,7 +182,8 @@ async function main() {
   } });
   const names = on.split(","), strange = names.find((name) => !DEVICES[name]);
   if (strange) throw new Error(`--on can be ${Object.keys(DEVICES).join(", ")}, not ${strange}`);
-  const query = `&seconds=${Number(seconds) || 2}${levels ? `&levels=${levels}` : ""}${controls ? "&controls" : ""}`;
+  const watched = Number(seconds) || 2;
+  const query = `&seconds=${watched}${levels ? `&levels=${levels}` : ""}${controls ? "&controls" : ""}`;
   const lines = [], file = resolve(out);
   mkdirSync(dirname(file), { recursive: true });
   let bad = 0, tested = 0;
@@ -185,16 +194,23 @@ async function main() {
       continue;
     }
     tested++;
+    const give = async (anew) => {
+      if (anew) {
+        await browser.end();
+        browser = await DEVICES[name]();
+      }
+      return browser;
+    };
     try {
       for (const kit of kits.split(",")) {
         console.log(`${name}, ${kit}`);
         const say = (it) => {
           const why = wrong(it, Number(limit));
           if (why) bad++;
-          console.log(`  ${why ? "✗" : "✓"} ${it.lab.split("/")[1]}${it.asked && levels ? ` on ${it.asked}` : ""}: ${why ?? `${it.fps} frames a second${it.level ? `, ${it.level}` : ""}`}`);
+          console.log(`  ${why ? "✗" : "✓"} ${it.lab.split("/")[1]}${it.asked && levels ? ` on ${it.asked}` : ""}: ${why ?? `${rate(it)} pictures a second${it.pictures == null ? ", as the browser could draw" : ""}${it.level ? `, ${it.level}` : ""}`}`);
         };
         try {
-          const { about, results } = await sweep(browser, { site, kit, query, only, say });
+          const { about, results } = await sweep(give, { site, kit, query, only, say, patience: 60000 + 1000 * watched });
           lines.push(...results.map((it) => ({ device: name, ...it, about })));
         } catch (e) {
           bad++;

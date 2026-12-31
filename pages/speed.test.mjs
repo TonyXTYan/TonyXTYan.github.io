@@ -40,26 +40,25 @@ function open(labs, search = "") {
   /** What a frame gets once it is on the page: its own window, with the lab in it. */
   const world = (frame) => {
     if (frame.tag !== "iframe") return;
-    const { ms = 16, breaks = false, throws = "", levels = null, other = false } = labs[/demo\/(.*)\//.exec(frame.src)[1]];
-    const heard = {};
+    const { ms = 16, breaks = false, throws = "", levels = null, other = false, share = null } = labs[/demo\/(.*)\//.exec(frame.src)[1]];
     const failed = new El("p"), play = Object.assign(new El("button"), { textContent: "Play" });
     play.addEventListener("click", () => touched.push("play"));
     const slider = { min: "0", max: "10", value: "4", isConnected: true, dispatchEvent() { touched.push(this.value); store["QMKit/x"] = this.value; } };
     frame.contentWindow = {
-      console: { error() {} }, requestAnimationFrame: raf(ms), addEventListener: (type, f) => (heard[type] = f), Event: class {},
+      labErrors: throws ? [throws] : [], requestAnimationFrame: raf(ms), Event: class {},
       labGraphics: levels && { levels: ["auto", ...levels], get: () => chosen.level, now: () => (chosen.level === "auto" ? levels[0] : chosen.level), set: (it) => { set.push(it); chosen.level = it; } },
     };
     slider.ownerDocument = { defaultView: frame.contentWindow };
-    let drawn = 0;
+    let first = null; // `share` of the browser's frames have something new of the lab in them
+    const drawn = () => { first ??= performance.now(); return Math.round(((performance.now() - first) / 1000) * share * (1000 / ms)); };
     setTimeout(() => {
       frame.contentDocument = {
         URL: frame.src, readyState: "complete", querySelector: (it) => (it.startsWith(".failed") ? (breaks ? failed : null) : it.startsWith(".labbar") && !other ? {} : null),
         querySelectorAll: (it) => (it.includes("canvas") ? [{ width: 800, height: 500 }] : it.includes("button") ? [play] : [slider]),
       };
       setTimeout(() => {
-        if (throws) frame.contentWindow.console.error(throws);
-        if (!breaks && !other) heard["lab-ready"]({ detail: { how: () => "js", drawn: () => (drawn += 5) } });
-      }, 12);
+        if (!breaks && !other) frame.contentWindow.labReady = { how: () => "js", ...(share !== null && { drawn, playing: () => share > 0 }) };
+      }, labs[Object.keys(labs)[0]].early ? 0 : 12);
     }, 2);
   };
   El.prototype.world = world;
@@ -70,7 +69,7 @@ function open(labs, search = "") {
       createElement: (tag) => Object.assign(new El(tag), tag === "canvas" ? { getContext: () => null } : {}),
       querySelector: () => button, querySelectorAll: (it) => (it === "video" ? [film] : cards),
     },
-    location: { search }, sessionStorage, URLSearchParams, performance, navigator: { userAgent: "a browser", hardwareConcurrency: 8 }, innerWidth: 1200, innerHeight: 800, devicePixelRatio: 2,
+    location: { search }, sessionStorage, AbortController, URLSearchParams, performance, navigator: { userAgent: "a browser", hardwareConcurrency: 8 }, innerWidth: 1200, innerHeight: 800, devicePixelRatio: 2,
     setTimeout: (f, ms) => setTimeout(f, ms > 15000 ? ms : ms / 50), clearTimeout, setInterval: (f, ms) => setInterval(f, ms), clearInterval, requestAnimationFrame: raf(1000 / 120), matchMedia: () => ({ matches: false }), Blob, URL,
   };
   world_.window = world_;
@@ -83,7 +82,7 @@ function open(labs, search = "") {
 }
 
 test("every lab is opened and watched, and what it did is told, the slowest first", async () => {
-  const page = open({ bell: {}, golf: { ms: 40, throws: "no light" }, cat: { breaks: true }, "xr/room": {}, gpu: { other: true } });
+  const page = open({ bell: { share: 0 }, golf: { ms: 40, throws: "no light" }, cat: { breaks: true }, "xr/room": {}, gpu: { other: true } });
   assert.equal(page.button.hidden, false);
   assert.equal(page.world.labSpeed, undefined, "and nothing starts by itself");
   page.button.click();
@@ -91,9 +90,9 @@ test("every lab is opened and watched, and what it did is told, the slowest firs
   const { about, results } = await page.over();
   assert.deepEqual([about.kit, about.rate, about.processors, about.window], ["QMKit", 120, 8, [1200, 800]]);
   assert.deepEqual(results.map(({ lab, fps, error, errors }) => [lab, fps, error, errors]), [["QMKit/bell", 63, undefined, []], ["QMKit/golf", 25, undefined, ["no light"]], ["QMKit/cat", undefined, "did not start", []]]);
-  assert.deepEqual([results[0].how, results[0].pictures, results[0].pixels], ["js", 3, [800, 500]]);
+  assert.deepEqual([results[0].how, results[0].pictures, results[0].pixels], ["js", null, [800, 500]], "one that stands still says nothing about its own pictures");
   const [dialog] = page.body.find("dialog");
-  assert.match(dialog.find("h2")[0].textContent, /^1 of 3 ran at 45/);
+  assert.match(dialog.find("h2")[0].textContent, /^1 of 3 had 45 new pictures a second or more/);
   assert.deepEqual(dialog.find("tr").slice(1).map((it) => it.find("td")[0].textContent), ["The cat", "The golf", "The bell"]);
   assert.deepEqual(page.store, { "QMKit/bell": "mine" }, "the settings of this tab are as they were");
   dialog.find("button").at(-1).click();
@@ -109,12 +108,34 @@ test("an address starts it, on some labs, at every level, with every slider move
   assert.deepEqual(page.store, { "QMKit/bell": "mine" });
 });
 
-test("it stops when it is told to", async () => {
-  const page = open({ bell: {}, golf: {} });
-  page.button.click();
-  page.body.find("button")[0].click();
-  await new Promise((go) => setTimeout(go, 150));
-  assert.deepEqual([page.world.labSpeed.done, page.body.kids.length, page.world.labSpeed.results.length], [false, 0, 0]);
+test("a lab whose pictures come slower than the browser could draw is told by its own", async () => {
+  const page = open({ bell: { share: 0.05, early: true } }, "?speed=r7&seconds=8");
+  const { run, results: [it] } = await page.over();
+  assert.equal(run, "r7");
+  assert.equal(it.fps, 63);
+  assert.ok(it.pictures <= 5, String(it.pictures));
+  const [dialog] = page.body.find("dialog");
+  assert.match(dialog.find("h2")[0].textContent, /^0 of 1 had 45/);
+  assert.equal(dialog.find("td")[1].textContent, String(it.pictures));
+});
+
+test("it stops when it is told to, also in the middle of a lab, puts everything back, and can start anew", async () => {
+  const labs = { bell: { levels: ["medium", "high"] }, golf: {} };
+  for (const wait of [0, 40]) {
+    const page = open(labs, "?levels=all&controls");
+    page.button.click();
+    assert.equal(page.button.disabled, true);
+    await new Promise((go) => setTimeout(go, wait));
+    page.body.find("button")[0].click();
+    await new Promise((go) => setTimeout(go, 20));
+    const { done, results, step } = page.world.labSpeed;
+    assert.deepEqual([done, page.body.kids.length, results.length, page.button.disabled], [false, 0, 0, false]);
+    assert.deepEqual([page.store, page.chosen.level], [{ "QMKit/bell": "mine" }, "auto"]);
+    await new Promise((go) => setTimeout(go, 60));
+    assert.equal(page.world.labSpeed.step, step, "nothing goes on behind it");
+    page.button.click();
+    assert.equal((await page.over()).results.length, 4);
+  }
 });
 
 test("only a front page has the button, with words of its own kit to wait by", () => {
