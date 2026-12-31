@@ -31,7 +31,7 @@ function open(labs, search = "") {
     ownKeys: () => Object.keys(store), getOwnPropertyDescriptor: (_, key) => (key in store ? { value: store[key], enumerable: true, configurable: true } : undefined), has: (_, key) => key in store,
     get: (_, key) => ({ setItem: (k, v) => void (store[k] = v), removeItem: (k) => void delete store[k] })[key] ?? store[key],
   });
-  const chosen = { level: "auto" }, set = [], touched = [];
+  const chosen = { level: "auto" }, set = [], touched = [], put = new Set();
   let now = 0;
   const raf = (ms) => (f) => setImmediate(() => f(now += ms));
   const button = Object.assign(new El("button"), { hidden: true });
@@ -40,7 +40,7 @@ function open(labs, search = "") {
   /** What a frame gets once it is on the page: its own window, with the lab in it. */
   const world = (frame) => {
     if (frame.tag !== "iframe") return;
-    const { ms = 16, breaks = false, throws = "", levels = null, other = false, share = null } = labs[/demo\/(.*)\//.exec(frame.src)[1]];
+    const { ms = 16, breaks = false, throws = "", levels = null, other = false, share = null, pause = 0 } = labs[/demo\/(.*)\//.exec(frame.src)[1]];
     const failed = new El("p"), play = Object.assign(new El("button"), { textContent: "Play" });
     play.addEventListener("click", () => touched.push("play"));
     const slider = { min: "0", max: "10", value: "4", isConnected: true, dispatchEvent() { touched.push(this.value); store["QMKit/x"] = this.value; } };
@@ -49,8 +49,8 @@ function open(labs, search = "") {
       labGraphics: levels && { levels: ["auto", ...levels], get: () => chosen.level, now: () => (chosen.level === "auto" ? levels[0] : chosen.level), set: (it) => { set.push(it); chosen.level = it; } },
     };
     slider.ownerDocument = { defaultView: frame.contentWindow };
-    let first = null; // `share` of the browser's frames have something new of the lab in them
-    const drawn = () => { first ??= performance.now(); return Math.round(((performance.now() - first) / 1000) * share * (1000 / ms)); };
+    let asked = 0; // once a frame. `share` of the frames have something new of the lab in them, but for a pause after the first `pause`
+    const drawn = () => { asked++; return Math.floor((pause && asked > pause ? Math.max(pause, asked - 60) : asked) * share); };
     setTimeout(() => {
       frame.contentDocument = {
         URL: frame.src, readyState: "complete", querySelector: (it) => (it.startsWith(".failed") ? (breaks ? failed : null) : it.startsWith(".labbar") && !other ? {} : null),
@@ -65,7 +65,7 @@ function open(labs, search = "") {
   const cards = Object.keys(labs).map((name) => ({ dataset: { name }, querySelector: (it) => (it === "a" ? { href: `${AT}${name.startsWith("xr/") ? name : `demo/${name}`}/?x=1` } : { textContent: ` The ${name} ` }) }));
   const world_ = {
     document: {
-      currentScript: { dataset: { kit: "QMKit", lines: JSON.stringify(["Asking the cat"]) } }, visibilityState: "visible", body,
+      currentScript: { dataset: { kit: "QMKit", lines: JSON.stringify(["Asking the cat"]) } }, visibilityState: "visible", body, addEventListener: (_, f) => put.add(f), removeEventListener: (_, f) => put.delete(f),
       createElement: (tag) => Object.assign(new El(tag), tag === "canvas" ? { getContext: () => null } : {}),
       querySelector: () => button, querySelectorAll: (it) => (it === "video" ? [film] : cards),
     },
@@ -78,7 +78,8 @@ function open(labs, search = "") {
     for (let k = 0; k < 400 && !world_.labSpeed?.done; k++) await new Promise((go) => setTimeout(go, 10));
     return JSON.parse(JSON.stringify(world_.labSpeed));
   };
-  return { button, body, film, store, set, touched, chosen, over, world: world_ };
+  const away = (hidden) => { world_.document.visibilityState = hidden ? "hidden" : "visible"; for (const f of put) f(); };
+  return { button, body, film, store, set, touched, chosen, over, away, put, world: world_ };
 }
 
 test("every lab is opened and watched, and what it did is told, the slowest first", async () => {
@@ -115,10 +116,29 @@ test("a lab whose pictures come slower than the browser could draw is told by it
   const { run, results: [it] } = await page.over();
   assert.equal(run, "r7");
   assert.equal(it.fps, 63);
-  assert.ok(it.pictures <= 5, String(it.pictures));
+  assert.equal(it.pictures, 3);
   const [dialog] = page.body.find("dialog");
   assert.match(dialog.find("h2")[0].textContent, /^0 of 1 had no error and 45/);
   assert.equal(dialog.find("td")[1].textContent, String(it.pictures));
+});
+
+test("the pause before a lab starts over is no part of its pace", async () => {
+  const page = open({ bell: { share: 1, pause: 20 }, golf: { share: 0.5, ms: 10 } }, "?seconds=2&speed");
+  const { results } = await page.over();
+  assert.deepEqual(results.map(({ pictures }) => pictures), [63, 50]);
+});
+
+test("what was measured while the page was put away counts for nothing", async () => {
+  const page = open({ bell: { share: 1 } }, "?seconds=8");
+  page.button.click();
+  for (let k = 0; k < 100 && !page.put.size; k++) await new Promise((go) => setTimeout(go, 2));
+  page.away(true);
+  await new Promise((go) => setTimeout(go, 60));
+  assert.equal(page.world.labSpeed.results.length, 0, "it waits");
+  page.away(false);
+  const { results: [it] } = await page.over();
+  assert.equal(it.fps, 63);
+  assert.equal(page.put.size, 0);
 });
 
 test("a fast lab with an error is no good one, and its error is there to read", async () => {
