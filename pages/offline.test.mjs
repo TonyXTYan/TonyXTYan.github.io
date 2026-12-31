@@ -17,17 +17,17 @@ const site = (v, more = {}) => ({
   "lab/b/": `<link rel="stylesheet" href="../../lab.css?v=${v}"><script type="module" src="../../b.js?v=${v}"></script>`,
   "embed/a/": `<script src="../../a.js?v=${v}"></script>`,
   [`grid.css?v=${v}`]: `/* grid ${v} */`, [`lab.css?v=${v}`]: `body { background: url("dots.webp") } /* ${v} */`,
-  [`a.js?v=${v}`]: `import "./kit.js?v=${v}"; import("./film.js?v=${v}"); new Worker(new URL("./worker.js?v=${v}", import.meta.url)); get(\`./late.wasm\${mark}\`); // a ${v}`,
+  [`a.js?v=${v}`]: `import "./kit.js?v=${v}"; import("./film.js?v=${v}"); new Worker(new URL("./worker.js?v=${v}", import.meta.url)); // a ${v}`,
   [`b.js?v=${v}`]: `import "./kit.js?v=${v}"; // b ${v}`, [`kit.js?v=${v}`]: `// kit ${v}`, [`film.js?v=${v}`]: `// film ${v}`, [`worker.js?v=${v}`]: `import "./kit.js?v=${v}";`,
   [`named.js?v=${v}`]: `// named ${v}`, [`a.wasm?v=${v}`]: "a program",
-  "late.wasm": "another program", "a.webp": "a picture", "dots.webp": "dots", "a.mp4": "a film", ...more,
+  "a.webp": "a picture", "dots.webp": "dots", "a.mp4": "a film", ...more,
 });
 const [ONE, TWO] = ["1111111111", "2222222222"];
 
 /** A browser's worker for that site: `files` is what the network has, `up` whether there is one. */
 function browser(files) {
   const stores = new Map([["somebody else's", new Map([["x", "y"]])]]);
-  const heard = {}, net = { files, up: true, slow: 0, asked: [] };
+  const heard = {}, tabs = [], net = { files, up: true, slow: 0, asked: [] };
   const open = async (name) => {
     if (!stores.has(name)) stores.set(name, new Map());
     const its = stores.get(name);
@@ -46,11 +46,11 @@ function browser(files) {
     if (text === undefined) return new Response("not here", { status: 404 });
     return new Response(text, { headers: { "content-type": TYPES[/\.(\w+)(\?|$)/.exec(file)?.[1] ?? "html"] ?? "" } });
   };
-  const self = { registration: { scope: AT }, clients: { claim: async () => {} }, skipWaiting: async () => {}, addEventListener: (type, f) => (heard[type] = f) };
+  const self = { registration: { scope: AT }, clients: { claim: async () => {}, matchAll: async () => tabs }, skipWaiting: async () => {}, addEventListener: (type, f) => (heard[type] = f) };
   vm.runInNewContext(worker().replace("PATIENCE = 4000", "PATIENCE = 30"), { self, caches: { open }, fetch, URL, Response, Promise, Set, Map, setTimeout, clearTimeout });
-  const send = async (data) => {
+  const send = async (data, source) => {
     const all = [], waits = [];
-    heard.message({ data, ports: [{ postMessage: (it) => all.push(JSON.parse(JSON.stringify(it))) }], waitUntil: (it) => waits.push(it) });
+    heard.message({ data, source, ports: [{ postMessage: (it) => all.push(JSON.parse(JSON.stringify(it))) }], waitUntil: (it) => waits.push(it) });
     await Promise.all(waits);
     return all;
   };
@@ -61,18 +61,17 @@ function browser(files) {
     return answer && (await answer).text();
   };
   const has = () => [...(stores.get("physics-kits-offline /QMKit/")?.keys() ?? [])].map((it) => it.replace(AT, "")).sort();
-  return { net, stores, send, get, has };
+  return { net, stores, tabs, send, get, has };
 }
 
 test("a lab that was opened works without a network, with all that its scripts ask for later", async () => {
   const it = browser(site(ONE));
   assert.deepEqual((await it.send({ keep: [`${AT}lab/a/?speed=2#x`] })).at(-1), { pages: [`${AT}lab/a/`] });
-  assert.deepEqual(it.has(), [`a.js?v=${ONE}`, `a.wasm?v=${ONE}`, "dots.webp", `film.js?v=${ONE}`, `kit.js?v=${ONE}`, `lab.css?v=${ONE}`, "lab/a/", "late.wasm", `named.js?v=${ONE}`, `worker.js?v=${ONE}`]);
+  assert.deepEqual(it.has(), [`a.js?v=${ONE}`, `a.wasm?v=${ONE}`, "dots.webp", `film.js?v=${ONE}`, `kit.js?v=${ONE}`, `lab.css?v=${ONE}`, "lab/a/", `named.js?v=${ONE}`, `worker.js?v=${ONE}`]);
   it.net.up = false;
   assert.match(await it.get("lab/a/?speed=3", { mode: "navigate" }), /import \{ a \}/);
   assert.match(await it.get(`film.js?v=${ONE}`), /film/);
   assert.equal(await it.get("dots.webp"), "dots");
-  assert.equal(await it.get(`late.wasm?v=${ONE}`), "another program");
   await assert.rejects(it.get("lab/b/", { mode: "navigate" }), /no network/, "and one that was not is not there");
   assert.deepEqual([...it.stores.get("somebody else's")], [["x", "y"]]);
 });
@@ -149,7 +148,7 @@ test("a page asks for the worker at the top of its site, and only a front page h
 });
 
 /** Runs offline.js on a page: `cards` are the labs of its list, and `pages` what the worker says is kept. */
-async function open({ cards = [], pages = [], online = true, saveData = false, protocol = "https:" }) {
+async function open({ cards = [], pages = [], online = true, saveData = false, protocol = "https:", bound = false }) {
   const sent = [], heard = {}, told = { textContent: "" }, button = { hidden: true, disabled: false, addEventListener: (_, f) => (button.press = f) };
   const list = cards.map((name) => ({ away: false, querySelector: (it) => (it === "a" ? { href: `${AT}lab/${name}/?speed=1` } : name === "far" ? {} : null), classList: { toggle: (_, on) => void (list.find((it) => it.name === name).away = on) }, name }));
   let kept = pages.map((name) => `${AT}${name}`);
@@ -163,7 +162,8 @@ async function open({ cards = [], pages = [], online = true, saveData = false, p
   const navigator = { onLine: online, connection: { saveData }, serviceWorker: { register: async (url) => void asked.push(String(url)), ready: Promise.resolve({ active }) } };
   const document = {
     currentScript: { dataset: { up: cards.length ? "" : "../../" } }, readyState: "complete",
-    querySelector: (it) => (cards.length ? { ".kits .keep": button, ".kits .kept": told }[it] : null) ?? null, querySelectorAll: () => list,
+    documentElement: { innerHTML: `<script src="a.js?v=${ONE}">` },
+    querySelector: (it) => it.startsWith("meta") ? (bound ? {} : null) : (cards.length ? { ".kits .keep": button, ".kits .kept": told }[it] : null) ?? null, querySelectorAll: () => list,
   };
   vm.runInNewContext(readFileSync(new URL("offline.js", import.meta.url), "utf8"), {
     document, navigator, MessageChannel, URL, isSecureContext: true, location: { protocol, href: `${AT}${cards.length ? "?show=list" : "lab/a/?speed=2"}` },
@@ -175,12 +175,12 @@ async function open({ cards = [], pages = [], online = true, saveData = false, p
 
 test("a lab's page keeps itself, and the list of labs only once a lab is kept", async () => {
   const lab = await open({});
-  assert.deepEqual([lab.asked, lab.sent], [[`${AT}sw.js`], [{ keep: [`${AT}lab/a/`] }]]);
+  assert.deepEqual([lab.asked, lab.sent], [[`${AT}sw.js`], [{ keep: [`${AT}lab/a/`], marks: [ONE] }]]);
   const first = await open({ cards: ["a", "b"] });
   assert.deepEqual(first.sent, [{ list: true }]);
   assert.match(first.told.textContent, /A lab that you open is kept/);
   assert.equal(first.button.hidden, false);
-  assert.deepEqual((await open({ cards: ["a", "b"], pages: ["lab/a/"] })).sent, [{ list: true }, { keep: [AT] }]);
+  assert.deepEqual((await open({ cards: ["a", "b"], pages: ["lab/a/"] })).sent, [{ list: true }, { keep: [AT], marks: [ONE] }]);
   assert.deepEqual((await open({ saveData: true })).sent, [{ list: true }]);
   assert.deepEqual((await open({ protocol: "file:" })).asked, []);
 });
@@ -204,9 +204,10 @@ test("without a network the list says which labs work", async () => {
 test("a lab that needs the network, as its card says, is not asked for and not counted, and fades with the others", async () => {
   const it = await open({ cards: ["a", "far"] });
   it.button.press();
-  assert.deepEqual(it.sent.at(-1), { keep: [`${AT}lab/a/`, AT] });
+  assert.deepEqual(it.sent.at(-1), { keep: [`${AT}lab/a/`, AT], marks: [ONE] });
   assert.equal(it.told.textContent, "All labs but 1 are kept on this device and work without a network.");
-  const away = await open({ cards: ["a", "far"], pages: ["lab/a/"], online: false });
+  assert.deepEqual((await open({ bound: true })).sent, [], "opened by itself it is not kept either");
+  const away = await open({ cards: ["a", "far"], pages: ["lab/a/", "lab/far/"], online: false }); // kept by an earlier version of the site
   assert.deepEqual(away.list.map((card) => card.away), [false, true]);
 });
 
@@ -226,4 +227,42 @@ test("kept.mjs tells a kit what its worker keeps of a built site, and what a pag
     put("lab/a.js", 'import "./b.js"; import "./gone.js";');
     assert.deepEqual(await kept(site).keep(["lab/a/"]), { kept: 0, of: 1, failed: 1 });
   } finally { rmSync(site, { recursive: true, force: true }); }
+});
+
+test("a tab that is still open in the old version finds the rest of its files, until it is closed", async () => {
+  const it = browser(site(ONE));
+  const [a, b, elsewhere] = [{ id: 1, url: `${AT}lab/a/` }, { id: 2, url: `${AT}lab/b/` }, { id: 3, url: "https://kits.example/SRKit/" }];
+  it.tabs.push(a, elsewhere);
+  await it.send({ keep: [a.url], marks: [ONE] }, a);
+  it.net.files = site(TWO);
+  it.tabs.push(b);
+  await it.send({ keep: [b.url], marks: [TWO] }, b);
+  it.net.up = false;
+  assert.match(await it.get(`film.js?v=${ONE}`), /film 1111/, "for the old tab");
+  assert.match(await it.get(`film.js?v=${TWO}`), /film 2222/, "and for the new one");
+  it.net.up = true;
+  it.tabs.splice(1, 2);
+  await it.send({ keep: [a.url], marks: [ONE] }, a);
+  assert.ok(it.has().includes(`film.js?v=${ONE}`), "the old tab is the one that asks");
+  await it.send({ keep: [a.url], marks: [TWO] }, a);
+  assert.deepEqual(it.has().filter((name) => name.includes(ONE)), []);
+});
+
+test("a marked file is never answered with one that has no mark", async () => {
+  const it = browser(site(ONE, { "lab/c/": '<script src="../../c.js"></script>', "c.js": "// of some version" }));
+  await it.send({ keep: [`${AT}lab/c/`] });
+  it.net.up = false;
+  assert.match(await it.get("c.js"), /some version/);
+  await assert.rejects(it.get(`c.js?v=${TWO}`), /no network/);
+});
+
+test("a page is not kept without a file that it says it needs, nor one that says it needs the network", async () => {
+  const files = site(ONE);
+  delete files[`a.wasm?v=${ONE}`];
+  const it = browser(files);
+  assert.deepEqual((await it.send({ keep: [`${AT}lab/a/`] })).slice(0, 1), [{ kept: 0, of: 1, failed: 1 }]);
+  it.net.files = site(ONE);
+  await it.send({ keep: [`${AT}lab/a/`] });
+  it.net.files["lab/a/"] = '<meta name="offline" content="none">';
+  assert.deepEqual((await it.send({ keep: [`${AT}lab/a/`] })).at(-1), { pages: [] });
 });

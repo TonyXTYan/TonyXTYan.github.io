@@ -22,7 +22,7 @@ export function kept(site) {
     if (!existsSync(file) || !statSync(file).isFile()) return new Response("", { status: 404 });
     return new Response(readFileSync(file), { headers: { "content-type": TYPES[/\.(\w+)$/.exec(file)?.[1]] ?? "application/octet-stream" } });
   };
-  const self = { registration: { scope: AT }, clients: {}, addEventListener: (type, f) => (heard[type] = f) };
+  const self = { registration: { scope: AT }, clients: { matchAll: async () => [] }, addEventListener: (type, f) => (heard[type] = f) };
   vm.runInNewContext(readFileSync(join(site, "sw.js"), "utf8"), { self, caches: { open: async () => store }, fetch, URL, Response, Promise, Set, Map, setTimeout, clearTimeout });
   const way = (url) => url.slice(AT.length).replace(/\?.*$/, "");
   return {

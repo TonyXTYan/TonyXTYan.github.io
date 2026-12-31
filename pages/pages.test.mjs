@@ -165,6 +165,13 @@ test("the site of a kit is built from its folder of labs, and a lab that is half
   for (const file of ["js/kit.js", "lab/new-lab/lab.js", "lab/new-lab/picture.svg", "pages.css"]) assert.ok(existsSync(join(out, file)), file);
   assert.ok(!existsSync(join(out, "lab/new-lab/lab.json")));
   for (const text of [front, page]) assert.doesNotMatch(text, /undefined|NaN|\[object/);
+  // every style and script has the mark of this version in its address, and a new one when any of them changes
+  const mark = /pages\.css\?v=([0-9a-f]{10})"/.exec(front)[1];
+  assert.ok(page.includes(`href="../../pages.css?v=${mark}"`) && page.includes(`src="lab.js?v=${mark}"`));
+  assert.equal(readFileSync(join(out, "lab/new-lab/lab.js"), "utf8"), `import "../../js/kit.js?v=${mark}";\n`);
+  writeFileSync(join(root, "js/kit.js"), "export const two = 3;\n");
+  write({ kit: "CMKit", root, out, code: "https://github.com/TonyXTYan/CMKit/blob/main/" });
+  assert.ok(!readFileSync(join(out, "lab/new-lab/index.html"), "utf8").includes(mark));
   rmSync(root, { recursive: true });
 });
 
