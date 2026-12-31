@@ -265,7 +265,7 @@ test("with more contrast words stand out by 10 to 1 and lines by 3 to 1, dark an
   for (const [, white, text] of rules) {
     const its = Object.fromEntries([...text.matchAll(/--(\w+): (#\w{6})/g)].map((m) => [m[1], m[2]])), paper = white ? "#ffffff" : "#000000";
     for (const name of ["ink", "text", "strong", "soft"]) for (const under of [paper, its.well, its.panel, its.code]) assert.ok(apart(its[name], under) >= 10, `${name} on ${under}: ${apart(its[name], under)}`);
-    for (const name of ["line", "edge", "mid"]) assert.ok(apart(its[name], paper) >= 3, name);
+    for (const name of ["line", "edge", "mid", "trough"]) assert.ok(apart(its[name], paper) >= 3, name);
     const accents = [...read("pages.css").matchAll(/^\[data-kit[^{]*\{ --accent: (#\w{6}); \}/gm)].filter((m) => m[0].includes("light") === Boolean(white));
     assert.ok(accents.length > 6);
     for (const [, accent] of accents) assert.ok(apart(accent, paper) >= 4.5, accent);
