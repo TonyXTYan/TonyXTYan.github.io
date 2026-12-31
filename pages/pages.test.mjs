@@ -428,7 +428,10 @@ test("the menu has a row for graphics only where a lab can be set, and says what
   assert.doesNotMatch(made[0].html, /graphics/);
   let choice = "auto", tell;
   page.labGraphics = { levels: ["auto", "lowest", "low", "medium", "high"], get: () => choice, now: () => "low", set: (it) => { choice = it; tell(); }, on: (f) => { tell = f; } };
-  heard["lab-ready"](); // the lab comes only now, into a menu that is open
+  const before = made[0].html;
+  made[0].style.top = "where it was";
+  heard["lab-ready"](); // the lab comes only now, while a finger may be down on the open menu
+  assert.deepEqual([made[0].html, made[0].style.top], [before, "where it was"]);
   press();
   press();
   assert.equal(made.length, 1);
