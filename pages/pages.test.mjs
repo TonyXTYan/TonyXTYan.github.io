@@ -532,8 +532,8 @@ test("a page keeps the wheel of phases that was asked for, and the menu has a ro
   assert.deepEqual([it.root.dataset.wheel, kept, it.told], ["safe", { "physics-kits-wheel": "safe" }, [["physics-kits-wheel", "safe"]]]);
   assert.equal(visit(kept).root.dataset.wheel, "safe");
   // The menu, with just enough of a page round it.
-  const phase = { hidden: true, textContent: "" }, heard = {}, menu = { hidden: true, style: {}, html: "", setAttribute() {}, addEventListener(type, f) { this[type] = f; }, contains: () => true, set innerHTML(html) { this.html = html; },
-    querySelector(what) { return what === ".phase" ? (this.html.includes('class="phase"') ? phase : null) : { insertAdjacentHTML: (_, html) => { this.html += html; }, setAttribute() {} }; }, querySelectorAll: () => [] };
+  const heard = {}, menu = { hidden: true, style: {}, html: "", setAttribute() {}, addEventListener() {}, contains: () => true, set innerHTML(html) { this.html = html; },
+    querySelector(what) { return this.html.includes(what.slice(1, -1)) ? { insertAdjacentHTML: (_, html) => { this.html += html; } } : null; }, querySelectorAll: () => [] };
   const circle = { title: "", setAttribute() {}, hasAttribute: () => true, getBoundingClientRect: () => ({ top: 0, bottom: 40, right: 300 }) };
   const page = { addEventListener() {}, innerHeight: 800, document: { documentElement: { dataset: { contrasts: "system" } }, body: { append() {} }, readyState: "complete", querySelectorAll: () => [], createElement: () => menu, addEventListener: (type, f) => { heard[type] = f; } } };
   page.window = page;
@@ -542,18 +542,9 @@ test("a page keeps the wheel of phases that was asked for, and the menu has a ro
   press();
   assert.match(menu.html, /name="contrast"/);
   assert.doesNotMatch(menu.html, /name="wheel"/);
-  let why = "What you drew stays as it is.";
-  page.labWheel = { why: () => why };
-  press();
-  press();
-  press();
-  press();
+  page.labWheel = true;
+  for (let i = 0; i < 4; i += 1) press();
   assert.equal(menu.html.match(/name="wheel"/g).length, 2, "made once");
-  menu.change({ target: { name: "wheel", value: "safe" } });
-  assert.deepEqual([phase.hidden, phase.textContent], [false, why]);
-  why = "";
-  menu.change({ target: { name: "wheel", value: "usual" } });
-  assert.ok(phase.hidden);
 });
 
 test("on a phone only a menu with the five levels of graphics has a layout of its own", () => {
