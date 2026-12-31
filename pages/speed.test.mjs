@@ -40,7 +40,7 @@ function open(labs, search = "") {
   /** What a frame gets once it is on the page: its own window, with the lab in it. */
   const world = (frame) => {
     if (frame.tag !== "iframe") return;
-    const { ms = 16, breaks = false, throws = "", levels = null, other = false, share = null, pause = 0 } = labs[/demo\/(.*)\//.exec(frame.src)[1]];
+    const { ms = 16, breaks = false, throws = "", levels = null, other = false, share = null, pause = 0, rest = false } = labs[/demo\/(.*)\//.exec(frame.src)[1]];
     const failed = new El("p"), play = Object.assign(new El("button"), { textContent: "Play" });
     play.addEventListener("click", () => touched.push("play"));
     const slider = { min: "0", max: "10", value: "4", isConnected: true, dispatchEvent() { touched.push(this.value); store["QMKit/x"] = this.value; } };
@@ -49,7 +49,7 @@ function open(labs, search = "") {
       labGraphics: levels && { levels: ["auto", ...levels], get: () => chosen.level, now: () => (chosen.level === "auto" ? levels[0] : chosen.level), set: (it) => { set.push(it); chosen.level = it; } },
     };
     slider.ownerDocument = { defaultView: frame.contentWindow };
-    let asked = 0; // once a frame. `share` of the frames have something new of the lab in them, but for a pause after the first `pause`
+    let asked = 0; // once a frame. `share` of the frames have something new of the lab in them, but for a pause after the first `pause`. It says that it is at `rest` then, or does not
     const drawn = () => { asked++; return Math.floor((pause && asked > pause ? Math.max(pause, asked - 60) : asked) * share); };
     setTimeout(() => {
       frame.contentDocument = {
@@ -57,7 +57,7 @@ function open(labs, search = "") {
         querySelectorAll: (it) => (it.includes("canvas") ? [{ width: 800, height: 500 }] : it.includes("button") ? [play] : [slider]),
       };
       setTimeout(() => {
-        if (!breaks && !other) frame.contentWindow.labReady = { how: () => "js", ...(share !== null && { drawn, playing: () => share > 0 }) };
+        if (!breaks && !other) frame.contentWindow.labReady = { how: () => "js", ...(share !== null && { drawn, playing: () => share > 0 && !(rest && asked >= pause && asked < pause + 60) }) };
       }, labs[Object.keys(labs)[0]].early ? 0 : 12);
     }, 2);
   };
@@ -122,10 +122,13 @@ test("a lab whose pictures come slower than the browser could draw is told by it
   assert.equal(dialog.find("td")[1].textContent, String(it.pictures));
 });
 
-test("the pause before a lab starts over is no part of its pace", async () => {
-  const page = open({ bell: { share: 1, pause: 20 }, golf: { share: 0.5, ms: 10 } }, "?seconds=2&speed");
+test("the rest before a lab starts over is no part of its pace, and a lab that stands still while it should move is slow", async () => {
+  const page = open({ bell: { share: 1, pause: 20, rest: true }, golf: { share: 0.5, ms: 10 }, cat: { share: 1, pause: 8 } }, "?seconds=2&speed");
   const { results } = await page.over();
-  assert.deepEqual(results.map(({ pictures }) => pictures), [63, 50]);
+  const [rests, half, stands] = results;
+  assert.ok(rests.pictures >= 60 && rests.gap < 40, `${rests.pictures}, ${rests.gap} ms`);
+  assert.equal(half.pictures, 50);
+  assert.ok(stands.pictures < 45 && stands.gap > 900, `${stands.pictures}, ${stands.gap} ms`);
 });
 
 test("what was measured while the page was put away counts for nothing", async () => {
