@@ -35,13 +35,13 @@ test("the style of the bar is the same in there, under one name", () => {
 });
 
 /** Runs lab.js on a bar with buttons that note what is done to them. */
-function run({ share = null, more = {} } = {}) {
+function run({ share = null, section = null, more = {} } = {}) {
   const heard = {};
   const made = {};
   const root = { dataset: { panel: "right" }, requestFullscreen: async () => { root.filled = true; } };
   const make = (name) => made[name] ??= { hidden: true, textContent: "", at: {}, on: {}, setAttribute(key, value) { this.at[key] = value; }, addEventListener(type, does) { this.on[type] = does; } };
   const world = {
-    document: { documentElement: root, fullscreenEnabled: true, fullscreenElement: null, querySelector: (which) => (which === ".demo" ? null : which === ".share" ? share : make(which.replace(/^\.labbar ?\.?/, ""))), addEventListener() {} },
+    document: { documentElement: root, fullscreenEnabled: true, fullscreenElement: null, querySelector: (which) => (which === ".demo" ? section : which === ".share" ? share : make(which.replace(/^\.labbar ?\.?/, ""))), addEventListener() {} },
     addEventListener: (type, does) => { heard[type] = does; }, dispatchEvent() {}, setTimeout: () => 0, clearTimeout() {}, URLSearchParams,
     location: { origin: "https://example.org", pathname: "/lab/", search: "" }, navigator: { clipboard: { writeText: async (text) => { world.copied = text; } } },
     MutationObserver: class { constructor(does) { world.changed = does; } observe() {} }, ...more,
@@ -112,6 +112,34 @@ test("the bar is measured again when its link button comes or goes", () => {
   const before = measured;
   world.changed();
   assert.equal(measured, before, "and not when nothing came or went");
+});
+
+test("a row under the bar goes back into it once the focus has left it, and never while something in it is in use", () => {
+  const { root, made, world, ready } = run({ more: { ResizeObserver: class { observe() {} }, setTimeout: (does) => does() } });
+  const { own, link } = made, bar = made[""];
+  link.before = () => { own.parentElement = bar; };
+  bar.after = () => { own.parentElement = null; };
+  own.contains = (it) => it === "word";
+  Object.assign(bar, { scrollWidth: 340, clientWidth: 320 });
+  ready({ url: () => "", side() { root.dataset.panel = "hidden"; } });
+  assert.equal(own.parentElement, null);
+  bar.scrollWidth = 300;
+  world.document.activeElement = "word";
+  own.on.focusout();
+  assert.equal(own.parentElement, null, "from one word of the row to the next");
+  world.document.activeElement = "elsewhere";
+  own.on.focusout();
+  assert.equal(own.parentElement, bar);
+});
+
+test("a link copied from the bar says which look the page has, as one from the panel does", async () => {
+  const { world, root, made: { link }, ready } = run({ section: { classList: { contains: () => true, toggle() {} } } });
+  ready({ link: () => "height=8" });
+  await link.on.click();
+  assert.equal(world.copied, "https://example.org/lab/?height=8&panel=off");
+  root.dataset.look = "academic";
+  await link.on.click();
+  assert.equal(world.copied, "https://example.org/lab/?height=8&panel=off&look=academic");
 });
 
 test("what Lean has proved is told once, under the lab, with the ways to all of it", () => {
