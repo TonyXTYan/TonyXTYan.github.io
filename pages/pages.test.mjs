@@ -584,3 +584,8 @@ test("on a phone only a menu with the five levels of graphics has a layout of it
     for (const [, who, what] of narrow) assert.ok(who.includes(".view.levels") || /^\s*max-width:[^;]*;?\s*$/.test(what), `${file}: ${who.trim()}`);
   }
 });
+
+test("the hub and other kits can lead straight to a MathKit lab", () => {
+  assert.equal(address("MathKit", "diffusion"), "https://tonyxtyan.github.io/MathKit/lab/diffusion/");
+  assert.ok(foot({ kit: "QMKit" }).includes('href="https://tonyxtyan.github.io/MathKit/"'));
+});

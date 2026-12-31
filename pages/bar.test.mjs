@@ -157,3 +157,14 @@ test("what Lean has proved is told once, under the lab, with the ways to all of 
   assert.match(html, /<dt>Supported by Lean<\/dt><dd><a href="https:\/\/example\.org\/x\.lean">One thing<\/a><br>\n<a href="docs\/proofs\/">All that is proved<\/a><br>/);
   assert.doesNotMatch(readMore({ docs: read.docs, proofs: ["docs/proofs/", "All that is proved"] }), /Lean/, "and a lab without a theorem says nothing of it");
 });
+
+test("a narrow lab keeps the way back named and the copy message clear of the tools", () => {
+  const home = bar({ kit: "ThermoKit", home: "../../", read, look });
+  assert.match(home, /class="all" [^>]*aria-label="All ThermoKit labs"/);
+  assert.match(home, /class="told" role="status"/);
+  for (const css of [readFileSync(new URL("pages.css", import.meta.url), "utf8"), belowCss()]) {
+    assert.ok(css.includes(".labbar .all span { display: none; }"));
+    assert.ok(css.includes(".labbar .told:not(:empty) { position: absolute;"));
+    assert.ok(css.includes(".labbar > .tool, ") && css.includes(".labbar > .look { width: 40px;"));
+  }
+});
