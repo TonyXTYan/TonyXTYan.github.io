@@ -14,10 +14,10 @@ const site = (v, more = {}) => ({
   "lab/b/": `<link rel="stylesheet" href="../../lab.css?v=${v}"><script type="module" src="../../b.js?v=${v}"></script>`,
   "embed/a/": `<script src="../../a.js?v=${v}"></script>`,
   [`grid.css?v=${v}`]: `/* grid ${v} */`, [`lab.css?v=${v}`]: `body { background: url("dots.webp") } /* ${v} */`,
-  [`a.js?v=${v}`]: `import "./kit.js?v=${v}"; import("./film.js?v=${v}"); new Worker(new URL("./worker.js?v=${v}", import.meta.url)); // a ${v}`,
+  [`a.js?v=${v}`]: `import "./kit.js?v=${v}"; import("./film.js?v=${v}"); new Worker(new URL("./worker.js?v=${v}", import.meta.url)); get(\`./late.wasm\${mark}\`); // a ${v}`,
   [`b.js?v=${v}`]: `import "./kit.js?v=${v}"; // b ${v}`, [`kit.js?v=${v}`]: `// kit ${v}`, [`film.js?v=${v}`]: `// film ${v}`, [`worker.js?v=${v}`]: `import "./kit.js?v=${v}";`,
   [`named.js?v=${v}`]: `// named ${v}`, [`a.wasm?v=${v}`]: "a program",
-  "a.webp": "a picture", "dots.webp": "dots", "a.mp4": "a film", ...more,
+  "late.wasm": "another program", "a.webp": "a picture", "dots.webp": "dots", "a.mp4": "a film", ...more,
 });
 const [ONE, TWO] = ["1111111111", "2222222222"];
 
@@ -39,7 +39,7 @@ function browser(files) {
     if (net.slow) await new Promise((go) => setTimeout(go, net.slow));
     if (!net.up) throw new TypeError("no network");
     const file = url.replace(AT, "").replace(/(\/|^)\?(?!v=).*$/, "$1");
-    const text = net.files[file];
+    const text = net.files[file] ?? net.files[file.replace(/\?.*$/, "")];
     if (text === undefined) return new Response("not here", { status: 404 });
     return new Response(text, { headers: { "content-type": TYPES[/\.(\w+)(\?|$)/.exec(file)?.[1] ?? "html"] ?? "" } });
   };
@@ -64,11 +64,12 @@ function browser(files) {
 test("a lab that was opened works without a network, with all that its scripts ask for later", async () => {
   const it = browser(site(ONE));
   assert.deepEqual((await it.send({ keep: [`${AT}lab/a/?speed=2#x`] })).at(-1), { pages: [`${AT}lab/a/`] });
-  assert.deepEqual(it.has(), [`a.js?v=${ONE}`, `a.wasm?v=${ONE}`, "dots.webp", `film.js?v=${ONE}`, `kit.js?v=${ONE}`, `lab.css?v=${ONE}`, "lab/a/", `named.js?v=${ONE}`, `worker.js?v=${ONE}`]);
+  assert.deepEqual(it.has(), [`a.js?v=${ONE}`, `a.wasm?v=${ONE}`, "dots.webp", `film.js?v=${ONE}`, `kit.js?v=${ONE}`, `lab.css?v=${ONE}`, "lab/a/", "late.wasm", `named.js?v=${ONE}`, `worker.js?v=${ONE}`]);
   it.net.up = false;
   assert.match(await it.get("lab/a/?speed=3", { mode: "navigate" }), /import \{ a \}/);
   assert.match(await it.get(`film.js?v=${ONE}`), /film/);
   assert.equal(await it.get("dots.webp"), "dots");
+  assert.equal(await it.get(`late.wasm?v=${ONE}`), "another program");
   await assert.rejects(it.get("lab/b/", { mode: "navigate" }), /no network/, "and one that was not is not there");
   assert.deepEqual([...it.stores.get("somebody else's")], [["x", "y"]]);
 });

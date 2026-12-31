@@ -40,7 +40,7 @@ function parts(url, type, text) {
     for (const [, it] of tag.matchAll(/\b(?:href|src|poster)="([^"#]+)"/g)) add(it);
   }
   const script = type.includes("html") ? [...text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(([, it]) => it).join("\n") : type.includes("javascript") ? text : "";
-  for (const [, it] of script.matchAll(/["'](\.\.?\/[\w./-]+\.(?:js|mjs|wasm|json|webp|png|jpg|svg|bin|woff2)(?:\?v=[0-9a-f]{10})?)["']/g)) add(it);
+  for (const [, it] of script.matchAll(/["'`](\.\.?\/[\w./-]+\.(?:js|mjs|wasm|json|webp|png|jpg|svg|bin|woff2)(?:\?v=[0-9a-f]{10})?)(?:["'`]|\$\{)/g)) add(it);
   if (type.includes("css")) for (const [, it] of text.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) if (!it.startsWith("data:")) add(it);
   return found.filter((it) => (here(it) && !isPage(it) && !/\.(?:mp4|webm|pdf)$/.test(it)) || FONTS.test(it));
 }
@@ -128,6 +128,8 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || request.headers.has("range")) return;
   if (request.mode === "navigate") { if (here(url)) event.respondWith(page(request)); return; }
   if (!url.startsWith(SCOPE) && !FONTS.test(url)) return;
-  if (mark(url)) event.respondWith(kept(url).then((it) => it ?? fetch(request)));
-  else event.respondWith(fetch(request).catch(async (error) => { const it = await kept(url); if (it) return it; throw error; }));
+  // A script may add the mark to the name of a file only as it asks for it, a .wasm say. That is kept without one, and is there where nothing else is.
+  const last = async (error) => { const it = await kept(url.replace(/\?.*$/, "")) ?? await kept(url); if (it) return it; throw error; };
+  if (mark(url)) event.respondWith(kept(url).then((it) => it ?? fetch(request).catch(last)));
+  else event.respondWith(fetch(request).catch(last));
 });
