@@ -530,7 +530,7 @@ test("a page keeps the wheel of phases that was asked for, and the menu has a ro
     const page = { document: { documentElement: root, querySelector: () => ({}), querySelectorAll: () => [], addEventListener: (type, f) => { heard[type] = f; } }, addEventListener: (type, f) => { heard[type] = f; },
       CustomEvent: class { constructor(type, { detail }) { Object.assign(this, { type, detail }); } }, dispatchEvent: (e) => told.push([e.type, e.detail]), localStorage: { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } } };
     runInNewContext(/<script>([\s\S]*?)<\/script>/.exec(dressed())[1], page);
-    return { root, told, pick: (value) => heard.change({ target: { name: "wheel", value } }) };
+    return { root, told, pick: (value, name = "wheel") => heard.change({ target: { name, value } }) };
   };
   const kept = {}, it = visit(kept);
   assert.equal(it.root.dataset.wheel, "usual");
@@ -538,11 +538,14 @@ test("a page keeps the wheel of phases that was asked for, and the menu has a ro
   it.pick("safe");
   assert.deepEqual([it.root.dataset.wheel, kept, it.told], ["safe", { "physics-kits-wheel": "safe" }, [["physics-kits-wheel", "safe"]]]);
   assert.equal(visit(kept).root.dataset.wheel, "safe");
+  assert.equal(it.root.dataset.hdr, "on", "what glows is brighter than white until somebody asks for less");
+  it.pick("off", "hdr");
+  assert.deepEqual([visit(kept).root.dataset.hdr, it.told.at(-1)], ["off", ["physics-kits-hdr", "off"]]);
   // The menu, with just enough of a page round it.
   const heard = {}, menu = { hidden: true, style: {}, html: "", setAttribute() {}, addEventListener() {}, contains: () => true, set innerHTML(html) { this.html = html; },
-    querySelector(what) { return this.html.includes(what.slice(1, -1)) ? { insertAdjacentHTML: (_, html) => { this.html += html; } } : null; }, querySelectorAll: () => [] };
+    rows: {}, querySelector(what) { return this.html.includes(what.slice(1, -1)) ? (this.rows[what] ??= { insertAdjacentHTML: (_, html) => { this.html += html; } }) : null; }, querySelectorAll: () => [] };
   const circle = { title: "", setAttribute() {}, hasAttribute: () => true, getBoundingClientRect: () => ({ top: 0, bottom: 40, right: 300 }) };
-  const page = { addEventListener() {}, innerHeight: 800, document: { documentElement: { dataset: { contrasts: "system" } }, body: { append() {} }, readyState: "complete", querySelectorAll: () => [], createElement: () => menu, addEventListener: (type, f) => { heard[type] = f; } } };
+  const wide = {}, page = { addEventListener: (type, f) => { wide[type] = f; }, innerHeight: 800, document: { documentElement: { dataset: { contrasts: "system" } }, body: { append() {} }, readyState: "complete", querySelectorAll: () => [], createElement: () => menu, addEventListener: (type, f) => { heard[type] = f; } } };
   page.window = page;
   runInNewContext(readFileSync(new URL("view.js", import.meta.url), "utf8"), page);
   const press = () => heard.click({ detail: 1, stopPropagation() {}, target: { closest: () => circle } });
@@ -552,6 +555,22 @@ test("a page keeps the wheel of phases that was asked for, and the menu has a ro
   page.labWheel = true;
   for (let i = 0; i < 4; i += 1) press();
   assert.equal(menu.html.match(/name="wheel"/g).length, 2, "made once");
+  assert.doesNotMatch(menu.html, /name="hdr"/);
+  page.labHdr = true;
+  for (let i = 0; i < 4; i += 1) press();
+  assert.equal(menu.html.match(/name="hdr"/g).length, 2, "and so for a lab that is brighter than white");
+  page.labHdr = false;
+  for (let i = 0; i < 2; i += 1) press();
+  assert.deepEqual([menu.rows['[data-row="hdr"]'].hidden, menu.rows['[data-row="wheel"]'].hidden], [true, false], "until its window is on another screen");
+  // Another tab switches it off while the menu is open here.
+  const its = ["on", "off"].map((value) => ({ name: "hdr", value, checked: value === "on" }));
+  menu.querySelectorAll = () => its;
+  Object.assign(page, { labHdr: true });
+  page.document.documentElement.dataset.hdr = "on";
+  if (menu.hidden) press();
+  page.document.documentElement.dataset.hdr = "off";
+  wide.storage();
+  assert.deepEqual(its.map(({ checked }) => checked), [false, true]);
 });
 
 test("on a phone only a menu with the five levels of graphics has a layout of its own", () => {
