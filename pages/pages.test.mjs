@@ -543,7 +543,7 @@ test("a page keeps the wheel of phases that was asked for, and the menu has a ro
   assert.deepEqual([visit(kept).root.dataset.hdr, it.told.at(-1)], ["off", ["physics-kits-hdr", "off"]]);
   // The menu, with just enough of a page round it.
   const heard = {}, menu = { hidden: true, style: {}, html: "", setAttribute() {}, addEventListener() {}, contains: () => true, set innerHTML(html) { this.html = html; },
-    querySelector(what) { return this.html.includes(what.slice(1, -1)) ? { insertAdjacentHTML: (_, html) => { this.html += html; } } : null; }, querySelectorAll: () => [] };
+    rows: {}, querySelector(what) { return this.html.includes(what.slice(1, -1)) ? (this.rows[what] ??= { insertAdjacentHTML: (_, html) => { this.html += html; } }) : null; }, querySelectorAll: () => [] };
   const circle = { title: "", setAttribute() {}, hasAttribute: () => true, getBoundingClientRect: () => ({ top: 0, bottom: 40, right: 300 }) };
   const page = { addEventListener() {}, innerHeight: 800, document: { documentElement: { dataset: { contrasts: "system" } }, body: { append() {} }, readyState: "complete", querySelectorAll: () => [], createElement: () => menu, addEventListener: (type, f) => { heard[type] = f; } } };
   page.window = page;
@@ -559,6 +559,9 @@ test("a page keeps the wheel of phases that was asked for, and the menu has a ro
   page.labHdr = true;
   for (let i = 0; i < 4; i += 1) press();
   assert.equal(menu.html.match(/name="hdr"/g).length, 2, "and so for a lab that is brighter than white");
+  page.labHdr = false;
+  for (let i = 0; i < 2; i += 1) press();
+  assert.deepEqual([menu.rows['[data-row="hdr"]'].hidden, menu.rows['[data-row="wheel"]'].hidden], [true, false], "until its window is on another screen");
 });
 
 test("on a phone only a menu with the five levels of graphics has a layout of its own", () => {
