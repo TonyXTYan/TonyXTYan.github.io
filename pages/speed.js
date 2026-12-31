@@ -78,7 +78,9 @@
     stage.replaceChildren(frame);
     try {
       const began = performance.now(), failed = () => page?.querySelector(".failed:not([hidden])");
-      while (!ready && !failed() && performance.now() - began < PATIENCE) await sleep(20);
+      const other = () => page?.readyState === "complete" && !page.querySelector(".labbar, #lab-bar"); // a page of the list that is no lab, such as a benchmark
+      while (!ready && !failed() && !other() && performance.now() - began < PATIENCE) await sleep(20);
+      if (!ready && other()) return [];
       const opened = Math.round(performance.now() - began), it = { lab: `${kit}/${name}`, title };
       if (!ready) return [{ ...it, opened: null, error: failed() ? "did not start" : `was not there after ${PATIENCE / 1000} s`, errors }];
       const win = frame.contentWindow, graphics = win.labGraphics, was = graphics?.get();

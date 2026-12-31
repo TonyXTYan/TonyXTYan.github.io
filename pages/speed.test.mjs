@@ -40,7 +40,7 @@ function open(labs, search = "") {
   /** What a frame gets once it is on the page: its own window, with the lab in it. */
   const world = (frame) => {
     if (frame.tag !== "iframe") return;
-    const { ms = 16, breaks = false, throws = "", levels = null, late = false } = labs[/demo\/(.*)\//.exec(frame.src)[1]];
+    const { ms = 16, breaks = false, throws = "", levels = null, other = false } = labs[/demo\/(.*)\//.exec(frame.src)[1]];
     const heard = {};
     const failed = new El("p"), play = Object.assign(new El("button"), { textContent: "Play" });
     play.addEventListener("click", () => touched.push("play"));
@@ -53,12 +53,12 @@ function open(labs, search = "") {
     let drawn = 0;
     setTimeout(() => {
       frame.contentDocument = {
-        URL: frame.src, querySelector: (it) => (it.startsWith(".failed") && breaks ? failed : null),
+        URL: frame.src, readyState: "complete", querySelector: (it) => (it.startsWith(".failed") ? (breaks ? failed : null) : it.startsWith(".labbar") && !other ? {} : null),
         querySelectorAll: (it) => (it.includes("canvas") ? [{ width: 800, height: 500 }] : it.includes("button") ? [play] : [slider]),
       };
       setTimeout(() => {
         if (throws) frame.contentWindow.console.error(throws);
-        if (!breaks && !late) heard["lab-ready"]({ detail: { how: () => "js", drawn: () => (drawn += 5) } });
+        if (!breaks && !other) heard["lab-ready"]({ detail: { how: () => "js", drawn: () => (drawn += 5) } });
       }, 12);
     }, 2);
   };
@@ -83,7 +83,7 @@ function open(labs, search = "") {
 }
 
 test("every lab is opened and watched, and what it did is told, the slowest first", async () => {
-  const page = open({ bell: {}, golf: { ms: 40, throws: "no light" }, cat: { breaks: true }, "xr/room": {} });
+  const page = open({ bell: {}, golf: { ms: 40, throws: "no light" }, cat: { breaks: true }, "xr/room": {}, gpu: { other: true } });
   assert.equal(page.button.hidden, false);
   assert.equal(page.world.labSpeed, undefined, "and nothing starts by itself");
   page.button.click();
