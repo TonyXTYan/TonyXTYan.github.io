@@ -94,6 +94,8 @@ test("every lab is opened and watched, and what it did is told, the slowest firs
   const [dialog] = page.body.find("dialog");
   assert.match(dialog.find("h2")[0].textContent, /^1 of 3 had 45 new pictures a second or more/);
   assert.deepEqual(dialog.find("tr").slice(1).map((it) => it.find("td")[0].textContent), ["The cat", "The golf", "The bell"]);
+  assert.deepEqual(dialog.find("tr").slice(1).map((it) => it.find("td")[1].textContent), ["", "up to 25", "up to 63"], "none of them counted");
+  assert.equal(page.world.labSpeed.now, "gpu", "the one that was open last");
   assert.deepEqual(page.store, { "QMKit/bell": "mine" }, "the settings of this tab are as they were");
   dialog.find("button").at(-1).click();
   assert.deepEqual([page.body.kids.length, page.film.paused], [0, false]);

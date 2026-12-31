@@ -134,16 +134,17 @@ const DEVICES = { chrome, safari: () => safari("safari"), iphone: () => safari("
 // --- the test ----------------------------------------------------------------------------------------------------------------------------------------------------
 
 /**
- * Has the front page of a kit go through its labs, and gives `{ about, results }`. `browser()` gives the browser, and `browser(true)` a new one in its place. A lab that does nothing for
- * `patience` ms, because it hangs or has taken the page with it, is told as such, and a new browser goes on after it.
+ * Has the front page of a kit go through its labs, and gives `{ about, results }`. `browser()` gives the browser, and `browser(true)` a new one in its place. Where nothing is done for
+ * `patience` ms, because a lab hangs or has taken the page with it, the lab that was open last has a new browser to itself, and the others go on after it. Only a lab that hangs alone is told
+ * as one that does: the page may have hung before it could say that it was at the next one already.
  */
-export async function sweep(browser, { site, kit, query = "", only = "", patience = 60000, look = 1500, say = () => {} }) {
-  const results = [], had = new Set();
-  let about = null, left = only, anew = false;
-  for (;;) {
-    const it = await browser(anew);
-    const run = `${kit}-${Date.now().toString(36)}-${had.size}`; // so that what an earlier page has found is never taken for this one's
-    await soon(it.go(`${site}${kit}/?speed=${run}${query}${left && `&only=${left}`}`), Math.max(patience, look));
+export async function sweep(browser, { site, kit, query = "", only = "", patience = 120000, look = 1500, say = () => {} }) {
+  const results = [], due = [only ? only.split(",") : null]; // null is all that the page has
+  let about = null;
+  for (let n = 0; due.length; n++) {
+    const its = due.shift(), it = await browser(n > 0);
+    const run = `${kit}-${Date.now().toString(36)}-${n}`; // so that what an earlier page has found is never taken for this one's
+    await soon(it.go(`${site}${kit}/?speed=${run}${query}${its ? `&only=${its.join(",")}` : ""}`), Math.max(patience, look));
     let state = null, step = -1, count = 0, since = Date.now();
     while (Date.now() - since < patience) {
       await sleep(look);
@@ -155,24 +156,24 @@ export async function sweep(browser, { site, kit, query = "", only = "", patienc
       if (state.done) break;
       if (state.step !== step) [step, since] = [state.step, Date.now()];
     }
-    if (!state) throw new Error(`${site}${kit}/ has no test of its labs, or did not open`);
-    about ??= state.about;
-    results.push(...state.results);
-    if (state.done) return { about, results };
-    for (const { lab } of state.results) had.add(lab.slice(kit.length + 1));
-    const [stuck, ...rest] = state.names.filter((name) => !had.has(name));
-    if (!stuck) return { about, results };
-    had.add(stuck);
-    results.push({ lab: `${kit}/${stuck}`, title: stuck, error: `nothing came for ${patience / 1000} s`, errors: [] });
-    say(results.at(-1));
-    if (!rest.length) return { about, results };
-    [left, anew] = [rest.join(","), true];
+    about ??= state?.about;
+    results.push(...(state?.results ?? []));
+    if (state?.done) continue;
+    const names = state?.names ?? its;
+    if (!names) throw new Error(`${site}${kit}/ has no test of its labs, or did not open`);
+    const last = names.indexOf(state?.now), at = Math.max(last, 0) + (state?.results.some(({ lab }) => lab === `${kit}/${state.now}`) ? 1 : 0);
+    if (names.length === 1) {
+      results.push({ lab: `${kit}/${names[0]}`, title: names[0], error: `nothing came for ${patience / 1000} s`, errors: [] });
+      say(results.at(-1));
+    } else due.unshift(...[names.slice(at, at + 1), names.slice(at + 1)].filter((some) => some.length));
   }
+  return { about, results };
 }
-/** New pictures a second: those of the lab where it counts them, and otherwise as many as the browser could draw. */
+/** The new pictures a second that a lab counted, or how often the browser could have drawn one that stood still or doesn't count. */
 const rate = ({ fps, pictures }) => Math.min(fps, pictures ?? Infinity);
+const told = (it) => (it.pictures == null ? `up to ${it.fps} pictures a second, by the browser alone` : `${rate(it)} pictures a second`);
 /** What is wrong with a line of the results, in words, or null. */
-export const wrong = (it, limit) => it.error || (it.errors.length ? `${it.errors.length} ${it.errors.length === 1 ? "error" : "errors"}: ${it.errors[0]}` : rate(it) < limit ? `${rate(it)} pictures a second` : null);
+export const wrong = (it, limit) => it.error || (it.errors.length ? `${it.errors.length} ${it.errors.length === 1 ? "error" : "errors"}: ${it.errors[0]}` : rate(it) < limit ? told(it) : null);
 
 async function main() {
   const { values: { on, kits, site, only, levels, controls, seconds, limit, out } } = parseArgs({ options: {
@@ -182,8 +183,7 @@ async function main() {
   } });
   const names = on.split(","), strange = names.find((name) => !DEVICES[name]);
   if (strange) throw new Error(`--on can be ${Object.keys(DEVICES).join(", ")}, not ${strange}`);
-  const watched = Number(seconds) || 2;
-  const query = `&seconds=${watched}${levels ? `&levels=${levels}` : ""}${controls ? "&controls" : ""}`;
+  const query = `&seconds=${Number(seconds) || 2}${levels ? `&levels=${levels}` : ""}${controls ? "&controls" : ""}`;
   const lines = [], file = resolve(out);
   mkdirSync(dirname(file), { recursive: true });
   let bad = 0, tested = 0;
@@ -207,10 +207,10 @@ async function main() {
         const say = (it) => {
           const why = wrong(it, Number(limit));
           if (why) bad++;
-          console.log(`  ${why ? "✗" : "✓"} ${it.lab.split("/")[1]}${it.asked && levels ? ` on ${it.asked}` : ""}: ${why ?? `${rate(it)} pictures a second${it.pictures == null ? ", as the browser could draw" : ""}${it.level ? `, ${it.level}` : ""}`}`);
+          console.log(`  ${why ? "✗" : "✓"} ${it.lab.split("/")[1]}${it.asked && levels ? ` on ${it.asked}` : ""}: ${why ?? `${told(it)}${it.level ? `, ${it.level}` : ""}`}`);
         };
         try {
-          const { about, results } = await sweep(give, { site, kit, query, only, say, patience: 60000 + 1000 * watched });
+          const { about, results } = await sweep(give, { site, kit, query, only, say });
           lines.push(...results.map((it) => ({ device: name, ...it, about })));
         } catch (e) {
           bad++;
