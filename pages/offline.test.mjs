@@ -22,6 +22,9 @@ const site = (v, more = {}) => ({
   [`named.js?v=${v}`]: `// named ${v}`, [`a.wasm?v=${v}`]: "a program",
   "a.webp": "a picture", "dots.webp": "dots", "a.mp4": "a film", ...more,
 });
+/** A request as a cache gives it back. A cache takes such a one or an address, and reads anything else as text: an object with a url is "[object Object]" to it. */
+class Asked { constructor(url) { this.url = url; } }
+const address = (it) => (it instanceof Asked ? it.url : String(it));
 const [ONE, TWO] = ["1111111111", "2222222222"];
 
 /** A browser's worker for that site: `files` is what the network has, `up` whether there is one. */
@@ -32,8 +35,8 @@ function browser(files) {
     if (!stores.has(name)) stores.set(name, new Map());
     const its = stores.get(name);
     return {
-      match: async (url) => its.get(url.url ?? url)?.clone(), put: async (url, answer) => void its.set(url.url ?? url, answer),
-      keys: async () => [...its.keys()].map((url) => ({ url })), delete: async (it) => its.delete(it.url),
+      match: async (it) => its.get(address(it))?.clone(), put: async (it, answer) => void its.set(address(it), answer),
+      keys: async () => [...its.keys()].map((url) => new Asked(url)), delete: async (it) => its.delete(address(it)),
     };
   };
   const fetch = async (request) => {
