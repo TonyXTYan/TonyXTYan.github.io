@@ -148,7 +148,7 @@ test("a page asks for the worker at the top of its site, and only a front page h
 /** Runs offline.js on a page: `cards` are the labs of its list, and `pages` what the worker says is kept. */
 async function open({ cards = [], pages = [], online = true, saveData = false, protocol = "https:" }) {
   const sent = [], heard = {}, told = { textContent: "" }, button = { hidden: true, disabled: false, addEventListener: (_, f) => (button.press = f) };
-  const list = cards.map((name) => ({ away: false, querySelector: () => ({ href: `${AT}lab/${name}/?speed=1` }), classList: { toggle: (_, on) => void (list.find((it) => it.name === name).away = on) }, name }));
+  const list = cards.map((name) => ({ away: false, querySelector: (it) => (it === "a" ? { href: `${AT}lab/${name}/?speed=1` } : name === "far" ? {} : null), classList: { toggle: (_, on) => void (list.find((it) => it.name === name).away = on) }, name }));
   let kept = pages.map((name) => `${AT}${name}`);
   const active = { postMessage: (message, [port]) => {
     sent.push(message);
@@ -167,7 +167,7 @@ async function open({ cards = [], pages = [], online = true, saveData = false, p
     setTimeout: (f) => f(), addEventListener: (type, f) => (heard[type] = f),
   });
   await new Promise((go) => setTimeout(go, 5));
-  return { sent: JSON.parse(JSON.stringify(sent)), asked, told, button, list, heard, navigator };
+  return { get sent() { return JSON.parse(JSON.stringify(sent)); }, asked, told, button, list, heard, navigator };
 }
 
 test("a lab's page keeps itself, and the list of labs only once a lab is kept", async () => {
@@ -196,4 +196,13 @@ test("without a network the list says which labs work", async () => {
   it.navigator.onLine = true;
   it.heard.online();
   assert.deepEqual(it.list.map(({ away }) => away), [false, false]);
+});
+
+test("a lab that needs the network, as its card says, is not asked for and not counted, and fades with the others", async () => {
+  const it = await open({ cards: ["a", "far"] });
+  it.button.press();
+  assert.deepEqual(it.sent.at(-1), { keep: [`${AT}lab/a/`, AT] });
+  assert.equal(it.told.textContent, "All labs but 1 are kept on this device and work without a network.");
+  const away = await open({ cards: ["a", "far"], pages: ["lab/a/"], online: false });
+  assert.deepEqual(away.list.map((card) => card.away), [false, true]);
 });

@@ -4,7 +4,9 @@
   const up = document.currentScript.dataset.up;
   const button = document.querySelector(".kits .keep"), told = document.querySelector(".kits .kept");
   const pageOf = (card) => card.querySelector("a")?.href.replace(/[?#].*$/, "");
-  const cards = [...document.querySelectorAll("#labs [data-name]")].filter((card) => !/\/xr\//.test(pageOf(card))); // worker.js leaves the scenes for a headset out
+  // The scenes for a headset are not kept, which worker.js sees to, and neither is a lab whose card says data-online because it fetches too much as it runs.
+  const all = [...document.querySelectorAll("#labs [data-name]")], bound = (card) => /\/xr\//.test(pageOf(card)) || !!card.querySelector("[data-online]");
+  const cards = all.filter((card) => !bound(card)), rest = all.filter(bound);
   const say = (words) => { if (told) told.textContent = words; };
   const start = async () => {
     await navigator.serviceWorker.register(new URL(`${up}sw.js`, location.href), { updateViaCache: "none" });
@@ -19,10 +21,10 @@
       if (!pages || !cards.length) return;
       const has = (card) => pages.includes(pageOf(card)), n = cards.filter(has).length;
       const away = !navigator.onLine;
-      for (const card of cards) card.classList.toggle("away", away && !has(card));
+      for (const card of all) card.classList.toggle("away", away && !has(card));
       if (button) button.hidden = away || n === cards.length;
-      say(away ? `There is no network. ${n ? `${n === cards.length ? "All" : n} of these labs ${n === 1 ? "works" : "work"} without it.` : "None of these labs is kept on this device."}`
-        : n === cards.length ? "All labs are kept on this device and work without a network." : n ? `${n} of ${cards.length} labs work without a network. A lab that you open is kept.` : "A lab that you open is kept, and works without a network.");
+      say(away ? `There is no network. ${n ? `${n === all.length ? "All" : n} of these labs ${n === 1 ? "works" : "work"} without it.` : "None of these labs is kept on this device."}`
+        : n === cards.length ? `All labs${rest.length ? ` but ${rest.length}` : ""} are kept on this device and work without a network.` : n ? `${n} of ${cards.length} labs work without a network. A lab that you open is kept.` : "A lab that you open is kept, and works without a network.");
     };
     // A lab that is open is kept. The list of labs, with all its pictures, only once there is a lab to go with it. Neither where somebody saves data.
     const me = [location.href.replace(/[?#].*$/, "")], frugal = navigator.connection?.saveData;
