@@ -545,7 +545,7 @@ test("a page keeps the wheel of phases that was asked for, and the menu has a ro
   const heard = {}, menu = { hidden: true, style: {}, html: "", setAttribute() {}, addEventListener() {}, contains: () => true, set innerHTML(html) { this.html = html; },
     rows: {}, querySelector(what) { return this.html.includes(what.slice(1, -1)) ? (this.rows[what] ??= { insertAdjacentHTML: (_, html) => { this.html += html; } }) : null; }, querySelectorAll: () => [] };
   const circle = { title: "", setAttribute() {}, hasAttribute: () => true, getBoundingClientRect: () => ({ top: 0, bottom: 40, right: 300 }) };
-  const page = { addEventListener() {}, innerHeight: 800, document: { documentElement: { dataset: { contrasts: "system" } }, body: { append() {} }, readyState: "complete", querySelectorAll: () => [], createElement: () => menu, addEventListener: (type, f) => { heard[type] = f; } } };
+  const wide = {}, page = { addEventListener: (type, f) => { wide[type] = f; }, innerHeight: 800, document: { documentElement: { dataset: { contrasts: "system" } }, body: { append() {} }, readyState: "complete", querySelectorAll: () => [], createElement: () => menu, addEventListener: (type, f) => { heard[type] = f; } } };
   page.window = page;
   runInNewContext(readFileSync(new URL("view.js", import.meta.url), "utf8"), page);
   const press = () => heard.click({ detail: 1, stopPropagation() {}, target: { closest: () => circle } });
@@ -562,6 +562,15 @@ test("a page keeps the wheel of phases that was asked for, and the menu has a ro
   page.labHdr = false;
   for (let i = 0; i < 2; i += 1) press();
   assert.deepEqual([menu.rows['[data-row="hdr"]'].hidden, menu.rows['[data-row="wheel"]'].hidden], [true, false], "until its window is on another screen");
+  // Another tab switches it off while the menu is open here.
+  const its = ["on", "off"].map((value) => ({ name: "hdr", value, checked: value === "on" }));
+  menu.querySelectorAll = () => its;
+  Object.assign(page, { labHdr: true });
+  page.document.documentElement.dataset.hdr = "on";
+  if (menu.hidden) press();
+  page.document.documentElement.dataset.hdr = "off";
+  wide.storage();
+  assert.deepEqual(its.map(({ checked }) => checked), [false, true]);
 });
 
 test("on a phone only a menu with the five levels of graphics has a layout of its own", () => {
