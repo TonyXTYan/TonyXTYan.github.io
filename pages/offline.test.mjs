@@ -269,3 +269,23 @@ test("a page is not kept without a file that it says it needs, nor one that says
   it.net.files["lab/a/"] = '<meta name="offline" content="none">';
   assert.deepEqual((await it.send({ keep: [`${AT}lab/a/`] })).at(-1), { pages: [] });
 });
+
+test("a kept lab that needs the network in the new version goes, and the files of the old one with it", async () => {
+  const it = browser(site(ONE));
+  await it.send({ keep: [`${AT}lab/a/`, `${AT}lab/b/`] });
+  it.net.files = site(TWO, { "lab/a/": '<meta name="offline" content="none">' });
+  const { pages } = (await it.send({ keep: [`${AT}lab/b/`] })).at(-1);
+  assert.deepEqual(pages, [`${AT}lab/b/`]);
+  assert.deepEqual(it.has().filter((name) => name.includes(ONE)), []);
+});
+
+test("the version of a page that did come is the one that the others follow, whatever failed after it", async () => {
+  const it = browser(site(ONE, { "lab/c/": `<script src="../../kit.js?v=${ONE}"></script>` }));
+  await it.send({ keep: ["a", "b", "c"].map((name) => `${AT}lab/${name}/`) });
+  it.net.files = site(TWO, { "lab/c/": `<script src="../../kit.js?v=${TWO}"></script>` });
+  delete it.net.files[`b.js?v=${TWO}`];
+  assert.deepEqual((await it.send({ keep: [`${AT}lab/a/`, `${AT}lab/b/`] })).at(-2), { kept: 1, of: 2, failed: 1 });
+  it.net.up = false;
+  assert.match(await it.get("lab/c/", { mode: "navigate" }), new RegExp(TWO));
+  assert.match(await it.get("lab/b/", { mode: "navigate" }), new RegExp(ONE));
+});
