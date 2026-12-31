@@ -147,6 +147,7 @@ test("a lab says how to cite it, with the commit that its page was built from", 
   const cite = cited("QMKit", "Up & down", { commit, by: "A Person", date: "2026-12-30T23:30:00.000Z" });
   assert.equal(cite, `A Person, “Up &#38; down”, QMKit, version 0123456 of 31 December 2026, <a href="https://github.com/TonyXTYan/QMKit/tree/${commit}">github.com/TonyXTYan/QMKit</a>`);
   assert.ok(readMore({ cite }).includes(`<dt>Cite</dt><dd>${cite}</dd>`));
+  assert.match(cited("QMKit", "Up", { commit, by: "A Person", date: "2026-12-30T23:30:00.000Z", changed: true }), /version 0123456 of 31 December 2026 with changes of its own, <a/);
   assert.doesNotMatch(readMore({ cite: cited("QMKit", "Up & down", null) }), /Cite/, "and says nothing where that isn't known");
 });
 

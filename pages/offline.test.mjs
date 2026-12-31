@@ -199,6 +199,7 @@ test("without a network the list says which labs work", async () => {
   const it = await open({ cards: ["a", "b"], pages: ["lab/a/"], online: false });
   assert.deepEqual([it.sent, it.list.map(({ away }) => away)], [[{ list: true }], [false, true]]);
   assert.equal(it.told.textContent, "There is no network. 1 of these labs works without it.");
+  assert.equal((await open({ cards: ["a", "b"], pages: ["lab/a/"] })).told.textContent, "1 of 2 labs works without a network. A lab that you open is kept.");
   it.navigator.onLine = true;
   it.heard.online();
   assert.deepEqual(it.list.map(({ away }) => away), [false, false]);
