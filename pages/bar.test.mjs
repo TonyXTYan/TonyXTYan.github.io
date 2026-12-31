@@ -35,7 +35,7 @@ test("the style of the bar is the same in there, under one name", () => {
 });
 
 /** Runs lab.js on a bar with buttons that note what is done to them. */
-function run({ share = null } = {}) {
+function run({ share = null, more = {} } = {}) {
   const heard = {};
   const made = {};
   const root = { dataset: { panel: "right" }, requestFullscreen: async () => { root.filled = true; } };
@@ -44,7 +44,7 @@ function run({ share = null } = {}) {
     document: { documentElement: root, fullscreenEnabled: true, fullscreenElement: null, querySelector: (which) => (which === ".demo" ? null : which === ".share" ? share : make(which.replace(/^\.labbar ?\.?/, ""))), addEventListener() {} },
     addEventListener: (type, does) => { heard[type] = does; }, dispatchEvent() {}, setTimeout: () => 0, clearTimeout() {}, URLSearchParams,
     location: { origin: "https://example.org", pathname: "/lab/", search: "" }, navigator: { clipboard: { writeText: async (text) => { world.copied = text; } } },
-    MutationObserver: class { constructor(does) { world.changed = does; } observe() {} },
+    MutationObserver: class { constructor(does) { world.changed = does; } observe() {} }, ...more,
   };
   vm.runInNewContext(readFileSync(new URL("lab.js", import.meta.url), "utf8"), world);
   // Where the focus is: in the lab's own part of the page, in the bar or the row under it, or in a link at the bottom.
@@ -92,6 +92,26 @@ test("a lab that copies its link in its own panel has no button for that in the 
   assert.deepEqual([link, side, full].map((it) => it.hidden), [true, false, false]);
   side.on.click();
   assert.equal(link.hidden, false, "but it has one while that panel is hidden");
+});
+
+test("the bar is measured again when its link button comes or goes", () => {
+  const { world, root, made, ready } = run({ share: {}, more: { ResizeObserver: class { observe() {} } } });
+  const { own, link } = made, bar = made[""];
+  let measured = 0;
+  own.contains = () => false;
+  link.before = () => { measured += 1; own.parentElement = bar; };
+  bar.after = () => { own.parentElement = null; };
+  Object.defineProperty(bar, "scrollWidth", { get: () => (link.hidden ? 300 : 340) });
+  bar.clientWidth = 320;
+  ready({ url: () => "", side() { root.dataset.panel = root.dataset.panel === "hidden" ? "right" : "hidden"; world.changed(); } });
+  assert.equal(own.parentElement, bar);
+  made.side.on.click();
+  assert.equal(own.parentElement, null, "with the link button there is no room for the lab's own part");
+  made.side.on.click();
+  assert.equal(own.parentElement, bar);
+  const before = measured;
+  world.changed();
+  assert.equal(measured, before, "and not when nothing came or went");
 });
 
 test("what Lean has proved is told once, under the lab, with the ways to all of it", () => {
