@@ -26,11 +26,16 @@ const here = (url) => url.startsWith(SCOPE) && !LEFT_OUT.test(url.slice(SCOPE.le
 const open = () => caches.open(NAME);
 const kept = async (url) => (await open()).match(plain(url), { ignoreVary: true });
 
-/** What a file asks for, as whole addresses: the styles, scripts and pictures of a page, what a script imports or runs beside itself, and what a style names. */
+/** What a file asks for, as whole addresses: the styles, scripts and pictures of a page, what a script imports or runs beside itself, and what a style names. A page says itself what
+ *  can't be seen in that: a script whose name is put together in <link rel="modulepreload">, and other files in <meta name="offline" content="a.wasm b.json">. */
 function parts(url, type, text) {
   const found = [];
   const add = (it) => { try { found.push(plain(new URL(it.replaceAll("&amp;", "&"), url))); } catch { /* no address after all */ } };
-  if (type.includes("html")) for (const [tag] of text.matchAll(/<(?:link|script|img|video|source)\b[^>]*>/g)) {
+  if (type.includes("html")) for (const [tag] of text.matchAll(/<(?:link|script|img|video|source|meta)\b[^>]*>/g)) {
+    if (/^<meta/.test(tag)) {
+      if (/\bname="offline"/.test(tag)) /\bcontent="([^"]*)"/.exec(tag)?.[1].split(/\s+/).filter(Boolean).forEach(add);
+      continue;
+    }
     if (/^<link/.test(tag) && !/\brel="(?:stylesheet|modulepreload|preload|icon|manifest)"/.test(tag)) continue;
     for (const [, it] of tag.matchAll(/\b(?:href|src|poster)="([^"#]+)"/g)) add(it);
   }

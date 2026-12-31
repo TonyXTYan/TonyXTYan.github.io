@@ -6,16 +6,17 @@ import vm from "node:vm";
 import { foot, offline, worker } from "./parts.mjs";
 
 const AT = "https://kits.example/QMKit/";
-const TYPES = { js: "text/javascript", css: "text/css", webp: "image/webp", html: "text/html; charset=utf-8" };
+const TYPES = { js: "text/javascript", css: "text/css", webp: "image/webp", wasm: "application/wasm", html: "text/html; charset=utf-8" };
 /** A site with two labs in its version `v`, as a kit's builder writes it. */
 const site = (v, more = {}) => ({
   "": `<link rel="stylesheet" href="grid.css?v=${v}"><a href="lab/a/"><img src="a.webp"></a><a href="lab/b/">b</a><video src="a.mp4" poster="a.webp"></video>`,
-  "lab/a/": `<link rel="stylesheet" href="../../lab.css?v=${v}"><script type="module">import { a } from "../../a.js?v=${v}";</script><a href="../b/">b</a>`,
+  "lab/a/": `<link rel="stylesheet" href="../../lab.css?v=${v}"><link rel="canonical" href="../../no.js"><link rel="modulepreload" href="../../named.js?v=${v}"><meta name="offline" content="../../a.wasm?v=${v}"><script type="module">import { a } from "../../a.js?v=${v}";</script><a href="../b/">b</a>`,
   "lab/b/": `<link rel="stylesheet" href="../../lab.css?v=${v}"><script type="module" src="../../b.js?v=${v}"></script>`,
   "embed/a/": `<script src="../../a.js?v=${v}"></script>`,
   [`grid.css?v=${v}`]: `/* grid ${v} */`, [`lab.css?v=${v}`]: `body { background: url("dots.webp") } /* ${v} */`,
   [`a.js?v=${v}`]: `import "./kit.js?v=${v}"; import("./film.js?v=${v}"); new Worker(new URL("./worker.js?v=${v}", import.meta.url)); // a ${v}`,
   [`b.js?v=${v}`]: `import "./kit.js?v=${v}"; // b ${v}`, [`kit.js?v=${v}`]: `// kit ${v}`, [`film.js?v=${v}`]: `// film ${v}`, [`worker.js?v=${v}`]: `import "./kit.js?v=${v}";`,
+  [`named.js?v=${v}`]: `// named ${v}`, [`a.wasm?v=${v}`]: "a program",
   "a.webp": "a picture", "dots.webp": "dots", "a.mp4": "a film", ...more,
 });
 const [ONE, TWO] = ["1111111111", "2222222222"];
@@ -63,7 +64,7 @@ function browser(files) {
 test("a lab that was opened works without a network, with all that its scripts ask for later", async () => {
   const it = browser(site(ONE));
   assert.deepEqual((await it.send({ keep: [`${AT}lab/a/?speed=2#x`] })).at(-1), { pages: [`${AT}lab/a/`] });
-  assert.deepEqual(it.has(), [`a.js?v=${ONE}`, "dots.webp", `film.js?v=${ONE}`, `kit.js?v=${ONE}`, `lab.css?v=${ONE}`, "lab/a/", `worker.js?v=${ONE}`]);
+  assert.deepEqual(it.has(), [`a.js?v=${ONE}`, `a.wasm?v=${ONE}`, "dots.webp", `film.js?v=${ONE}`, `kit.js?v=${ONE}`, `lab.css?v=${ONE}`, "lab/a/", `named.js?v=${ONE}`, `worker.js?v=${ONE}`]);
   it.net.up = false;
   assert.match(await it.get("lab/a/?speed=3", { mode: "navigate" }), /import \{ a \}/);
   assert.match(await it.get(`film.js?v=${ONE}`), /film/);
@@ -88,6 +89,7 @@ test("another version takes over whole or not at all, for every lab that is kept
   const it = browser(site(ONE));
   await it.send({ keep: [`${AT}lab/a/`, `${AT}lab/b/`] });
   const was = it.has();
+  assert.equal(await it.get(`a.wasm?v=${ONE}`), "a program");
   // A site that is only half there yet: the page is new and one of its scripts is missing.
   const half = site(TWO);
   delete half[`film.js?v=${TWO}`];

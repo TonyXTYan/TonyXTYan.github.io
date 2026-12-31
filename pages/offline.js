@@ -3,8 +3,8 @@
 {
   const up = document.currentScript.dataset.up;
   const button = document.querySelector(".kits .keep"), told = document.querySelector(".kits .kept");
-  const cards = [...document.querySelectorAll("#labs [data-name]")];
   const pageOf = (card) => card.querySelector("a")?.href.replace(/[?#].*$/, "");
+  const cards = [...document.querySelectorAll("#labs [data-name]")].filter((card) => !/\/xr\//.test(pageOf(card))); // worker.js leaves the scenes for a headset out
   const say = (words) => { if (told) told.textContent = words; };
   const start = async () => {
     await navigator.serviceWorker.register(new URL(`${up}sw.js`, location.href), { updateViaCache: "none" });
