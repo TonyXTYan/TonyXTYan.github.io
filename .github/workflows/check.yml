@@ -27,4 +27,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test pages/pages.test.mjs pages/bar.test.mjs
+      - run: node --test pages/*.test.mjs tools/*.test.mjs

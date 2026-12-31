@@ -118,7 +118,7 @@ export function over({ page, kit, home, read, look = "", own = [], id = "all" })
     .replace('class="all"', `class="all" id="${id}"`)}\n</header>\n${barScript()}`);
 }
 /** Goes at the end of a lab's page. The page's own script says when its lab is there: page.js in each kit. */
-export const barScript = () => script("lab.js");
+export const barScript = () => `${script("lab.js")}\n<script data-lines="${safe(JSON.stringify(JSON.parse(file("lines.json"))))}">\n${file("loading.js").trim()}\n</script>`;
 
 /** The labs that go with this one, at the very bottom of its page. `card(name)` is the kit's own card for one of its labs, as in its list. */
 export function related({ kit, name, card = () => "" }) {
