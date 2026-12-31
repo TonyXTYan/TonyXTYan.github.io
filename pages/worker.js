@@ -27,6 +27,8 @@ const open = () => caches.open(NAME);
 const kept = async (url) => (await open()).match(plain(url), { ignoreVary: true });
 
 const ONLINE = /<meta name="offline" content="none">/; // a lab that says so fetches too much as it runs, and is never kept
+/** The tags of a page, without what is inside its scripts, whose words may look like tags. */
+const tagsOf = (text) => text.replace(/(<script\b[^>]*>)[\s\S]*?(?=<\/script>)/g, "$1");
 
 /** What a file asks for, as [whole address, whether nothing works without it]: the styles, scripts and pictures of a page, what a script imports or runs beside itself, and what a
  *  style names. A page says itself what can't be seen in that: a script whose name is put together in <link rel="modulepreload">, and other files that its lab
@@ -37,7 +39,7 @@ function parts(url, type, text) {
     try { it = plain(new URL(it.replaceAll("&amp;", "&"), url)); } catch { return; /* no address after all */ }
     found.push([it, must || (/\.(?:js|mjs|css)(?:\?|$)/.test(it) && !FONTS.test(it))]);
   };
-  if (type.includes("html")) for (const [tag] of text.matchAll(/<(?:link|script|img|video|source|meta)\b[^>]*>/g)) {
+  if (type.includes("html")) for (const [tag] of tagsOf(text).matchAll(/<(?:link|script|img|video|source|meta)\b[^>]*>/g)) {
     if (/^<meta/.test(tag)) {
       if (/\bname="offline"/.test(tag)) /\bcontent="([^"]*)"/.exec(tag)?.[1].split(/\s+/).filter(Boolean).forEach((it) => add(it, true));
       continue;
@@ -73,7 +75,7 @@ async function keep(page) {
     const type = answer.headers.get("content-type") ?? "";
     if (!TEXT.test(type)) return;
     const text = await answer.clone().text();
-    if (url === page && ONLINE.test(text)) { await store.delete({ url }); throw new Error(`${url} needs the network`); }
+    if (url === page && ONLINE.test(tagsOf(text))) { await store.delete({ url }); throw new Error(`${url} needs the network`); }
     if (url === page && text === had) return;
     const its = new Map();
     for (const [it, must] of parts(url, type, text)) its.set(it, must || its.get(it));

@@ -13,7 +13,7 @@ const TYPES = { js: "text/javascript", css: "text/css", webp: "image/webp", wasm
 /** A site with two labs in its version `v`, as a kit's builder writes it. */
 const site = (v, more = {}) => ({
   "": `<link rel="stylesheet" href="grid.css?v=${v}"><a href="lab/a/"><img src="a.webp"></a><a href="lab/b/">b</a><video src="a.mp4" poster="a.webp"></video>`,
-  "lab/a/": `<link rel="stylesheet" href="../../lab.css?v=${v}"><link rel="canonical" href="../../no.js"><link rel="modulepreload" href="../../named.js?v=${v}"><meta name="offline" content="../../a.wasm?v=${v}"><script type="module">import { a } from "../../a.js?v=${v}";</script><a href="../b/">b</a>`,
+  "lab/a/": `<link rel="stylesheet" href="../../lab.css?v=${v}"><link rel="canonical" href="../../no.js"><link rel="modulepreload" href="../../named.js?v=${v}"><meta name="offline" content="../../a.wasm?v=${v}"><script type="module">import { a } from "../../a.js?v=${v}";</script>${offline("../../")}<a href="../b/">b</a>`,
   "lab/b/": `<link rel="stylesheet" href="../../lab.css?v=${v}"><script type="module" src="../../b.js?v=${v}"></script>`,
   "embed/a/": `<script src="../../a.js?v=${v}"></script>`,
   [`grid.css?v=${v}`]: `/* grid ${v} */`, [`lab.css?v=${v}`]: `body { background: url("dots.webp") } /* ${v} */`,
