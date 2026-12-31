@@ -313,8 +313,11 @@ test("a lab was last changed when its own files were, and not when something wen
     assert.deepEqual(changes({ root: join(root, "short"), files }), {}, "no dates from a clone without the history");
     assert.equal(version(join(root, "short")), null, "nobody to name");
     writeFileSync(join(root, "LICENSE"), "MIT License\n\nCopyright (c) 2026 A Person\n");
-    const { commit: made, by, date } = version(root);
-    assert.deepEqual([made, by], [git("rev-parse", "HEAD").toString().trim(), "A Person"]);
+    writeFileSync(join(root, "short/LICENSE"), "MIT License\n\nCopyright (c) 2026 A Person\n");
+    assert.equal(version(`${join(root, "short")}/`).changed, false, "a file that git doesn't know changes nothing");
+    writeFileSync(join(root, "labs/kit.js"), "6");
+    const { commit: made, by, date, changed } = version(root);
+    assert.deepEqual([made, by, changed], [git("rev-parse", "HEAD").toString().trim(), "A Person", true]);
     assert.ok(Math.abs(new Date(date) - Date.now()) < 6e5);
   } finally {
     rmSync(root, { recursive: true, force: true });
