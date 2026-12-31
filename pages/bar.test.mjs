@@ -87,9 +87,11 @@ test("a workbench that has no keys gets both, and one that uses F keeps it", () 
 });
 
 test("a lab that copies its link in its own panel has no button for that in the bar", () => {
-  const { made: { link, side, full }, ready } = run({ share: {} });
-  ready({ url: () => "https://example.org/lab/", side() {} });
+  const { world, root, made: { link, side, full }, ready } = run({ share: {} });
+  ready({ url: () => "https://example.org/lab/", side() { root.dataset.panel = "hidden"; world.changed(); } });
   assert.deepEqual([link, side, full].map((it) => it.hidden), [true, false, false]);
+  side.on.click();
+  assert.equal(link.hidden, false, "but it has one while that panel is hidden");
 });
 
 test("what Lean has proved is told once, under the lab, with the ways to all of it", () => {
