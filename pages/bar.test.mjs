@@ -85,3 +85,14 @@ test("a workbench that has no keys gets both, and one that uses F keeps it", () 
   assert.ok(!two.root.filled);
   assert.equal(two.made.full.title, "Full screen");
 });
+
+test("a narrow lab keeps the way back named and the copy message clear of the tools", () => {
+  const home = bar({ kit: "ThermoKit", home: "../../", read, look });
+  assert.match(home, /class="all" [^>]*aria-label="All ThermoKit labs"/);
+  assert.match(home, /class="told" role="status"/);
+  for (const css of [readFileSync(new URL("pages.css", import.meta.url), "utf8"), belowCss()]) {
+    assert.ok(css.includes(".labbar .all span { display: none; }"));
+    assert.ok(css.includes(".labbar .told:not(:empty) { position: absolute;"));
+    assert.ok(css.includes(".labbar > .tool, ") && css.includes(".labbar > .look { width: 40px;"));
+  }
+});

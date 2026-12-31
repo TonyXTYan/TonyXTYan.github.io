@@ -409,3 +409,8 @@ test("S and F count only once a lab is there, and only while the focus is in it"
   press("Escape", "page");
   assert.ok(!classes.has("bare"));
 });
+
+test("the hub and other kits can lead straight to a MathKit lab", () => {
+  assert.equal(address("MathKit", "diffusion"), "https://tonyxtyan.github.io/MathKit/lab/diffusion/");
+  assert.ok(foot({ kit: "QMKit" }).includes('href="https://tonyxtyan.github.io/MathKit/"'));
+});
