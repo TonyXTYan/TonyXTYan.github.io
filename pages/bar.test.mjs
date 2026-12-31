@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
-import { bar, belowCss, look, over } from "./parts.mjs";
+import { bar, belowCss, look, over, readMore } from "./parts.mjs";
 
 const read = { docs: { to: "docs/x.html", words: "The part about it" }, lean: [{ to: "https://example.org/x.lean", words: "one thing" }] };
 const page = `<body><header class="mast"><button id="all">All labs</button><a href="x/" id="designs" aria-label="PCB designs"><i></i></a>
@@ -13,8 +13,8 @@ const names = (html) => [...html.matchAll(/<(?:a|button) [^>]*?class="([^"]+)"/g
 test("a workbench has the bar that every lab has, with its own buttons before the tools", () => {
   const its = over({ page, kit: "EMKit", home: "../../", read, look, own: ["<b>Scenes</b>", ["designs", "Designs"], ["guide", "Guide", "What to try"], ["view", "View"]] });
   const plain = names(bar({ kit: "EMKit", home: "../../", read, look }));
-  assert.deepEqual(plain, ["all", "read", "read lean", "tool link", "tool side", "tool full", "look"]);
-  assert.deepEqual(names(its), ["all", "read", "read lean", "tool word", "tool word", "tool word", ...plain.slice(3)]);
+  assert.deepEqual(plain, ["all", "read", "tool link", "tool side", "tool full", "look"]);
+  assert.deepEqual(names(its), ["all", "read", "tool word", "tool word", "tool word", ...plain.slice(2)]);
   assert.match(its, /<a class="all" id="all" href="\.\.\/\.\.\/" aria-label="All EMKit labs">/);
   assert.match(its, /<a href="x\/" id="designs" class="tool word">Designs<\/a>/);
   assert.match(its, /<button id="guide" class="tool word" title="What to try">Guide<\/button>/);
@@ -35,13 +35,13 @@ test("the style of the bar is the same in there, under one name", () => {
 });
 
 /** Runs lab.js on a bar with buttons that note what is done to them. */
-function run() {
+function run({ share = null } = {}) {
   const heard = {};
   const made = {};
   const root = { dataset: { panel: "right" }, requestFullscreen: async () => { root.filled = true; } };
   const make = (name) => made[name] ??= { hidden: true, textContent: "", at: {}, on: {}, setAttribute(key, value) { this.at[key] = value; }, addEventListener(type, does) { this.on[type] = does; } };
   const world = {
-    document: { documentElement: root, fullscreenEnabled: true, fullscreenElement: null, querySelector: (which) => (which === ".demo" ? null : make(which.replace(/^\.labbar ?\.?/, ""))), addEventListener() {} },
+    document: { documentElement: root, fullscreenEnabled: true, fullscreenElement: null, querySelector: (which) => (which === ".demo" ? null : which === ".share" ? share : make(which.replace(/^\.labbar ?\.?/, ""))), addEventListener() {} },
     addEventListener: (type, does) => { heard[type] = does; }, dispatchEvent() {}, setTimeout: () => 0, clearTimeout() {}, URLSearchParams,
     location: { origin: "https://example.org", pathname: "/lab/", search: "" }, navigator: { clipboard: { writeText: async (text) => { world.copied = text; } } },
     MutationObserver: class { constructor(does) { world.changed = does; } observe() {} },
@@ -84,4 +84,17 @@ test("a workbench that has no keys gets both, and one that uses F keeps it", () 
   two.press("f");
   assert.ok(!two.root.filled);
   assert.equal(two.made.full.title, "Full screen");
+});
+
+test("a lab that copies its link in its own panel has no button for that in the bar", () => {
+  const { made: { link, side, full }, ready } = run({ share: {} });
+  ready({ url: () => "https://example.org/lab/", side() {} });
+  assert.deepEqual([link, side, full].map((it) => it.hidden), [true, false, false]);
+});
+
+test("what Lean has proved is told once, under the lab, with the ways to all of it", () => {
+  const html = readMore({ docs: { ...read.docs, all: ["docs/", "All of the documentation"] }, lean: read.lean, proofs: ["docs/proofs/", "All that is proved"] });
+  assert.match(html, /<dt>Documentation<\/dt><dd><a href="docs\/x\.html">The part about it<\/a><br>\n<a href="docs\/">All of the documentation<\/a><\/dd>/);
+  assert.match(html, /<dt>Supported by Lean<\/dt><dd><a href="https:\/\/example\.org\/x\.lean">One thing<\/a><br>\n<a href="docs\/proofs\/">All that is proved<\/a><br>/);
+  assert.doesNotMatch(readMore({ docs: read.docs, proofs: ["docs/proofs/", "All that is proved"] }), /Lean/, "and a lab without a theorem says nothing of it");
 });
