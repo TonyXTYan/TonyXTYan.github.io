@@ -268,6 +268,13 @@ test("with more contrast words stand out by 10 to 1 and lines by 3 to 1, dark an
     for (const name of ["line", "edge", "mid", "trough"]) assert.ok(apart(its[name], paper) >= 3, name);
     const accents = [...read("pages.css").matchAll(/^\[data-kit[^{]*\{ --accent: (#\w{6}); \}/gm)].filter((m) => m[0].includes("light") === Boolean(white));
     assert.ok(accents.length > 6);
+    // Academic has five of its own: two grounds that words stand on, a line, and the two colours of a link.
+    const [, academic] = [...read("academic.css").matchAll(/\[data-look\](\[data-theme="dark"\])?\[data-contrast="true"\] \{([^}]*)\}/g)].find((m) => Boolean(m[1]) !== Boolean(white)).slice(1);
+    const own = Object.fromEntries([...academic.matchAll(/--(\w+): (#\w{6})/g)].map((m) => [m[1], m[2]]));
+    for (const under of [own.chosen, own.button]) assert.ok(apart(its.ink, under) >= 10, `words on ${under}: ${apart(its.ink, under)}`);
+    for (const name of ["link", "seen"]) for (const under of [paper, own.button]) assert.ok(apart(own[name], under) >= 9, `${name} on ${under}: ${apart(own[name], under)}`);
+    for (const name of ["link", "seen"]) assert.ok(apart(own[name], paper) >= 10, `${name}: ${apart(own[name], paper)}`);
+    assert.ok(apart(own.rule, paper) >= 3);
     for (const [, accent] of accents) assert.ok(apart(accent, paper) >= 4.5, accent);
   }
 });
