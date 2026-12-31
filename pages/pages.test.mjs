@@ -517,6 +517,45 @@ test("the menu has a row for graphics only where a lab can be set, and says what
   assert.doesNotMatch(made[0].html, /class="[^"]*\blook\b/, "no row has the name of the circle, whose look and presses it would get");
 });
 
+test("a page keeps the wheel of phases that was asked for, and the menu has a row for it only where a lab has phases", () => {
+  const visit = (kept) => {
+    const heard = {}, told = [], root = { dataset: {} };
+    const page = { document: { documentElement: root, querySelector: () => ({}), querySelectorAll: () => [], addEventListener: (type, f) => { heard[type] = f; } }, addEventListener: (type, f) => { heard[type] = f; },
+      CustomEvent: class { constructor(type, { detail }) { Object.assign(this, { type, detail }); } }, dispatchEvent: (e) => told.push([e.type, e.detail]), localStorage: { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } } };
+    runInNewContext(/<script>([\s\S]*?)<\/script>/.exec(dressed())[1], page);
+    return { root, told, pick: (value) => heard.change({ target: { name: "wheel", value } }) };
+  };
+  const kept = {}, it = visit(kept);
+  assert.equal(it.root.dataset.wheel, "usual");
+  it.pick("plaid");
+  it.pick("safe");
+  assert.deepEqual([it.root.dataset.wheel, kept, it.told], ["safe", { "physics-kits-wheel": "safe" }, [["physics-kits-wheel", "safe"]]]);
+  assert.equal(visit(kept).root.dataset.wheel, "safe");
+  // The menu, with just enough of a page round it.
+  const phase = { hidden: true, textContent: "" }, heard = {}, menu = { hidden: true, style: {}, html: "", setAttribute() {}, addEventListener(type, f) { this[type] = f; }, contains: () => true, set innerHTML(html) { this.html = html; },
+    querySelector(what) { return what === ".phase" ? (this.html.includes('class="phase"') ? phase : null) : { insertAdjacentHTML: (_, html) => { this.html += html; }, setAttribute() {} }; }, querySelectorAll: () => [] };
+  const circle = { title: "", setAttribute() {}, hasAttribute: () => true, getBoundingClientRect: () => ({ top: 0, bottom: 40, right: 300 }) };
+  const page = { addEventListener() {}, innerHeight: 800, document: { documentElement: { dataset: { contrasts: "system" } }, body: { append() {} }, readyState: "complete", querySelectorAll: () => [], createElement: () => menu, addEventListener: (type, f) => { heard[type] = f; } } };
+  page.window = page;
+  runInNewContext(readFileSync(new URL("view.js", import.meta.url), "utf8"), page);
+  const press = () => heard.click({ detail: 1, stopPropagation() {}, target: { closest: () => circle } });
+  press();
+  assert.match(menu.html, /name="contrast"/);
+  assert.doesNotMatch(menu.html, /name="wheel"/);
+  let why = "What you drew stays as it is.";
+  page.labWheel = { why: () => why };
+  press();
+  press();
+  press();
+  press();
+  assert.equal(menu.html.match(/name="wheel"/g).length, 2, "made once");
+  menu.change({ target: { name: "wheel", value: "safe" } });
+  assert.deepEqual([phase.hidden, phase.textContent], [false, why]);
+  why = "";
+  menu.change({ target: { name: "wheel", value: "usual" } });
+  assert.ok(phase.hidden);
+});
+
 test("on a phone only a menu with the five levels of graphics has a layout of its own", () => {
   for (const file of ["pages.css", "academic.css"]) {
     const css = readFileSync(new URL(file, import.meta.url), "utf8").replace(/\/\*.*?\*\//gs, "");
