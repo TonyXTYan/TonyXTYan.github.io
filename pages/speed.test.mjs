@@ -43,7 +43,7 @@ function open(labs, search = "") {
   /** What a frame gets once it is on the page: its own window, with the lab in it. */
   const world = (frame) => {
     if (frame.tag !== "iframe") return;
-    const { ms = 16, breaks = false, throws = "", levels = null, other = false, share = null, pause = 0, rest = false } = labs[/demo\/(.*)\//.exec(frame.src)[1]];
+    const { ms = 16, breaks = false, throws = "", levels = null, other = false, share = null, pause = 0, rest = false } = labs[/lab\/(.*)\//.exec(frame.src)[1]];
     const failed = new El("p"), play = Object.assign(new El("button"), { textContent: "Play" });
     play.addEventListener("click", () => touched.push("play"));
     const slider = { min: "0", max: "10", value: "4", isConnected: true, dispatchEvent() { touched.push(this.value); store["QMKit/x"] = this.value; } };
@@ -65,7 +65,7 @@ function open(labs, search = "") {
     }, 2);
   };
   El.prototype.world = world;
-  const cards = Object.keys(labs).map((name) => ({ dataset: { name }, querySelector: (it) => (it === "a" ? { href: `${AT}${name.startsWith("xr/") ? name : `demo/${name}`}/?x=1` } : { textContent: ` The ${name} ` }) }));
+  const cards = Object.keys(labs).map((name) => ({ dataset: { name }, querySelector: (it) => (it === "a" ? { href: `${AT}${name.startsWith("xr/") ? name : `lab/${name}`}/?x=1` } : { textContent: ` The ${name} ` }) }));
   const world_ = {
     document: {
       currentScript: { dataset: { kit: "QMKit", lines: JSON.stringify(["Asking the cat"]) } }, visibilityState: "visible", body, addEventListener: (_, f) => put.add(f), removeEventListener: (_, f) => put.delete(f),
