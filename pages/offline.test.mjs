@@ -437,6 +437,21 @@ test("a lab is not kept with a script of another version, whichever half of an u
   }
 });
 
+test("a script that names something with a version of its own is the right one too", async () => {
+  const WASM = "abcdef0123", its = { ...LAB, "js/b.js": `fetch("engine.wasm?v=${WASM}"); // b`, "js/engine.wasm": "an engine" };
+  const old = built(its).files, now = built({ ...its, "js/kit.js": "// kit 2" }).files, other = built({ ...its, "js/b.js": its["js/b.js"].replace(WASM, "0123456789") }).files;
+  const inner = (name) => JSON.parse(old["files.json"]).files[name].split(" ")[1];
+  assert.ok(inner("js/a.js") && inner("js/b.js") && inner("js/a.js") !== inner("js/b.js"));
+  const it = browser(old);
+  assert.deepEqual((await it.send({ keep: [`${AT}lab/a/`] })).slice(0, 1), [{ kept: 1, of: 1, failed: 0 }]);
+  it.net.files = now;
+  it.net.asked = [];
+  await visit(it, "lab/a/");
+  assert.deepEqual(it.net.asked.filter((url) => url.includes("b.js")), [], "made from the one that is there");
+  const wrong = browser({ ...now, "js/b.js": other["js/b.js"] });
+  assert.deepEqual((await wrong.send({ keep: [`${AT}lab/a/`] })).slice(0, 1), [{ kept: 0, of: 1, failed: 1 }]);
+});
+
 test("while the list of sums can't be had nothing new is kept, what is kept stays whole, and only a site that has none is kept as it comes", async () => {
   const old = built(LAB).files, now = built({ ...LAB, "js/b.js": "// b 2" }).files, wrong = { ...now, "js/b.js": old["js/b.js"] };
   const troubles = { "500": { broken: new Response("{}", { status: 500 }) }, "500 with the list": { broken: new Response(now["files.json"], { status: 500 }) }, "no words of a list": { broken: new Response("<html>") },

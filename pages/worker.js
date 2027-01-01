@@ -159,7 +159,8 @@ async function sums(v) {
   lists.set(v, { at: Date.now(), its });
   return its;
 }
-/** Whether these bytes are what the mark in the address stands for: `null` where the site has no sum for them, and nothing where that can't be told just now. The sum of a script leaves out the version in the addresses that it names. */
+/** Whether these bytes are what the mark in the address stands for: `null` where the site has no sum for them, and nothing where that can't be told just now. The sum
+ *  of a script leaves out the version in the addresses that it names, `inner`, which can be that of something else, as where a library goes by a version of its own. */
 async function right(url, bytes) {
   const own = OWN.exec(url)?.[1];
   if (own) return (await sumOf(bytes)).startsWith(own);
@@ -167,8 +168,7 @@ async function right(url, bytes) {
   if (!its) return its;
   const [sum, inner] = its[plain(url).slice(SCOPE.length).replace(/\?.*$/, "")]?.split(" ") ?? [];
   if (!sum) return null;
-  if (inner && inner !== v) return false;
-  return sum === (await sumOf(inner ? new TextEncoder().encode(new TextDecoder().decode(bytes).replaceAll(`?v=${v}`, "?v=")) : bytes));
+  return sum === (await sumOf(inner ? new TextEncoder().encode(new TextDecoder().decode(bytes).replaceAll(`?v=${inner}`, "?v=")) : bytes));
 }
 /** A script, style or module of this version, made from one that is here from an earlier version and is the same but for the marks in it. */
 async function again(url) {
