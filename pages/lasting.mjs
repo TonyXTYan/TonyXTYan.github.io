@@ -79,10 +79,11 @@ export function lasting(out, { alone = false } = {}) {
   }
 
   // What each of them holds, without the versions in it, and then those. right() in worker.js works out the same.
-  const files = {};
+  // A file of data is one of them too, as fresh.mjs has it, and so is whatever else an address with a version names.
+  const files = {}, named = new Set(texts.flatMap((it) => [...read(it).matchAll(/([^/"'`\s(=]+)\?v=[0-9a-f]{10}\b/g)].map(([, name]) => name)));
   for (const it of own) {
-    if (!/\.(?:css|m?js|wasm)$/.test(it)) continue;
-    if (it.endsWith(".wasm")) { files[it] = sum(readFileSync(join(out, it))).slice(0, 16); continue; }
+    if (!/\.(?:css|m?js|wasm|json|bin)$/.test(it) && !named.has(it.split("/").at(-1))) continue;
+    if (!/\.(?:css|m?js)$/.test(it)) { files[it] = sum(readFileSync(join(out, it))).slice(0, 16); continue; }
     const inner = new Set([...read(it).matchAll(VERSION)].map(([, v]) => v));
     files[it] = [sum(read(it).replace(VERSION, "?v=")).slice(0, 16), ...inner].join(" ");
   }

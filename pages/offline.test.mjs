@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import vm from "node:vm";
 import { fresh } from "./fresh.mjs";
-import { kept } from "./kept.mjs";
+import { held, kept } from "./kept.mjs";
 import { lasting } from "./lasting.mjs";
 import { foot, offline, worker } from "./parts.mjs";
 
@@ -450,6 +450,32 @@ test("a script that names something with a version of its own is the right one t
   assert.deepEqual(it.net.asked.filter((url) => url.includes("b.js")), [], "made from the one that is there");
   const wrong = browser({ ...now, "js/b.js": other["js/b.js"] });
   assert.deepEqual((await wrong.send({ keep: [`${AT}lab/a/`] })).slice(0, 1), [{ kept: 0, of: 1, failed: 1 }]);
+});
+
+test("a table that a page says it needs, by its version, is in the list and kept with the page", async () => {
+  const page = '<meta name="offline" content="../../data.json?v=1111111111 ../../sky.dat?v=1111111111"><script src="../../js/kit.js"></script>';
+  const { files } = built({ "lab/a/index.html": page, "js/kit.js": "// kit", "data.json": "[1]", "sky.dat": "stars" });
+  assert.deepEqual(Object.keys(JSON.parse(files["files.json"]).files).sort(), ["data.json", "js/kit.js", "sky.dat"]);
+  const it = browser(files);
+  assert.deepEqual((await it.send({ keep: [`${AT}lab/a/`] })).slice(0, 1), [{ kept: 1, of: 1, failed: 0 }]);
+  assert.ok(it.has().some((name) => name.startsWith("data.json?v=")));
+  const wrong = browser({ ...files, "data.json": "[2]" });
+  assert.deepEqual((await wrong.send({ keep: [`${AT}lab/a/`] })).slice(0, 1), [{ kept: 0, of: 1, failed: 1 }]);
+});
+
+test("a kit's own test hears of a mark that is wrong, a file that is gone and a page without the worker", async () => {
+  const out = mkdtempSync(join(tmpdir(), "held-"));
+  try {
+    for (const [file, text] of Object.entries({ ...LAB, "index.html": `<body>${LAB["index.html"]}</body>`, "lab/a/index.html": `<body>${LAB["lab/a/index.html"]}</body>` })) { mkdirSync(dirname(join(out, file)), { recursive: true }); writeFileSync(join(out, file), text); }
+    fresh(out);
+    lasting(out, { alone: true });
+    const { all, wrong } = await held(out);
+    assert.deepEqual([all.length, wrong], [3, []]);
+    writeFileSync(join(out, "thumbs/a.webp"), "another picture");
+    rmSync(join(out, "fonts/one.woff2"));
+    writeFileSync(join(out, "index.html"), readFileSync(join(out, "index.html"), "utf8").replace(/<script data-up[\s\S]*?<\/script>/, ""));
+    assert.deepEqual((await held(out)).wrong.sort(), ["fonts/one.woff2 in pages.css: is not there", "index.html does not ask for the worker", "thumbs/a.webp in lab/a/index.html: has the mark of something else", "thumbs/a.webp in lab/a/index.html: is fetched again"]);
+  } finally { rmSync(out, { recursive: true, force: true }); }
 });
 
 test("a wrong script that an earlier worker had kept is fetched again", async () => {
