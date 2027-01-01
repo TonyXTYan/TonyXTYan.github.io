@@ -496,15 +496,26 @@ test("S and F count only once a lab is there, and only while the focus is in it"
 const filling = ({ enabled = false, refuses = false, bench = null } = {}) => {
   const window = part(), classes = new Set(), root = { dataset: {}, requestFullscreen: async () => { if (refuses) throw new Error("no"); document.fullscreenElement = root; document.send("fullscreenchange"); } };
   const buttons = Object.fromEntries(["link", "side", "full"].map((it) => [it, part({ hidden: true, at: {}, setAttribute(k, v) { this.at[k] = v; } })]));
-  const demo = { classList: { toggle: (it, on) => (on ? classes.add(it) : classes.delete(it)), contains: (it) => classes.has(it) } };
+  const shape = {}, picture = { getBoundingClientRect: () => ({ width: 640, height: 400 }), style: { setProperty: (name, value) => (shape[name] = value) } };
+  const demo = { classList: { toggle: (it, on) => (on ? classes.add(it) : classes.delete(it)), contains: (it) => classes.has(it) }, querySelectorAll: () => [picture] };
   const document = part({ fullscreenEnabled: enabled, fullscreenElement: null, documentElement: root, exitFullscreen: async () => { document.fullscreenElement = null; document.send("fullscreenchange"); },
     querySelector: (what) => (what === ".demo" ? demo : what.endsWith(".told") ? told : buttons[/\.(\w+)$/.exec(what)?.[1]] ?? null) }), told = {};
   let later = null;
   runInNewContext(readFileSync(new URL("lab.js", import.meta.url), "utf8"), { document, addEventListener: (type, f) => window.addEventListener(type, f), dispatchEvent() {}, Event: class {}, URLSearchParams, location: { search: "" }, setTimeout: (f) => (later = f, 1), clearTimeout: () => { later = null; }, MutationObserver: class { observe() {} } });
   window.send("lab-ready", { detail: bench ?? { link: () => "" } });
   const press = (key) => window.send("keydown", { key, target: { closest: (what) => (what === ".demo, .labbar" ? {} : null) } });
-  return { root, classes, buttons, told, press, wait: () => later?.(), touch: () => window.send("pointerdown"), full: async () => { await buttons.full.heard.click[0](); } };
+  return { root, classes, buttons, shape, told, press, wait: () => later?.(), touch: () => window.send("pointerdown"), full: async () => { await buttons.full.heard.click[0](); } };
 };
+test("a picture with no box of its own keeps its shape over a whole window", async () => {
+  const rule = /\.demo\.bare:not\(\.split\) > \.stage > :is\(svg, canvas\) \{([^}]*)\}/.exec(css())[1];
+  assert.ok(rule.includes("100dvh * var(--shape") && !/height:/.test(rule), "one size is set, so the other follows");
+  for (const how of [{}, { enabled: true }]) {
+    const it = filling(how);
+    assert.deepEqual(it.shape, {});
+    await it.full();
+    assert.deepEqual(it.shape, { "--shape": "1.6" });
+  }
+});
 test("where a browser gives no full screen the lab fills the window, and gives it back as it was", async () => {
   for (const how of [{}, { enabled: true, refuses: true }]) {
     const it = filling(how);
