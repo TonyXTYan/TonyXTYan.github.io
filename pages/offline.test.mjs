@@ -438,10 +438,10 @@ test("a lab is not kept with a script of another version, whichever half of an u
 });
 
 test("a script that names something with a version of its own is the right one too", async () => {
-  const WASM = "abcdef0123", its = { ...LAB, "js/b.js": `fetch("engine.wasm?v=${WASM}"); // b`, "js/engine.wasm": "an engine" };
+  const WASM = "abcdef0123", its = { ...LAB, "js/b.js": `import "./kit.js"; fetch("engine.wasm?v=${WASM}"); // b`, "js/engine.wasm": "an engine" };
   const old = built(its).files, now = built({ ...its, "js/kit.js": "// kit 2" }).files, other = built({ ...its, "js/b.js": its["js/b.js"].replace(WASM, "0123456789") }).files;
-  const inner = (name) => JSON.parse(old["files.json"]).files[name].split(" ")[1];
-  assert.ok(inner("js/a.js") && inner("js/b.js") && inner("js/a.js") !== inner("js/b.js"));
+  const inner = (name) => JSON.parse(old["files.json"]).files[name].split(" ").slice(1);
+  assert.deepEqual([inner("js/a.js").length, inner("js/b.js").length], [1, 2]);
   const it = browser(old);
   assert.deepEqual((await it.send({ keep: [`${AT}lab/a/`] })).slice(0, 1), [{ kept: 1, of: 1, failed: 0 }]);
   it.net.files = now;
@@ -450,6 +450,14 @@ test("a script that names something with a version of its own is the right one t
   assert.deepEqual(it.net.asked.filter((url) => url.includes("b.js")), [], "made from the one that is there");
   const wrong = browser({ ...now, "js/b.js": other["js/b.js"] });
   assert.deepEqual((await wrong.send({ keep: [`${AT}lab/a/`] })).slice(0, 1), [{ kept: 0, of: 1, failed: 1 }]);
+});
+
+test("a wrong script that an earlier worker had kept is fetched again", async () => {
+  const now = built(LAB).files, it = browser(now), script = named(now["js/a.js"], "b.js");
+  const kept = new Map([[`${AT}js/${script}`, new Response("// of another version", { headers: { "content-type": "text/javascript" } })]]);
+  it.stores.set("physics-kits-offline /QMKit/", kept);
+  assert.deepEqual((await it.send({ keep: [`${AT}lab/a/`] })).slice(0, 1), [{ kept: 1, of: 1, failed: 0 }]);
+  assert.equal(await it.get(`js/${script}`), now["js/b.js"]);
 });
 
 test("while the list of sums can't be had nothing new is kept, what is kept stays whole, and only a site that has none is kept as it comes", async () => {
@@ -467,6 +475,13 @@ test("while the list of sums can't be had nothing new is kept, what is kept stay
     Object.assign(it.net, { files, ...how });
     await it.send({ keep: [`${AT}lab/a/`] });
     assert.deepEqual(it.has(), was, trouble);
+  }
+  const list = JSON.parse(now["files.json"]); // a list of this version that says nothing of a script
+  delete list.files["js/b.js"];
+  for (const files of [wrong, now]) {
+    const it = browser({ ...files, "files.json": JSON.stringify(list) });
+    assert.deepEqual((await it.send({ keep: [`${AT}lab/a/`] })).slice(0, 1), [{ kept: 0, of: 1, failed: 1 }]);
+    assert.deepEqual(it.has(), []);
   }
   const { "files.json": _, ...bare } = now, none = browser(bare); // 404
   assert.deepEqual((await none.send({ keep: [`${AT}lab/a/`] })).slice(0, 1), [{ kept: 1, of: 1, failed: 0 }]);
