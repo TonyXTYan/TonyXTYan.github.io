@@ -67,7 +67,7 @@ here or in PhysicsKits.
 
 The bar over a lab is `bar()` on every page: the way back and Documentation, then the tools, which hide the settings, fill the screen and, in a lab whose panel has no `.share` for that, or is hidden, copy a link, then the circle. A lab that is a
 workbench, with a page and style sheet of its own, gets the same bar from `over()` in place of its own header, and its style from `belowCss()`. What only that lab has, a guide or scenes say, stands
-as words before the tools, and on a narrow screen in a row under the bar. Its script sends `lab-ready` with `url()`, `side()` and `keys`: `lab.js` says what they are.
+as words before the tools, and on a narrow screen in a row under the bar. The back link can be icon-only on a very narrow screen while keeping its accessible name; link status appears below the bar without displacing controls. Its script sends `lab-ready` with `url()`, `side()` and `keys`: `lab.js` says what they are.
 
 ## Dark or light
 

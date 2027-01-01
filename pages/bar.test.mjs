@@ -34,6 +34,23 @@ test("the style of the bar is the same in there, under one name", () => {
   assert.doesNotMatch(css, /^\.(labbar|own|read)\b/m);
 });
 
+test("compact back link keeps its accessible name and the status cannot consume the row", () => {
+  for (const kit of ["ThermoKit", "MathKit", "CMKit"]) {
+    const html = bar({ kit, home: "../", read, look });
+    assert.ok(html.includes(`aria-label="All ${kit} labs"`));
+    assert.match(html, /<span class="told" role="status"><\/span>/);
+  }
+  for (const [sheet, prefix] of [[readFileSync(new URL("pages.css", import.meta.url), "utf8"), ""], [belowCss(), "#lab-bar "]]) {
+    assert.ok(sheet.includes(prefix + ".labbar .all { min-width: 44px; }"));
+    assert.ok(sheet.includes(prefix + ".labbar .all span { display: none; }"));
+    const status = sheet.split(prefix + ".labbar .told:not(:empty) {")[1]?.split("}")[0];
+    assert.match(status, /position: absolute/);
+    assert.match(status, /box-sizing: border-box/);
+    assert.match(status, /overflow-wrap: anywhere/);
+    assert.match(status, /pointer-events: none/);
+  }
+});
+
 /** Runs lab.js on a bar with buttons that note what is done to them. */
 function run({ share = null, section = null, more = {} } = {}) {
   const heard = {};
