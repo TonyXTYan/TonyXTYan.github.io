@@ -68,8 +68,8 @@ export const proved = (dir, at, its = []) => its.map(([name, theorem, words]) =>
 });
 const PAGE = "M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"; // a page: a book is what the guide of a workbench has
 /** The way to the documentation, in the bar of a lab: `docs` is `{ to, words, near }`, the part about this lab, or with `near` the closest one. What Lean has proved is under the lab. A lab with a page that explains it has the way there instead, and that page has the one to the documentation. */
-export const reads = ({ explained, docs } = {}) => (explained ? `<a class="read" href="explained/" title="What it shows, how it is worked out, and what it leaves out">${icon(PAGE)}<span>Explained</span></a>` : docs
-  ? `<a class="read" href="${docs.to}" title="${safe(`Documentation${docs.near ? ", the closest part" : ""}: ${docs.words}`)}">${icon(PAGE)}<span>Documentation</span></a>` : "");
+export const reads = ({ explained, docs } = {}) => (explained ? `<a class="read" href="explained/" aria-label="Explained" title="What it shows, how it is worked out, and what it leaves out">${icon(PAGE)}<span>Explained</span></a>` : docs
+  ? `<a class="read" href="${docs.to}" aria-label="Documentation" title="${safe(`Documentation${docs.near ? ", the closest part" : ""}: ${docs.words}`)}">${icon(PAGE)}<span>Documentation</span></a>` : "");
 /** How to cite a lab, as one line to copy: who made it, its title, its kit, and the commit that the page was built from, which says everything about the page. `made` is what version()
  *  in dates.mjs gives, and without it there is no line. A page built from files that no commit has says so. */
 export const cited = (kit, title, made) => {

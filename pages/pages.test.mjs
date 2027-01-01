@@ -61,7 +61,7 @@ test("a kit.json that a page can use has nothing wrong with it, and each fault i
   assert.match(but((it) => { it.labs.hydrogen.related.push("gone"); }), /hydrogen leads to gone, which is no lab here/);
   assert.match(but((it) => { it.labs.hydrogen.related.push("hydrogen"); }), /which is itself/);
   assert.match(but((it) => { it.labs.hydrogen.related.push("SRKit/ring"); }), /leads to SRKit\/ring, whose title "elsewhere" has to have/);
-  assert.match(but((it) => { it.labs.hydrogen.related.push("CMKit/spring"); it.elsewhere["CMKit/spring"] = "Spring"; }), /another kit that has a site/, "nothing leads to a site that isn't there");
+  assert.match(but((it) => { it.labs.hydrogen.related.push("MissingKit/spring"); it.elsewhere["MissingKit/spring"] = "Spring"; }), /another kit that has a site/, "nothing leads to a site that isn't there");
   assert.match(but((it) => { it.elsewhere["SRKit/ring"] = "Ring"; }), /which no lab leads to/);
   assert.match(but((it) => { it.featured.push("gone"); }), /"featured" has to be up to four labs/);
   assert.match(but((it) => { it.pictures["*"] = "../*"; }), /"pictures" has to say/);
@@ -92,6 +92,9 @@ test("the parts say what they should, and nothing is left unfilled", () => {
   assert.match(related({ kit: "QMKit", name: "hydrogen", card }), /<a href="https:\/\/tonyxtyan\.github\.io\/SRKit\/lab\/twins\/">Twin &#60;paradox&#62;<\/a> <span>SRKit<\/span>/, "with the title that the kit has for it");
   assert.equal(address("SRKit", "ring"), "https://tonyxtyan.github.io/SRKit/lab/ring/");
   assert.equal(address("ThermoKit", "carnot"), "https://tonyxtyan.github.io/ThermoKit/#carnot");
+  assert.equal(address("CMKit", "mechanics-sandbox"), "https://tonyxtyan.github.io/CMKit/lab/mechanics-sandbox/");
+  assert.equal(address("MathKit", "diffusion"), "https://tonyxtyan.github.io/MathKit/lab/diffusion/");
+  for (const name of ["CMKit", "MathKit"]) assert.equal(home(kits.find(it => it.name === name)), `https://tonyxtyan.github.io/${name}/`);
 });
 
 test("the film beside a kit's name has a still, words for it, and one page to go on to", () => {

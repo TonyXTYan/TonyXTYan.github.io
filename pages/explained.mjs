@@ -30,7 +30,7 @@ export const settings = (demo, start) => Object.entries(demo.params).filter(([na
 
 /** The bar over such a page: one way, back to the lab, which has all the others. `look` is the kit's button for dark and light. */
 export const explainedBar = ({ title, read, look = "" }) => `<div class="head labbar">
-<a class="all" href="../">${icon("M15 5l-7 7 7 7")}<span>${safe(title)}</span></a>
+<a class="all" href="../" aria-label="Return to ${safe(title)}">${icon("M15 5l-7 7 7 7")}<span>${safe(title)}</span></a>
 <span class="told"></span>
 ${reads(read)}
 ${look}

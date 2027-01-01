@@ -62,5 +62,8 @@ test("the lab leads to its page, and the page back to the lab and on to the docu
   assert.match(readMore(read), /<dd><a href="explained\/">[^]*href="\.\.\/docs\/a\/"/);
   const bar = explainedBar({ title: "A <spring>", read: { docs: { to: "../../docs/a/", words: "Springs" } } });
   assert.match(bar, /class="all" href="\.\.\/"[^]*A &#60;spring&#62;[^]*href="\.\.\/\.\.\/docs\/a\/"/);
+  assert.match(bar, /aria-label="Return to A &#60;spring&#62;"/);
+  assert.match(bar, /aria-label="Documentation"/);
+  assert.match(reads(read), /aria-label="Explained"/);
   assert.doesNotMatch(bar, /class="tool/);
 });
