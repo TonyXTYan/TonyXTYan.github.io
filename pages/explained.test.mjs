@@ -12,13 +12,14 @@ const demo = {
     pull: { kind: "range", label: (p) => (p.end === "free" ? "Pull" : "Push"), min: 0, max: 4, value: 1, text: (v, p) => `${v} ${p.end === "free" ? "N" : "kN"}` },
     end: { kind: "choice", label: "The other end", options: [["free", "Free"], ["held", "Held"]], value: "free", text: (v) => ({ free: "Free", held: "Held" })[v] },
     many: { kind: "several", label: "Show", options: Array.from({ length: 12 }, (_, i) => [`k${i}`, `Kind ${i}`]), value: "none", text: () => "none", note: "As many as you like." },
+    spins: { kind: "letters", label: "Spins", options: [["L", "Left"], ["R", "Right"]], value: "auto", text: () => "picked by the lab" },
     fine: { kind: "range", label: "Steps", min: 1, max: 2, value: 1, text: String, advanced: true },
     sound: { kind: "choice", label: "Sound", options: [["on", "On"]], value: "on", text: () => "On" },
     backend: { kind: "choice", label: "Worked out by", options: [["js", "JavaScript"]], value: "js", text: () => "JavaScript" },
   },
   notes: [["Why it swings", "Because."], ["What is computed", "All $E$.", "springs/#all"], ["What is left out", "Friction."]],
 };
-const start = { pull: 1, end: "free", many: "none", fine: 1, sound: "on", backend: "js" };
+const start = { pull: 1, end: "free", many: "none", spins: "auto", fine: 1, sound: "on", backend: "js" };
 
 test("a note's title says where it goes", () => {
   for (const [title, where] of [["What is left out", "limits"], ["Limit: branches do not interfere", "limits"], ["Where it stops being right", "limits"], ["Hidden limits", "limits"], ["Method", "method"], ["How it is worked out", "method"], ["Checks", "method"], ["Units", "method"], ["Many worlds", "physics"], ["What you hear", "physics"]]) assert.equal(part(title), where, title);
@@ -29,6 +30,7 @@ test("the settings are in the lab's own words, without its sound and what works 
     ["Pull", "0 N to 4 N. At first: 1 N.", "", false],
     ["The other end", "Free, Held. At first: Free.", "", false],
     ["Show", "Any of Kind 0, Kind 1, Kind 2, Kind 3, Kind 4, Kind 5, Kind 6 and 5 more. At first: none.", "As many as you like.", false],
+    ["Spins", "Left, Right, for each. At first: picked by the lab.", "", false],
     ["Steps", "1 to 2. At first: 1.", "", true],
   ]);
 });
