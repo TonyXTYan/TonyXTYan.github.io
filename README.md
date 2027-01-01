@@ -33,6 +33,8 @@ to a newer version by a change of its lock file, tried by the kit's own tests li
 - a link in the Markdown leads to no file here, or to a repository other than the public ones that it lists
 - a file or a commit message has an email address, a path on somebody's computer, a link to a chat, or what looks like a key
 
-To run it by hand: `python3 -I tools/check.py`.
+To run it by hand: `python3 -I tools/check.py`. The workflow also runs the tests of the pages and tools: `node --test pages/*.test.mjs tools/*.test.mjs`.
+
+`node tools/devices.mjs` tests every lab of the kits on this Mac's Chrome and Safari and on a phone or tablet that hangs on its cable. The top of the file says how.
 
 Only add commits to this branch. Don't force-push or rewrite it: the commits that kits pin have to stay reachable.

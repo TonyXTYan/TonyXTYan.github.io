@@ -297,6 +297,8 @@ Lean companion went through both without an error. The difference is what comes 
   - A Mac serves the labs to itself. A phone needs a secure address for WebGPU, so phones and tablets open the preview.
   - Where nothing can drive a device, such as a headset or a computer too old for this, one page of the preview runs all labs by itself and offers the same file to save.
   - None of this has been tried yet. The trial labs are the first to go through it, on every device, so that what doesn't work shows early.
+  - Built on 1 January 2027: `tools/devices.mjs` is the command, and the button "Test all labs on this device" at the bottom of a kit's front page the page that runs by itself. It keeps no stills
+    yet, and it hasn't run on a real device yet.
 - What a program can't judge: whether HDR looks right, how a finger feels on a control, and a headset.
 - Runs stay light: a change to one lab tests that lab in browsers, and a change to the shared code tests them all.
 
@@ -416,6 +418,8 @@ Proposals for the labs with the most settings. In the run they get groups that o
   - What it settles on is kept for each lab.
 - **The benchmark** takes some seconds and measures drawing and calculating apart, on a small fixed scene and a small fixed simulation, without and with WebGPU where there is one. It proposes a level that can be
   overridden. QMKit's page that compares processors is a start for it.
+- The benchmark that was built is that button: it opens every lab for a moment, and automatic keeps for each what it finds, which says more about a lab than a small scene of its own would. The bar
+  with its line of physics is `pages/loading.js`. The tries of a heavy lab below are not built: automatic finds the level while the lab plays.
 - **A heavy lab tests itself when it is first opened**, behind a progress bar, while its files load.
   - It tries the ways that it has to calculate and to draw, such as WebGPU, WebGL and the processor, for a quarter to half a second each, and keeps the best one and its level.
   - Each try skips its first frames, because shaders are compiled and things warm up then. All tries together take two seconds at most, the likeliest first, and what hasn't been tried by then is left out.
