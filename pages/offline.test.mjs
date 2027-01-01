@@ -1,11 +1,13 @@
 // The labs without a network: worker.js on a made-up site, with the parts of a browser that it needs.
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import vm from "node:vm";
+import { fresh } from "./fresh.mjs";
 import { kept } from "./kept.mjs";
+import { lasting } from "./lasting.mjs";
 import { foot, offline, worker } from "./parts.mjs";
 
 const AT = "https://kits.example/QMKit/";
@@ -25,32 +27,35 @@ const site = (v, more = {}) => ({
 /** A request as a cache gives it back. A cache takes such a one or an address, and reads anything else as text: an object with a url is "[object Object]" to it. */
 class Asked { constructor(url) { this.url = url; } }
 const address = (it) => (it instanceof Asked ? it.url : String(it));
+const bare = (url) => url.replace(/\?.*$/, "");
 const [ONE, TWO] = ["1111111111", "2222222222"];
 
 /** A browser's worker for that site: `files` is what the network has, `up` whether there is one. */
-function browser(files) {
+function browser(files, { navigator = {}, room } = {}) {
   const stores = new Map([["somebody else's", new Map([["x", "y"]])]]);
-  const heard = {}, tabs = [], net = { files, up: true, slow: 0, asked: [] };
+  const heard = {}, tabs = [], net = { files, up: true, slow: 0, asked: [], had: new Set() };
   const open = async (name) => {
     if (!stores.has(name)) stores.set(name, new Map());
     const its = stores.get(name);
     return {
       match: async (it) => its.get(address(it))?.clone(), put: async (it, answer) => void its.set(address(it), answer),
-      keys: async () => [...its.keys()].map((url) => new Asked(url)), delete: async (it) => its.delete(address(it)),
+      keys: async (it) => [...its.keys()].filter((url) => !it || bare(url) === bare(address(it))).map((url) => new Asked(url)), delete: async (it) => its.delete(address(it)),
     };
   };
-  const fetch = async (request) => {
+  const fetch = async (request, { cache } = {}) => {
     const url = request.url ?? request;
+    if (cache === "only-if-cached") { if (net.had.has(url.replace(AT, ""))) return new Response(net.files[bare(url.replace(AT, ""))]); throw new TypeError("not in the browser's store"); }
     net.asked.push(url.replace(AT, ""));
     if (net.slow) await new Promise((go) => setTimeout(go, net.slow));
     if (!net.up) throw new TypeError("no network");
     const file = url.replace(AT, "").replace(/(\/|^)\?(?!v=).*$/, "$1");
     const text = net.files[file] ?? net.files[file.replace(/\?.*$/, "")];
     if (text === undefined) return new Response("not here", { status: 404 });
-    return new Response(text, { headers: { "content-type": TYPES[/\.(\w+)(\?|$)/.exec(file)?.[1] ?? "html"] ?? "" } });
+    return new Response(text, { headers: { "content-type": TYPES[/\.(\w+)(\?|$)/.exec(file)?.[1] ?? "html"] ?? "", "content-length": String(Buffer.byteLength(text)) } });
   };
-  const self = { registration: { scope: AT }, clients: { claim: async () => {}, matchAll: async () => tabs }, skipWaiting: async () => {}, addEventListener: (type, f) => (heard[type] = f) };
-  vm.runInNewContext(worker().replace("PATIENCE = 4000", "PATIENCE = 30"), { self, caches: { open }, fetch, URL, Response, Promise, Set, Map, setTimeout, clearTimeout });
+  const self = { navigator, registration: { scope: AT }, clients: { claim: async () => {}, matchAll: async () => tabs }, skipWaiting: async () => {}, addEventListener: (type, f) => (heard[type] = f) };
+  const rest = []; // what the worker goes on with once the page has its answer
+  vm.runInNewContext(worker().replace("PATIENCE = 4000", "PATIENCE = 30").replace("ROOM = 64e6", `ROOM = ${room ?? 64e6}`), { self, caches: { open: (name) => (net.refuses ? Promise.reject(new DOMException("no storage", "SecurityError")) : open(name)) }, fetch, crypto, URL, Response, TextEncoder, TextDecoder, Promise, Set, Map, setTimeout, clearTimeout });
   const send = async (data, source) => {
     const all = [], waits = [];
     heard.message({ data, source, ports: [{ postMessage: (it) => all.push(JSON.parse(JSON.stringify(it))) }], waitUntil: (it) => waits.push(it) });
@@ -58,13 +63,16 @@ function browser(files) {
     return all;
   };
   /** What a page gets for an address, or null where the worker leaves it to the browser. */
-  const get = async (file, { mode = "no-cors", headers = {}, method = "GET" } = {}) => {
+  const ask = async (file, { mode = "no-cors", headers = {}, method = "GET" } = {}) => {
     let answer = null;
-    heard.fetch({ request: { url: /^https:/.test(file) ? file : AT + file, mode, method, headers: new Headers(headers) }, respondWith: (it) => (answer = it) });
-    return answer && (await answer).text();
+    heard.fetch({ request: { url: /^https:/.test(file) ? file : AT + file, mode, method, headers: new Headers(headers) }, respondWith: (it) => (answer = it), waitUntil: (it) => rest.push(it) });
+    return answer && (await answer);
   };
+  const get = async (...what) => (await ask(...what))?.text() ?? null;
+  const settled = async () => { while (rest.length) await rest.shift(); };
+  const holds = () => [...(stores.get("physics-kits-files /QMKit/")?.keys() ?? [])].map((it) => it.replace(AT, ""));
   const has = () => [...(stores.get("physics-kits-offline /QMKit/")?.keys() ?? [])].map((it) => it.replace(AT, "")).sort();
-  return { net, stores, tabs, send, get, has };
+  return { net, stores, tabs, send, ask, get, has, holds, settled };
 }
 
 test("a lab that was opened works without a network, with all that its scripts ask for later", async () => {
@@ -161,11 +169,12 @@ test("a page asks for the worker at the top of its site, and only a front page h
 });
 
 /** Runs offline.js on a page: `cards` are the labs of its list, and `pages` what the worker says is kept. */
-async function open({ cards = [], pages = [], online = true, saveData = false, protocol = "https:", bound = false }) {
-  const sent = [], heard = {}, told = { textContent: "" }, button = { hidden: true, disabled: false, addEventListener: (_, f) => (button.press = f) };
+async function open({ cards = [], pages = [], online = true, saveData = false, protocol = "https:", bound = false, only }) {
+  const sent = [], seen = [], heard = {}, told = { textContent: "" }, button = { hidden: true, disabled: false, addEventListener: (_, f) => (button.press = f) };
   const list = cards.map((name) => ({ away: false, querySelector: (it) => (it === "a" ? { href: `${AT}lab/${name}/?speed=1` } : name === "far" ? {} : null), classList: { toggle: (_, on) => void (list.find((it) => it.name === name).away = on) }, name }));
   let kept = pages.map((name) => `${AT}${name}`);
-  const active = { postMessage: (message, [port]) => {
+  const active = { postMessage: (message, [port] = []) => {
+    if (message.seen) return void seen.push(...message.seen);
     sent.push(message);
     if (message.keep) { kept = [...new Set([...kept, ...message.keep])]; message.keep.forEach((_, i) => port.hear({ kept: i + 1, of: message.keep.length, failed: 0 })); }
     port.hear({ pages: kept });
@@ -174,16 +183,17 @@ async function open({ cards = [], pages = [], online = true, saveData = false, p
   const asked = [];
   const navigator = { onLine: online, connection: { saveData }, serviceWorker: { register: async (url) => void asked.push(String(url)), ready: Promise.resolve({ active }) } };
   const document = {
-    currentScript: { dataset: { up: cards.length ? "" : "../../" } }, readyState: "complete",
+    currentScript: { dataset: { up: cards.length ? "" : "../../", only } }, readyState: "complete",
     documentElement: { innerHTML: `<script src="a.js?v=${ONE}">` },
     querySelector: (it) => it.startsWith("meta") ? (bound ? {} : null) : (cards.length ? { ".kits .keep": button, ".kits .kept": told }[it] : null) ?? null, querySelectorAll: () => list,
   };
   vm.runInNewContext(readFileSync(new URL("offline.js", import.meta.url), "utf8"), {
+    performance: { getEntriesByType: () => [`a.js?v=${ONE}`, "a.webp?c=0123456789", "a.png"].map((name) => ({ name: AT + name })) },
     document, navigator, MessageChannel, URL, isSecureContext: true, location: { protocol, href: `${AT}${cards.length ? "?show=list" : "lab/a/?speed=2"}` },
     setTimeout: (f) => f(), addEventListener: (type, f) => (heard[type] = f),
   });
   await new Promise((go) => setTimeout(go, 5));
-  return { get sent() { return JSON.parse(JSON.stringify(sent)); }, asked, told, button, list, heard, navigator };
+  return { get sent() { return JSON.parse(JSON.stringify(sent)); }, asked, seen, told, button, list, heard, navigator };
 }
 
 test("a lab's page keeps itself, and the list of labs only once a lab is kept", async () => {
@@ -299,4 +309,172 @@ test("the version of a page that did come is the one that the others follow, wha
   it.net.up = false;
   assert.match(await it.get("lab/c/", { mode: "navigate" }), new RegExp(TWO));
   assert.match(await it.get("lab/b/", { mode: "navigate" }), new RegExp(ONE));
+});
+
+// Files as they come. Their sites are written by fresh() and lasting() in a folder, as a kit's are.
+const LAB = { "index.html": '<link rel="stylesheet" href="pages.css"><img src="thumbs/a.webp"><video src="thumbs/a.mp4" poster="thumbs/a.webp"></video><a href="thumbs/a.mp4">the film</a>',
+  "lab/a/index.html": '<link rel="stylesheet" href="../../pages.css"><img src="../../thumbs/a.webp"><script type="module" src="../../js/a.js"></script>',
+  "pages.css": '@font-face { src: url("fonts/one.woff2") } body { color: red }', "js/a.js": 'import "./kit.js"; import "./b.js"; // a', "js/b.js": "// b", "js/kit.js": "// kit",
+  "thumbs/a.webp": "a picture", "thumbs/a.mp4": "0123456789 a film", "fonts/one.woff2": "a font" };
+function built(files) {
+  const out = mkdtempSync(join(tmpdir(), "lasting-"));
+  try {
+    for (const [file, text] of Object.entries(files)) { mkdirSync(dirname(join(out, file)), { recursive: true }); writeFileSync(join(out, file), text); }
+    fresh(out);
+    const told = lasting(out);
+    return { told, files: Object.fromEntries(readdirSync(out, { recursive: true }).filter((it) => statSync(join(out, it)).isFile()).map((it) => [it.replace(/(^|\/)index\.html$/, "$1"), readFileSync(join(out, it), "utf8")])) };
+  } finally { rmSync(out, { recursive: true, force: true }); }
+}
+const named = (text, name) => new RegExp(`${name}\\?[cv]=[0-9a-f]{10}`).exec(text)[0];
+/** A visit as a browser makes it: the page, its files, and what those name. */
+async function visit(it, page) {
+  const html = await it.get(page, { mode: "navigate" }), got = {};
+  const go = async (from, text) => {
+    for (const [, address] of text.matchAll(/(?:src|poster|href|import|url\()[=\s]*"([^"]+\?[cv]=[0-9a-f]{10})"/g)) {
+      const url = new URL(address, AT + from).href.replace(AT, "");
+      if (got[url]) continue;
+      const answer = await it.ask(url, { headers: url.includes(".mp4") ? { range: "bytes=0-" } : {} });
+      got[url] = await answer.text();
+      if (/\.(css|js)\?/.test(url)) await go(url.replace(/\?.*/, ""), got[url]);
+    }
+  };
+  await go(page, html);
+  await it.settled();
+  return got;
+}
+
+test("a picture, a film and a font have an address of their own content, in pages and in styles, and a style goes with its font", () => {
+  const one = built(LAB), again = built(LAB), two = built({ ...LAB, "fonts/one.woff2": "another font" });
+  assert.deepEqual(one, again);
+  assert.deepEqual(one.told, { marked: 3, large: [] });
+  assert.match(one.files[""], /<img src="thumbs\/a\.webp\?c=[0-9a-f]{10}"><video src="thumbs\/a\.mp4\?c=[0-9a-f]{10}" poster="thumbs\/a\.webp\?c=[0-9a-f]{10}"><\/video><a href="thumbs\/a\.mp4">/);
+  assert.equal(named(one.files[""], "a.webp"), named(one.files["lab/a/"], "a.webp"));
+  assert.match(one.files["pages.css"], /url\("fonts\/one\.woff2\?c=[0-9a-f]{10}"\)/);
+  assert.notEqual(named(one.files[""], "pages.css"), named(two.files[""], "pages.css"), "the style holds another address, so it has another version");
+  const { marks, files } = JSON.parse(one.files["files.json"]);
+  assert.deepEqual(marks, [/v=(.{10})/.exec(one.files[""])[1]]);
+  assert.deepEqual(Object.keys(files).sort(), ["js/a.js", "js/b.js", "js/kit.js", "pages.css"]);
+  assert.match(files["js/a.js"], new RegExp(`^[0-9a-f]{16} ${marks[0]}$`));
+  assert.match(files["js/b.js"], /^[0-9a-f]{16}$/);
+});
+
+test("other sites, queries, scripts and large films keep the addresses that they have", () => {
+  const text = '<img src="https://kits.example/a.webp"><img src="thumbs/a.webp?size=2"><img src="gone.webp"><link rel="canonical" href="thumbs/a.webp"><script>const a = \'<img src="thumbs/a.webp">\';</script><video src="thumbs/long.mp4"></video>';
+  const { told, files } = built({ "index.html": text, "thumbs/a.webp": "a", "thumbs/long.mp4": "x".repeat(5e6 + 1) });
+  assert.equal(files[""], text);
+  assert.deepEqual(told, { marked: 0, large: ["thumbs/long.mp4"] });
+  assert.ok(!("files.json" in files), "a site without versions has no list");
+});
+
+test("what was fetched once is not fetched again, and after a build only what has changed is", async () => {
+  const it = browser(built(LAB).files);
+  const first = await visit(it, ""), lab = await visit(it, "lab/a/");
+  assert.equal(Object.keys(first).length, 4);
+  assert.equal(Object.keys(lab).length, 6);
+  it.net.asked = [];
+  assert.deepEqual([await visit(it, ""), await visit(it, "lab/a/")], [first, lab]);
+  assert.deepEqual(it.net.asked, ["", "lab/a/"], "a page always comes from the network");
+
+  it.net.files = built({ ...LAB, "js/b.js": "// b, in another version", "thumbs/a.webp": "another picture" }).files;
+  it.net.asked = [];
+  const then = await visit(it, "lab/a/");
+  assert.deepEqual(it.net.asked.map((url) => url.replace(/=.*/, "")).sort(), ["files.json?v", "js/b.js?v", "lab/a/", "thumbs/a.webp?c"]);
+  for (const [url, text] of Object.entries(then)) assert.equal(text, it.net.files[url.replace(/\?.*/, "")], `${url} is as the network has it`);
+  assert.equal(new Set(it.holds().map((url) => url.replace(/\?.*/, ""))).size, it.holds().length, "one version of each");
+});
+
+test("keeping a lab takes what is already held, and nothing is there twice", async () => {
+  const it = browser(built(LAB).files);
+  await visit(it, "lab/a/");
+  it.net.asked = [];
+  await it.send({ keep: [`${AT}lab/a/`] });
+  assert.deepEqual(it.net.asked, ["lab/a/"]);
+  assert.equal(it.has().length, 7);
+  assert.deepEqual(it.holds(), []);
+  // The next version takes over whole, and the picture from before goes with the scripts from before.
+  it.net.files = built({ ...LAB, "js/b.js": "// b 2", "thumbs/a.webp": "another picture" }).files;
+  it.net.asked = [];
+  await it.send({ keep: [`${AT}lab/a/`] });
+  assert.deepEqual(it.net.asked.map((url) => url.replace(/=.*/, "")).sort(), ["files.json?v", "js/b.js?v", "lab/a/", "thumbs/a.webp?c"]);
+  assert.equal(it.has().length, 7);
+  it.net.up = false;
+  for (const [url, text] of Object.entries(await visit(it, "lab/a/"))) assert.equal(text, it.net.files[url.replace(/\?.*/, "")]);
+});
+
+test("a file that is not what its mark says is passed on and never held", async () => {
+  const old = built(LAB).files, now = built({ ...LAB, "js/b.js": "// b 2", "thumbs/a.webp": "another picture" }).files;
+  const it = browser(old);
+  const picture = `thumbs/${named(old[""], "a.webp")}`, script = `js/${named(old["js/a.js"], "b.js")}`;
+  it.net.files = now; // a page of the old version is open, and the site has moved on: the address is an old one, and what comes is new
+  assert.equal(await it.get(picture), "another picture");
+  assert.equal(await it.get(script), "// b 2");
+  await it.settled();
+  assert.deepEqual(it.holds(), []);
+  it.net.files = old; // and then somebody takes the change back
+  assert.equal(await it.get(picture), "a picture");
+  assert.equal(await it.get(script), "// b");
+});
+
+test("a film comes in the ranges that a browser asks for, out of one download", async () => {
+  const { files } = built(LAB), it = browser(files), film = `thumbs/${named(files[""], "a.mp4")}`, size = LAB["thumbs/a.mp4"].length;
+  const range = async (bytes) => { const answer = await it.ask(film, { headers: { range: `bytes=${bytes}` } }); return [answer.status, answer.headers.get("content-range"), await answer.text()]; };
+  assert.deepEqual(await Promise.all([range("0-1"), range("0-"), range("-4")]), [[206, `bytes 0-1/${size}`, "01"], [206, `bytes 0-${size - 1}/${size}`, LAB["thumbs/a.mp4"]], [206, `bytes ${size - 4}-${size - 1}/${size}`, "film"]]);
+  await it.settled();
+  assert.deepEqual(it.net.asked, [film]);
+  it.net.up = false;
+  assert.deepEqual(await range("2-4"), [206, `bytes 2-4/${size}`, "234"]);
+  assert.deepEqual(await range("0-999"), [206, `bytes 0-${size - 1}/${size}`, LAB["thumbs/a.mp4"]]);
+  assert.deepEqual((await range("99-")).slice(0, 2), [416, `bytes */${size}`]);
+});
+
+test("the oldest files make room, and what is larger than a quarter of it is not held", async () => {
+  const pictures = Object.fromEntries(["a", "b", "c", "d", "e", "big"].map((name) => [`${name}.webp`, name.repeat(name === "big" ? 40 : 90)]));
+  const { files } = built({ "index.html": Object.keys(pictures).map((name) => `<img src="${name}">`).join(""), ...pictures });
+  const it = browser(files, { room: 400 });
+  await visit(it, "");
+  assert.deepEqual(it.holds().map((url) => url.replace(/\?.*/, "")), ["b.webp", "c.webp", "d.webp", "e.webp"]);
+  const small = browser(files, { navigator: { storage: { estimate: async () => ({ quota: 2200 }) } } });
+  await visit(small, "");
+  assert.deepEqual(small.holds().map((url) => url.replace(/\?.*/, "")), ["e.webp", "big.webp"], "a tenth of what the browser gives all sites here");
+});
+
+test("where a browser refuses its storage, or has no room, everything comes from the network", async () => {
+  const { files } = built(LAB), it = browser(files), first = await visit(browser(files), "");
+  it.net.refuses = true;
+  assert.deepEqual(await visit(it, ""), first);
+  assert.deepEqual(await visit(it, ""), first);
+  const full = browser(files);
+  await full.send({ list: true });
+  const open = full.stores.set("physics-kits-files /QMKit/", Object.assign(new Map(), { set() { throw new DOMException("full", "QuotaExceededError"); } }));
+  assert.ok(open);
+  assert.deepEqual(await visit(full, ""), first);
+  full.net.asked = [];
+  assert.deepEqual(await visit(full, ""), first);
+  assert.deepEqual(full.net.asked.filter((url) => url.includes("mp4")).length, 1);
+});
+
+test("for someone who saves data nothing is fetched that the page did not ask for", async () => {
+  const { files } = built(LAB), it = browser(files, { navigator: { connection: { saveData: true } } }), film = `thumbs/${named(files[""], "a.mp4")}`;
+  await it.ask(film, { headers: { range: "bytes=0-1" } });
+  await it.get(`thumbs/${named(files[""], "a.webp")}`);
+  await it.get(named(files[""], "pages.css"));
+  await it.settled();
+  assert.equal(it.net.asked.length, 3);
+  assert.deepEqual(it.holds().map((url) => url.replace(/\?.*/, "")), ["thumbs/a.webp"]);
+});
+
+test("the files that a page came with before the worker are taken from the browser's own store, and never fetched for that", async () => {
+  const { files } = built(LAB), it = browser(files), picture = `thumbs/${named(files[""], "a.webp")}`, style = named(files[""], "pages.css");
+  it.net.had.add(picture);
+  await it.send({ seen: [AT + picture, AT + style, "https://kits.example/SRKit/a.webp?c=0123456789", `${AT}thumbs/a.webp`] });
+  assert.deepEqual([it.holds(), it.net.asked], [[picture], []]);
+});
+
+test("every page tells the worker which marked files it came with, and a site whose labs are not kept whole tells nothing else", async () => {
+  const marked = [`${AT}a.js?v=${ONE}`, `${AT}a.webp?c=0123456789`];
+  assert.deepEqual((await open({})).seen, marked);
+  assert.deepEqual((await open({ cards: ["a"] })).seen, marked);
+  const only = await open({ only: "files" });
+  assert.deepEqual([only.seen, only.sent, only.asked], [marked, [], [`${AT}sw.js`]]);
+  assert.match(offline("../", { only: "files" }), /^<script data-up="\.\.\/" data-only="files">/);
 });
