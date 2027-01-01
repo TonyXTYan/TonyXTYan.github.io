@@ -61,7 +61,7 @@ test("a kit.json that a page can use has nothing wrong with it, and each fault i
   assert.match(but((it) => { it.labs.hydrogen.related.push("gone"); }), /hydrogen leads to gone, which is no lab here/);
   assert.match(but((it) => { it.labs.hydrogen.related.push("hydrogen"); }), /which is itself/);
   assert.match(but((it) => { it.labs.hydrogen.related.push("SRKit/ring"); }), /leads to SRKit\/ring, whose title "elsewhere" has to have/);
-  assert.match(but((it) => { it.labs.hydrogen.related.push("CMKit/spring"); it.elsewhere["CMKit/spring"] = "Spring"; }), /another kit that has a site/, "nothing leads to a site that isn't there");
+  assert.match(but((it) => { it.labs.hydrogen.related.push("MissingKit/spring"); it.elsewhere["MissingKit/spring"] = "Spring"; }), /another kit that has a site/, "nothing leads to a site that isn't there");
   assert.match(but((it) => { it.elsewhere["SRKit/ring"] = "Ring"; }), /which no lab leads to/);
   assert.match(but((it) => { it.featured.push("gone"); }), /"featured" has to be up to four labs/);
   assert.match(but((it) => { it.pictures["*"] = "../*"; }), /"pictures" has to say/);
@@ -92,6 +92,9 @@ test("the parts say what they should, and nothing is left unfilled", () => {
   assert.match(related({ kit: "QMKit", name: "hydrogen", card }), /<a href="https:\/\/tonyxtyan\.github\.io\/SRKit\/lab\/twins\/">Twin &#60;paradox&#62;<\/a> <span>SRKit<\/span>/, "with the title that the kit has for it");
   assert.equal(address("SRKit", "ring"), "https://tonyxtyan.github.io/SRKit/lab/ring/");
   assert.equal(address("ThermoKit", "carnot"), "https://tonyxtyan.github.io/ThermoKit/#carnot");
+  assert.equal(address("CMKit", "mechanics-sandbox"), "https://tonyxtyan.github.io/CMKit/lab/mechanics-sandbox/");
+  assert.equal(address("MathKit", "diffusion"), "https://tonyxtyan.github.io/MathKit/lab/diffusion/");
+  for (const name of ["CMKit", "MathKit"]) assert.equal(home(kits.find(it => it.name === name)), `https://tonyxtyan.github.io/${name}/`);
 });
 
 test("the film beside a kit's name has a still, words for it, and one page to go on to", () => {
@@ -132,16 +135,24 @@ test("the panel of filters has no fieldset, which Safari lays out in another way
 });
 
 test("a kit whose first labs are still to come has a page that says so, and nothing leads to a site that isn't there", () => {
-  for (const { name: kit, code } of kits.filter(({ site }) => !site)) {
+  // Every kit has a site now, so one goes without for this test, as a new kit does before its first one.
+  const it = kits.find(({ name }) => name === "CMKit"), { name: kit, code, site } = it;
+  delete it.site;
+  try {
     assert.ok(foot({ kit: "QMKit" }).includes(`<a href="${code}">${kit}</a>`));
-    assert.equal(home(kits.find(({ name }) => name === kit)), code);
+    assert.equal(home(it), code);
     assert.throws(() => address(kit, "spring"), /has no site yet/);
-    if (!said[kit]) continue;
-    const { soon } = said[kit];
-    assert.ok(abstract(kit, 0).endsWith(soon) && !/\d labs/.test(abstract(kit, 0)), kit);
-    assert.match(list({ kit, names: [], card: String }), /The first labs are on the way/);
-    assert.doesNotMatch(finder({ kit, names: [] }), /class="find"/);
+    const leads = structuredClone(said.QMKit);
+    leads.labs.hydrogen.related.push("CMKit/spring");
+    leads.elsewhere["CMKit/spring"] = "Spring";
+    assert.match(amiss(leads).join("\n"), /another kit that has a site/);
+  } finally {
+    it.site = site;
   }
+  const { soon } = said[kit];
+  assert.ok(abstract(kit, 0).endsWith(soon) && !/\d labs/.test(abstract(kit, 0)));
+  assert.match(list({ kit, names: [], card: String }), /The first labs are on the way/);
+  assert.doesNotMatch(finder({ kit, names: [] }), /class="find"/);
 });
 
 test("the site of a kit is built from its folder of labs, and a lab that is half there is told", () => {
