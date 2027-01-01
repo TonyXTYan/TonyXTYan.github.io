@@ -487,7 +487,7 @@ test("the oldest files make room, and what is larger than a quarter of it is not
   const pictures = Object.fromEntries(["a", "b", "c", "d", "e", "big"].map((name) => [`${name}.webp`, name.repeat(name === "big" ? 40 : 90)]));
   const { files } = built({ "index.html": Object.keys(pictures).map((name) => `<img src="${name}">`).join(""), ...pictures });
   const it = browser(files, { room: 400 });
-  const inTurn = async (it) => { for (const name of Object.keys(pictures)) { await it.get(named(files[""], `${name}.webp`)); await it.settled(); } }; // which of several at once is held first is anybody's guess
+  const inTurn = async (it) => { for (const name of Object.keys(pictures)) { await it.get(named(files[""], name)); await it.settled(); } }; // which of several at once is held first is anybody's guess
   await inTurn(it);
   assert.deepEqual(it.holds().map((url) => url.replace(/\?.*/, "")), ["b.webp", "c.webp", "d.webp", "e.webp"]);
   const small = browser(files, { navigator: { storage: { estimate: async () => ({ quota: 2200 }) } } });
