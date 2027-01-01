@@ -91,7 +91,9 @@ test("the parts say what they should, and nothing is left unfilled", () => {
   assert.equal(list({ kit: "ThermoKit", names: known("ThermoKit"), card }).split("<h2>").length, 2, "a few labs stand under one heading");
   assert.match(related({ kit: "QMKit", name: "hydrogen", card }), /<a href="https:\/\/tonyxtyan\.github\.io\/SRKit\/lab\/twins\/">Twin &#60;paradox&#62;<\/a> <span>SRKit<\/span>/, "with the title that the kit has for it");
   assert.equal(address("SRKit", "ring"), "https://tonyxtyan.github.io/SRKit/lab/ring/");
-  assert.equal(address("ThermoKit", "carnot"), "https://tonyxtyan.github.io/ThermoKit/#carnot");
+  assert.equal(address("ThermoKit", "carnot"), "https://tonyxtyan.github.io/ThermoKit/lab/carnot/");
+  assert.equal(address("QMKit", "hydrogen"), "https://tonyxtyan.github.io/QMKit/lab/hydrogen/");
+  assert.equal(address("QMKit", "xr/bell"), "https://tonyxtyan.github.io/QMKit/xr/bell/", "a scene for a headset is not among the labs");
   assert.equal(address("CMKit", "mechanics-sandbox"), "https://tonyxtyan.github.io/CMKit/lab/mechanics-sandbox/");
   assert.equal(address("MathKit", "diffusion"), "https://tonyxtyan.github.io/MathKit/lab/diffusion/");
   for (const name of ["CMKit", "MathKit"]) assert.equal(home(kits.find(it => it.name === name)), `https://tonyxtyan.github.io/${name}/`);
@@ -173,6 +175,8 @@ test("the site of a kit is built from its folder of labs, and a lab that is half
   assert.match(front, /Try it in 1 lab that runs /);
   assert.match(front, /href="lab\/new-lab\/"/);
   assert.match(page, /Pull it &#38; let go\./);
+  assert.match(readFileSync(join(out, "lab/index.html"), "utf8"), /<title>CMKit labs<\/title>.*content="0;url=\.\.\/#labs".*\n.*<a href="\.\.\/#labs">/, "the folder of the labs leads to the list of them");
+  assert.match(front, /id="labs"/);
   for (const file of ["js/kit.js", "lab/new-lab/lab.js", "lab/new-lab/picture.svg", "pages.css"]) assert.ok(existsSync(join(out, file)), file);
   assert.ok(!existsSync(join(out, "lab/new-lab/lab.json")));
   for (const text of [front, page]) assert.doesNotMatch(text, /undefined|NaN|\[object/);
