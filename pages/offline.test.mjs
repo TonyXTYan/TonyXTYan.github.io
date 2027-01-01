@@ -46,6 +46,7 @@ function browser(files, { navigator = {}, room } = {}) {
     const url = request.url ?? request;
     if (cache === "only-if-cached") { if (net.had.has(url.replace(AT, ""))) return new Response(net.files[bare(url.replace(AT, ""))]); throw new TypeError("not in the browser's store"); }
     net.asked.push(url.replace(AT, ""));
+    net.ranges?.push(request.headers?.get("range") ?? null);
     if (net.slow) await new Promise((go) => setTimeout(go, net.slow));
     if (!net.up) throw new TypeError("no network");
     const file = url.replace(AT, "").replace(/(\/|^)\?(?!v=).*$/, "$1");
@@ -401,6 +402,25 @@ test("keeping a lab takes what is already held, and nothing is there twice", asy
   for (const [url, text] of Object.entries(await visit(it, "lab/a/"))) assert.equal(text, it.net.files[url.replace(/\?.*/, "")]);
 });
 
+test("a lab is not kept with a script of another version, whichever half of an update has come, and the one that is kept stays whole", async () => {
+  const old = built(LAB).files, now = built({ ...LAB, "js/b.js": "// b 2" }).files;
+  const halves = { "the scripts and the list are old": { ...old, "lab/a/": now["lab/a/"] }, "the page is old": { ...now, "lab/a/": old["lab/a/"] }, "one script is old": { ...now, "js/b.js": old["js/b.js"] } };
+  for (const [half, files] of Object.entries(halves)) {
+    const fresh = browser(files);
+    assert.deepEqual((await fresh.send({ keep: [`${AT}lab/a/`] })).slice(0, 1), [{ kept: 0, of: 1, failed: 1 }], half);
+    assert.deepEqual(fresh.has(), [], half);
+    if (half === "the page is old") continue; // it is the one that is kept
+    const it = browser(old);
+    await it.send({ keep: [`${AT}lab/a/`] });
+    const was = it.has();
+    it.net.files = files;
+    await it.send({ keep: [`${AT}lab/a/`] });
+    assert.deepEqual(it.has(), was, half);
+    it.net.up = false;
+    for (const [url, text] of Object.entries(await visit(it, "lab/a/"))) assert.equal(text, old[url.replace(/\?.*/, "")], half);
+  }
+});
+
 test("a file that is not what its mark says is passed on and never held", async () => {
   const old = built(LAB).files, now = built({ ...LAB, "js/b.js": "// b 2", "thumbs/a.webp": "another picture" }).files;
   const it = browser(old);
@@ -443,6 +463,9 @@ test("where a browser refuses its storage, or has no room, everything comes from
   it.net.refuses = true;
   assert.deepEqual(await visit(it, ""), first);
   assert.deepEqual(await visit(it, ""), first);
+  it.net.ranges = [];
+  await it.ask(`thumbs/${named(files[""], "a.mp4")}`, { headers: { range: "bytes=0-1" } });
+  assert.deepEqual(it.net.ranges, ["bytes=0-1"], "a film is not fetched whole for two bytes of it");
   const full = browser(files);
   await full.send({ list: true });
   const open = full.stores.set("physics-kits-files /QMKit/", Object.assign(new Map(), { set() { throw new DOMException("full", "QuotaExceededError"); } }));
@@ -461,6 +484,15 @@ test("for someone who saves data nothing is fetched that the page did not ask fo
   await it.settled();
   assert.equal(it.net.asked.length, 3);
   assert.deepEqual(it.holds().map((url) => url.replace(/\?.*/, "")), ["thumbs/a.webp"]);
+  // Nor the list of sums, with scripts of an earlier version there.
+  const navigator = {};
+  const later = browser(files, { navigator });
+  await visit(later, "lab/a/");
+  navigator.connection = { saveData: true };
+  later.net.files = built({ ...LAB, "js/b.js": "// b 2" }).files;
+  later.net.asked = [];
+  await visit(later, "lab/a/");
+  assert.ok(!later.net.asked.some((url) => url.startsWith("files.json")), later.net.asked.join());
 });
 
 test("the files that a page came with before the worker are taken from the browser's own store, and never fetched for that", async () => {
