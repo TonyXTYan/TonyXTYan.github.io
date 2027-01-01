@@ -18,7 +18,7 @@ GitHub Pages user site, served at https://tonyxtyan.github.io/.
 | `/demo_SRKit_first_person/` | SRKit first-person demo, built here by `pages.yml` from that repo's `claude/dev` (below) |
 | `/demo_GRKit_first_person/` | GRKit first-person demo with single and binary black holes, built from `claude/dev` |
 | `/AIP26_DIST/` | Copied here by `pages.yml` from that repo's default branch as it is (below) |
-| `/QMKit/demo/` | QMKit's labs (once called demos, so the addresses still say `demo`), a grid and a page for each; `/QMKit/demos/` only forwards old links to it; published from the QMKit repo (GitHub Pages, Actions) |
+| `/QMKit/`, `/QMKit/lab/<name>/` | QMKit's labs, a grid and a page for each; the old addresses under `/QMKit/demo/` and `/QMKit/demos/` forward to them; published from the QMKit repo (GitHub Pages, Actions) |
 | `/physlib_Extensions/` | Six Lean physics libraries, published by [physlib_Extensions](https://github.com/TonyXTYan/physlib_Extensions) |
 | `/lean/`, `/lean/map/` | Compatibility links to the project overview and theorem map |
 | `/PhysicsKits/` | Every lab of the kits on one page, published from the [PhysicsKits](https://github.com/TonyXTYan/PhysicsKits) repo (GitHub Pages, Actions); `404.html` forwards `/PhysicKit/`, `/PhysicsKit/` and `/PhysicKits/` to it |
