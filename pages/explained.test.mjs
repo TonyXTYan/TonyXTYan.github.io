@@ -34,6 +34,17 @@ test("the settings are in the lab's own words, without its sound and what works 
     ["Steps", "1 to 2. At first: 1.", "", true],
   ]);
 });
+test("a range that hangs on other settings is that of the lab as it opens, with the unit that goes with it", () => {
+  const lab = { params: {
+    wells: { kind: "choice", label: "Wells", options: [["near", "Near"], ["far", "Far"]], value: "near", text: (v) => ({ near: "Near", far: "Far" })[v] },
+    time: { kind: "range", label: (p) => (p.wells === "near" ? "Turns to the next pulse" : "Turns in the run"), min: 0, max: 40, value: 1, limits: (p) => (p.wells === "near" ? [0, 1] : [0, 40]), text: (v) => `${v} turns` },
+    far: { kind: "range", label: "How far", min: 1, max: 2, value: 1, when: (p) => p.wells === "far", text: String },
+  } };
+  assert.deepEqual(settings(lab, { wells: "near", time: 0.5, far: 1 }).slice(1).map(([label, what]) => [label, what]), [
+    ["Turns to the next pulse", "0 turns to 1 turns, with the other settings as they are at first. At first: 0.5 turns."],
+    ["How far", "1 to 2. At first: 1. It is there once another setting asks for it."],
+  ]);
+});
 test("the page has the physics, the method, the limits and the settings in that order, each once, and nothing unwritten", () => {
   const page = explained({ demo, start, line: "Pull it &amp; let go.", html, docs: "../../docs/", read: { docs: { to: "../../docs/springs/", words: "Springs" } } });
   assert.deepEqual([...page.matchAll(/<h2[^>]*>([^<]+)/g)].map(([, it]) => it), ["What it shows", "The physics", "The method", "What it leaves out, and where it stops", "What you can set"]);
