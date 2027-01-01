@@ -79,6 +79,16 @@ test("a lab that was opened works without a network, with all that its scripts a
   assert.deepEqual([...it.stores.get("somebody else's")], [["x", "y"]]);
 });
 
+test("the page that explains a lab is kept with it, and a lab is kept too where that one fails", async () => {
+  const lab = (v) => `<a class="read" href="explained/">Explained</a>${site(v)["lab/b/"]}`, page = `<h1>b</h1><a class="read" href="../../../docs/">Documentation</a><link rel="stylesheet" href="../../../lab.css?v=${ONE}">`;
+  const it = browser(site(ONE, { "lab/b/": lab(ONE), "lab/b/explained/": page }));
+  assert.deepEqual((await it.send({ keep: [`${AT}lab/b/`] })).at(-1).pages.sort(), [`${AT}lab/b/`, `${AT}lab/b/explained/`]);
+  it.net.up = false;
+  assert.match(await it.get("lab/b/explained/", { mode: "navigate" }), /<h1>b/);
+  const poor = browser(site(ONE, { "lab/b/": lab(ONE) }));
+  const told = await poor.send({ keep: [`${AT}lab/b/`] });
+  assert.deepEqual([told.at(-1).pages, told.at(-2).failed], [[`${AT}lab/b/`], 0]);
+});
 test("with a network a page comes from there, unless it is down or slow, and marked files from what is kept", async () => {
   const it = browser(site(ONE));
   await it.send({ keep: [`${AT}lab/a/`] });
