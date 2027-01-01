@@ -263,6 +263,25 @@ test("a page has more contrast where the device asks for it or the visitor does,
   it.press("more");
   assert.deepEqual(it.told, [["physics-kits-contrast", true], ["physics-kits-contrast", false], ["physics-kits-contrast", true]]);
 });
+test("a page has less motion where the device asks for it or the visitor does, and tells the labs", () => {
+  const visit = (kept, less) => {
+    const heard = {}, told = [], device = { matches: less, addEventListener: (_, f) => { heard.device = f; } }, root = { dataset: {} };
+    const page = { document: { documentElement: root, querySelector: () => ({}), querySelectorAll: () => [], addEventListener: (type, f) => { heard[type] = f; } }, addEventListener: (type, f) => { heard[type] = f; },
+      matchMedia: (it) => (it === "(prefers-reduced-motion: reduce)" ? device : { matches: false }), CustomEvent: class { constructor(type, { detail }) { Object.assign(this, { type, detail }); } }, dispatchEvent: (e) => told.push([e.type, e.detail]),
+      localStorage: { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } } };
+    runInNewContext(/<script>([\s\S]*?)<\/script>/.exec(dressed())[1], page);
+    return { now: () => [root.dataset.motion, root.dataset.motions], pick: (value) => heard.change({ target: { name: "motion", value } }), turn: (it) => { device.matches = it; heard.device(); }, told };
+  };
+  assert.deepEqual([visit({}, true).now(), visit({}, false).now(), visit({ "physics-kits-motion": "usual" }, true).now(), visit({ "physics-kits-motion": "fast" }, false).now()],
+    [["less", "system"], ["usual", "system"], ["usual", "usual"], ["usual", "system"]]);
+  const kept = {}, it = visit(kept, false);
+  it.turn(true);
+  assert.deepEqual([it.now(), kept], [["less", "system"], {}]);
+  it.pick("usual");
+  it.pick("fast");
+  assert.deepEqual([it.now(), kept], [["usual", "usual"], { "physics-kits-motion": "usual" }]);
+  assert.deepEqual(it.told, [["physics-kits-motion", "less"], ["physics-kits-motion", "usual"]]);
+});
 test("with more contrast words stand out by 10 to 1 and lines by 3 to 1, dark and light, and the accents by 4.5", () => {
   const light = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
   const apart = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
@@ -427,16 +446,22 @@ test("an area shows while a lab in it fits, and few labs stand in one list", () 
 const part = (more = {}) => ({ heard: {}, dataset: {}, addEventListener(type, f) { (this.heard[type] ??= []).push(f); }, send(type, event = {}) { for (const f of this.heard[type] ?? []) f(event); }, ...more });
 
 test("the film beside a name plays by itself, and one button at a time holds for it", () => {
-  const visit = (withAll) => {
+  const visit = (withAll, root = {}) => {
     const window = part(), did = [];
     const film = part({ play() { did.push("play"); return { catch() {} }; }, pause() { did.push("pause"); } });
     const button = part({}), all = withAll ? part({ textContent: "Pause the pictures", hidden: false }) : null;
     all?.addEventListener("click", () => { all.textContent = all.textContent.startsWith("Pause") ? "Play the pictures" : "Pause the pictures"; });
     const box = { querySelector: (what) => (what === "video" ? film : what.includes("button") ? button : null), parentElement: { querySelector: () => all } };
-    runInNewContext(readFileSync(new URL("intro.js", import.meta.url), "utf8"), { document: { querySelector: () => box, readyState: "complete" }, matchMedia: () => part({ matches: false }),
+    runInNewContext(readFileSync(new URL("intro.js", import.meta.url), "utf8"), { document: { documentElement: { dataset: root }, querySelector: () => box, readyState: "complete" }, matchMedia: () => part({ matches: false }),
       IntersectionObserver: class { constructor(f) { this.f = f; } observe() { this.f([{ isIntersecting: true }]); } }, addEventListener: (type, f) => window.addEventListener(type, f), setTimeout: (f) => f() });
-    return { now: () => did.at(-1), button, all };
+    return { now: () => did.at(-1), button, all, window };
   };
+  assert.equal(visit(false, { motion: "less" }).now(), "pause", "the menu asks for less motion, and the device does not");
+  const root = { motion: "usual" }, later = visit(false, root);
+  assert.equal(later.now(), "play");
+  root.motion = "less";
+  later.window.send("physics-kits-motion");
+  assert.equal(later.now(), "pause");
   for (const withAll of [false, true]) {
     const its = visit(withAll);
     assert.deepEqual([its.now(), its.button.hidden], ["play", withAll]);
@@ -451,7 +476,7 @@ test("S and F count only once a lab is there, and only while the focus is in it"
   const window = part(), classes = new Set(), buttons = Object.fromEntries(["link", "side", "full"].map((it) => [it, part({ hidden: true, setAttribute() {} })]));
   let filled = 0;
   const demo = { classList: { toggle: (it, on) => (on ? classes.add(it) : classes.delete(it)), contains: (it) => classes.has(it) } };
-  const document = part({ fullscreenEnabled: true, documentElement: { requestFullscreen: async () => { filled += 1; } }, querySelector: (what) => (what === ".demo" ? demo : buttons[/\.(\w+)$/.exec(what)[1]] ?? {}) });
+  const document = part({ fullscreenEnabled: true, documentElement: { dataset: {}, requestFullscreen: async () => { filled += 1; } }, querySelector: (what) => (what === ".demo" ? demo : buttons[/\.(\w+)$/.exec(what)[1]] ?? {}) });
   runInNewContext(readFileSync(new URL("lab.js", import.meta.url), "utf8"), { document, addEventListener: (type, f) => window.addEventListener(type, f), dispatchEvent() {}, Event: class {}, URLSearchParams, location: { search: "" }, setTimeout, clearTimeout });
   const press = (key, where) => window.send("keydown", { key, target: { closest: (what) => (what === ".demo, .labbar" && where === "lab" ? {} : null) } });
   press("s", "lab");
@@ -465,6 +490,86 @@ test("S and F count only once a lab is there, and only while the focus is in it"
   assert.deepEqual([classes.has("bare"), filled], [true, 1]);
   press("Escape", "page");
   assert.ok(!classes.has("bare"));
+});
+
+/** lab.js on a page of its own, with a clock that the test moves. */
+const filling = ({ enabled = false, refuses = false, bench = null } = {}) => {
+  const window = part(), classes = new Set(), root = { dataset: {}, requestFullscreen: async () => { if (refuses) throw new Error("no"); document.fullscreenElement = root; document.send("fullscreenchange"); } };
+  const buttons = Object.fromEntries(["link", "side", "full"].map((it) => [it, part({ hidden: true, at: {}, setAttribute(k, v) { this.at[k] = v; } })]));
+  const shape = {}, picture = { getBoundingClientRect: () => ({ width: 640, height: 400 }), style: { setProperty: (name, value) => (shape[name] = value) } };
+  const demo = { classList: { toggle: (it, on) => (on ? classes.add(it) : classes.delete(it)), contains: (it) => classes.has(it) }, querySelectorAll: () => [picture] };
+  const document = part({ fullscreenEnabled: enabled, fullscreenElement: null, documentElement: root, exitFullscreen: async () => { document.fullscreenElement = null; document.send("fullscreenchange"); },
+    querySelector: (what) => (what === ".demo" ? demo : what.endsWith(".told") ? told : buttons[/\.(\w+)$/.exec(what)?.[1]] ?? null) }), told = {};
+  let later = null;
+  runInNewContext(readFileSync(new URL("lab.js", import.meta.url), "utf8"), { document, addEventListener: (type, f) => window.addEventListener(type, f), dispatchEvent() {}, Event: class {}, URLSearchParams, location: { search: "" }, setTimeout: (f) => (later = f, 1), clearTimeout: () => { later = null; }, MutationObserver: class { observe() {} } });
+  window.send("lab-ready", { detail: bench ?? { link: () => "" } });
+  const press = (key) => window.send("keydown", { key, target: { closest: (what) => (what === ".demo, .labbar" ? {} : null) } });
+  return { root, classes, buttons, shape, told, press, wait: () => later?.(), touch: () => window.send("pointerdown"), full: async () => { await buttons.full.heard.click[0](); } };
+};
+test("a picture with no box of its own keeps its shape over a whole window", async () => {
+  const rule = /\.demo\.bare:not\(\.split\) > \.stage > :is\(svg, canvas\) \{([^}]*)\}/.exec(css())[1];
+  assert.ok(rule.includes("100dvh * var(--shape") && !/height:/.test(rule), "one size is set, so the other follows");
+  for (const how of [{}, { enabled: true }]) {
+    const it = filling(how);
+    assert.deepEqual(it.shape, {});
+    await it.full();
+    assert.deepEqual(it.shape, { "--shape": "1.6" });
+  }
+});
+test("where a browser gives no full screen the lab fills the window, and gives it back as it was", async () => {
+  for (const how of [{}, { enabled: true, refuses: true }]) {
+    const it = filling(how);
+    assert.ok(!it.buttons.full.hidden, "the button is there anyway");
+    await it.full();
+    assert.deepEqual([it.root.dataset.filled, it.classes.has("bare"), it.buttons.full.at["aria-pressed"], it.buttons.full.title], ["window", true, "true", "Leave full screen (F)"]);
+    await it.full();
+    assert.deepEqual([it.root.dataset.filled, it.classes.has("bare"), it.buttons.full.at["aria-pressed"]], [undefined, false, "false"]);
+    it.press("s");
+    await it.full();
+    it.press("Escape");
+    assert.deepEqual([it.root.dataset.filled, it.classes.has("bare")], [undefined, true], "settings that were hidden before stay hidden");
+  }
+  for (const show of [(it) => it.press("s"), (it) => it.buttons.side.heard.click[0]()]) for (const hidden of [false, true]) {
+    const it = filling();
+    if (hidden) it.press("s");
+    await it.full();
+    show(it);
+    assert.deepEqual([it.root.dataset.filled, it.classes.has("bare"), it.buttons.full.at["aria-pressed"]], [undefined, false, "false"], "to show the settings is to leave it");
+  }
+  const real = filling({ enabled: true });
+  await real.full();
+  assert.deepEqual([real.root.dataset.filled, real.classes.has("bare")], ["screen", false], "a browser that gives it keeps the settings");
+  await real.full();
+  assert.equal(real.root.dataset.filled, undefined);
+});
+test("a workbench, whose layout is its own, has the button only where the browser gives full screen", async () => {
+  const bench = { url: () => "", side() {} };
+  assert.deepEqual([filling({ bench }).buttons.full.hidden, filling({ bench, enabled: true }).buttons.full.hidden], [true, false]);
+  const it = filling({ bench, enabled: true, refuses: true });
+  await it.full();
+  assert.deepEqual([it.root.dataset.filled, it.told.textContent], [undefined, "This browser keeps its bars"]);
+});
+test("the style for a picture with the whole window fits the page that a kit without a page builder of its own gets", () => {
+  const css = readFileSync(new URL("pages.css", import.meta.url), "utf8"), site = readFileSync(new URL("site.mjs", import.meta.url), "utf8");
+  const rules = css.match(/^:root\[data-filled.*$/gm);
+  assert.ok(rules.length > 8 && rules.every((it) => it.includes(".demo.bare")), "every rule wants the picture alone, on any kit's page");
+  assert.match(site, /class="demo"/);
+  assert.match(site, /class="stage"/);
+});
+test("the buttons over a picture that fills the screen go while nobody touches anything, and nowhere else", async () => {
+  const it = filling();
+  it.wait();
+  assert.equal(it.root.dataset.idle, undefined);
+  await it.full();
+  it.wait();
+  assert.equal(it.root.dataset.idle, "yes");
+  it.touch();
+  assert.equal(it.root.dataset.idle, undefined);
+  it.wait();
+  await it.full();
+  assert.equal(it.root.dataset.idle, undefined);
+  it.wait();
+  assert.equal(it.root.dataset.idle, undefined);
 });
 
 test("the menu has a row for graphics only where a lab can be set, and says what automatic has found", () => {
@@ -554,6 +659,7 @@ test("a page keeps the wheel of phases that was asked for, and the menu has a ro
   const press = () => heard.click({ detail: 1, stopPropagation() {}, target: { closest: () => circle } });
   press();
   assert.match(menu.html, /name="contrast"/);
+  assert.doesNotMatch(menu.html, /name="motion"/, "a page that dresses itself knows nothing of it");
   assert.doesNotMatch(menu.html, /name="wheel"/);
   page.labWheel = true;
   for (let i = 0; i < 4; i += 1) press();
