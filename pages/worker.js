@@ -222,6 +222,13 @@ function part(range, blob) {
   if (from > to) return new Response(null, { status: 416, headers: { "content-range": `bytes */${size}` } });
   return new Response(blob.slice(from, to + 1, type), { status: 206, headers: { "content-type": type, "content-length": String(to - from + 1), "content-range": `bytes ${from}-${to}/${size}`, "accept-ranges": "bytes" } });
 }
+/** Whether an answer is all of a file. A browser whose own store has a film from a page that asked by its range may answer with
+ *  all of that range, though no range was asked for here. */
+const entire = ({ status, headers }) => {
+  if (status !== 206) return status === 200;
+  const [, last, size] = /^bytes 0-(\d+)\/(\d+)$/.exec(headers.get("content-range") ?? "") ?? [];
+  return !!size && Number(last) + 1 === Number(size);
+};
 const coming = new Map(); // files on their way, so that several ranges of one are one download
 /** A marked file: from what is here, or from the network, and then held. A film is fetched whole, which a browser does with a short one anyway, and plays while it comes. */
 async function lasting(event) {
@@ -239,11 +246,12 @@ async function lasting(event) {
     return blob ? part(range, blob) : fetch(request);
   }
   const asked = range ? fetch(url, { credentials: "same-origin" }) : fetch(request);
-  const whole = asked.then((it) => (it.status === 200 ? it.clone().blob() : null)).catch(() => null);
+  const whole = asked.then((it) => (entire(it) ? it.clone().blob() : null)).catch(() => null);
   if (range) coming.set(url, whole);
   event.waitUntil(whole.then((blob) => blob && tryToHold(plain(url), blob)).finally(() => { if (range) coming.delete(url); }));
   const answer = await asked;
-  if (!range || answer.status !== 200) return answer;
+  if (!range) return answer;
+  if (!entire(answer)) return answer.status === 206 ? fetch(request) : answer;
   const size = Number(answer.headers.get("content-length"));
   if (!/^bytes=0-$/.test(range) || !size || answer.headers.has("content-encoding")) {
     const blob = await whole;
@@ -256,7 +264,7 @@ async function settle(urls) {
   for (const url of new Set(urls.map(String))) {
     if (!url.startsWith(SCOPE) || !marked(url) || (await had(url))) continue;
     const answer = await fetch(url, { cache: "only-if-cached", mode: "same-origin" }).catch(() => null);
-    if (answer?.status === 200) await tryToHold(plain(url), await answer.blob());
+    if (answer && entire(answer)) await tryToHold(plain(url), await answer.blob());
   }
 }
 

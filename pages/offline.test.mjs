@@ -44,7 +44,7 @@ function browser(files, { navigator = {}, room } = {}) {
   };
   const fetch = async (request, { cache } = {}) => {
     const url = request.url ?? request;
-    if (cache === "only-if-cached") { if (net.had.has(url.replace(AT, ""))) return new Response(net.files[bare(url.replace(AT, ""))]); throw new TypeError("not in the browser's store"); }
+    if (cache === "only-if-cached") { if (net.had.has(url.replace(AT, ""))) return net.ranged?.(net.files[bare(url.replace(AT, ""))]) ?? new Response(net.files[bare(url.replace(AT, ""))]); throw new TypeError("not in the browser's store"); }
     net.asked.push(url.replace(AT, ""));
     net.ranges?.push(request.headers?.get("range") ?? null);
     if (net.slow) await new Promise((go) => setTimeout(go, net.slow));
@@ -53,6 +53,7 @@ function browser(files, { navigator = {}, room } = {}) {
     const file = url.replace(AT, "").replace(/(\/|^)\?(?!v=).*$/, "$1");
     const text = net.files[file] ?? net.files[file.replace(/\?.*$/, "")];
     if (text === undefined) return new Response("not here", { status: 404 });
+    if (net.ranged && file.includes(".mp4")) return net.ranged(text);
     return new Response(text, { headers: { "content-type": TYPES[/\.(\w+)(\?|$)/.exec(file)?.[1] ?? "html"] ?? "", "content-length": String(Buffer.byteLength(text)) } });
   };
   const self = { navigator, registration: { scope: AT }, clients: { claim: async () => {}, matchAll: async () => tabs }, skipWaiting: async () => {}, addEventListener: (type, f) => (heard[type] = f) };
@@ -491,6 +492,30 @@ test("the oldest files make room, and what is larger than a quarter of it is not
   const small = browser(files, { navigator: { storage: { estimate: async () => ({ quota: 2200 }) } } });
   await visit(small, "");
   assert.deepEqual(small.holds().map((url) => url.replace(/\?.*/, "")), ["e.webp", "big.webp"], "a tenth of what the browser gives all sites here");
+});
+
+test("a film that the browser's own store has as a range is held if that is all of it, and otherwise the page's own request stands", async () => {
+  const { files } = built(LAB), film = `thumbs/${named(files[""], "a.mp4")}`, words = LAB["thumbs/a.mp4"], size = words.length;
+  const ranged = (last) => () => new Response(words.slice(0, last + 1), { status: 206, headers: { "content-type": "video/mp4", "content-length": String(last + 1), "content-range": `bytes 0-${last}/${size}` } });
+  const ask = async (it, bytes) => { const answer = await it.ask(film, { headers: { range: `bytes=${bytes}` } }); return [answer.status, answer.headers.get("content-range"), await answer.text()]; };
+  for (const bytes of ["0-", "0-1", "3-"]) {
+    const it = browser(files);
+    it.net.ranged = ranged(size - 1);
+    const [a, b] = bytes.split("-").map((n) => n && Number(n));
+    assert.deepEqual(await ask(it, bytes), [206, `bytes ${a}-${b || size - 1}/${size}`, words.slice(a, b ? b + 1 : undefined)], bytes);
+    await it.settled();
+    assert.deepEqual(it.holds(), [film], bytes);
+  }
+  const before = browser(files);
+  before.net.ranged = ranged(size - 1);
+  before.net.had.add(film);
+  await before.send({ seen: [AT + film] });
+  assert.deepEqual([before.holds(), before.net.asked], [[film], []], "one that the page had before the worker was there");
+  const short = browser(files);
+  Object.assign(short.net, { ranged: ranged(2), ranges: [] });
+  await ask(short, "0-2");
+  await short.settled();
+  assert.deepEqual([short.holds(), short.net.ranges], [[], [null, "bytes=0-2"]]);
 });
 
 test("where a browser refuses its storage, or has no room, everything comes from the network", async () => {
