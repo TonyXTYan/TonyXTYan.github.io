@@ -299,6 +299,7 @@ Lean companion went through both without an error. The difference is what comes 
   - None of this has been tried yet. The trial labs are the first to go through it, on every device, so that what doesn't work shows early.
   - Built on 1 January 2027: `tools/devices.mjs` is the command, and the button "Test all labs on this device" at the bottom of a kit's front page the page that runs by itself. It keeps no stills
     yet, and it hasn't run on a real device yet.
+  - Also built: `pages/pace.mjs` for the work of a frame, and `pages/reach.mjs` for the keyboard. Each kit's checks run both on every lab.
 - What a program can't judge: whether HDR looks right, how a finger feels on a control, and a headset.
 - Runs stay light: a change to one lab tests that lab in browsers, and a change to the shared code tests them all.
 
