@@ -169,7 +169,7 @@ test("a page asks for the worker at the top of its site, and only a front page h
 });
 
 /** Runs offline.js on a page: `cards` are the labs of its list, and `pages` what the worker says is kept. */
-async function open({ cards = [], pages = [], online = true, saveData = false, protocol = "https:", bound = false, only }) {
+async function open({ cards = [], pages = [], online = true, saveData = false, protocol = "https:", bound = false }) {
   const sent = [], seen = [], heard = {}, told = { textContent: "" }, button = { hidden: true, disabled: false, addEventListener: (_, f) => (button.press = f) };
   const list = cards.map((name) => ({ away: false, querySelector: (it) => (it === "a" ? { href: `${AT}lab/${name}/?speed=1` } : name === "far" ? {} : null), classList: { toggle: (_, on) => void (list.find((it) => it.name === name).away = on) }, name }));
   let kept = pages.map((name) => `${AT}${name}`);
@@ -183,7 +183,7 @@ async function open({ cards = [], pages = [], online = true, saveData = false, p
   const asked = [];
   const navigator = { onLine: online, connection: { saveData }, serviceWorker: { register: async (url) => void asked.push(String(url)), ready: Promise.resolve({ active }) } };
   const document = {
-    currentScript: { dataset: { up: cards.length ? "" : "../../", only } }, readyState: "complete",
+    currentScript: { dataset: { up: cards.length ? "" : "../../" } }, readyState: "complete",
     documentElement: { innerHTML: `<script src="a.js?v=${ONE}">` },
     querySelector: (it) => it.startsWith("meta") ? (bound ? {} : null) : (cards.length ? { ".kits .keep": button, ".kits .kept": told }[it] : null) ?? null, querySelectorAll: () => list,
   };
@@ -316,12 +316,12 @@ const LAB = { "index.html": '<link rel="stylesheet" href="pages.css"><img src="t
   "lab/a/index.html": '<link rel="stylesheet" href="../../pages.css"><img src="../../thumbs/a.webp"><script type="module" src="../../js/a.js"></script>',
   "pages.css": '@font-face { src: url("fonts/one.woff2") } body { color: red }', "js/a.js": 'import "./kit.js"; import "./b.js"; // a', "js/b.js": "// b", "js/kit.js": "// kit",
   "thumbs/a.webp": "a picture", "thumbs/a.mp4": "0123456789 a film", "fonts/one.woff2": "a font" };
-function built(files) {
+function built(files, options) {
   const out = mkdtempSync(join(tmpdir(), "lasting-"));
   try {
     for (const [file, text] of Object.entries(files)) { mkdirSync(dirname(join(out, file)), { recursive: true }); writeFileSync(join(out, file), text); }
     fresh(out);
-    const told = lasting(out);
+    const told = lasting(out, options);
     return { told, files: Object.fromEntries(readdirSync(out, { recursive: true }).filter((it) => statSync(join(out, it)).isFile()).map((it) => [it.replace(/(^|\/)index\.html$/, "$1"), readFileSync(join(out, it), "utf8")])) };
   } finally { rmSync(out, { recursive: true, force: true }); }
 }
@@ -470,11 +470,27 @@ test("the files that a page came with before the worker are taken from the brows
   assert.deepEqual([it.holds(), it.net.asked], [[picture], []]);
 });
 
-test("every page tells the worker which marked files it came with, and a site whose labs are not kept whole tells nothing else", async () => {
+test("every page tells the worker which marked files it came with", async () => {
   const marked = [`${AT}a.js?v=${ONE}`, `${AT}a.webp?c=0123456789`];
   assert.deepEqual((await open({})).seen, marked);
   assert.deepEqual((await open({ cards: ["a"] })).seen, marked);
-  const only = await open({ only: "files" });
-  assert.deepEqual([only.seen, only.sent, only.asked], [marked, [], [`${AT}sw.js`]]);
-  assert.match(offline("../", { only: "files" }), /^<script data-up="\.\.\/" data-only="files">/);
+});
+
+test("a site whose labs are not kept gets the worker and holds.js on its pages, but for frames, documentation and pages that lead on", async () => {
+  const words = "<body>a lab</body>", it = built({ "index.html": words, "lab/a/index.html": words, "embed/a/index.html": words, "docs/index.html": words, "demo/index.html": '<meta http-equiv="refresh" content="0;url=../"><body></body>' }, { alone: true }).files;
+  assert.equal(it["sw.js"], worker());
+  assert.match(it[""], /a lab<script data-up="">[\s\S]+<\/script>\n<\/body>$/);
+  assert.match(it["lab/a/"], /<script data-up="\.\.\/\.\.\/">/);
+  for (const other of ["embed/a/", "docs/", "demo/"]) assert.doesNotMatch(it[other], /data-up/);
+  const asked = [], sent = [], run = (more = {}) => vm.runInNewContext(readFileSync(new URL("holds.js", import.meta.url), "utf8"), {
+    URL, isSecureContext: true, location: { protocol: "https:", href: `${AT}lab/a/?speed=2` }, setTimeout: (f) => f(), addEventListener() {},
+    document: { currentScript: { dataset: { up: "../../" } }, readyState: "complete" }, performance: { getEntriesByType: () => [{ name: `${AT}a.webp?c=0123456789` }, { name: `${AT}a.png` }] },
+    navigator: { serviceWorker: { register: async (url) => void asked.push(String(url)), ready: Promise.resolve({ active: { postMessage: (it) => sent.push(JSON.parse(JSON.stringify(it))) } }) } }, ...more,
+  });
+  run();
+  await new Promise((go) => setTimeout(go, 5));
+  assert.deepEqual([asked, sent], [[`${AT}sw.js`], [{ seen: [`${AT}a.webp?c=0123456789`] }]]);
+  run({ location: { protocol: "file:", href: "file:///a.html" } });
+  run({ navigator: {} });
+  assert.equal(asked.length, 1);
 });

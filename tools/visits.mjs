@@ -89,9 +89,9 @@ export function visitor({ first = 8 } = {}) {
     // offline.js
     const code = existsSync(join(site, "sw.js")) && readFileSync(join(site, "sw.js"), "utf8");
     if (code && worker?.code !== code) start();
-    const script = /<script data-up="[^"]*"([^>]*)>/.exec(html);
+    const script = /<script data-up="[^"]*">([\s\S]*?)<\/script>/.exec(html);
     if (worker && script) {
-      const lab = /^lab\//.test(way), offline = !/data-only="files"/.test(script[1]) && !/<meta name="offline" content="none">/.test(tags);
+      const lab = /^lab\//.test(way), offline = /\bkeep\b/.test(script[1]) && !/<meta name="offline" content="none">/.test(tags);
       if (offline && (lab || [...(stores.get("physics-kits-offline /Kit/")?.keys() ?? [])].some((url) => url.endsWith("/")))) send({ keep: [at], marks: [] });
       if (!here && /\bseen\b/.test(worker.code)) send({ seen: [...seen] });
       await settled();

@@ -6,7 +6,6 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fresh } from "../pages/fresh.mjs";
 import { lasting } from "../pages/lasting.mjs";
-import { offline, worker } from "../pages/parts.mjs";
 import { visits } from "./visits.mjs";
 
 const PICTURE = 1000, FILM = 50000;
@@ -14,13 +13,12 @@ const PICTURE = 1000, FILM = 50000;
 function site(folder, name, { change = "", mine }) {
   const out = join(folder, name), put = (file, text) => { mkdirSync(dirname(join(out, file)), { recursive: true }); writeFileSync(join(out, file), text); };
   const card = (it) => `<img src="${it}.webp"><video src="${it}.mp4"></video>`;
-  put("index.html", `<script src="a.js"></script>${card("one")}${card("two")}${mine ? offline("", { only: "files" }) : ""}`);
+  put("index.html", `<script src="a.js"></script>${card("one")}${card("two")}</body>`);
   put("a.js", "// the same in every build"); // a.js and b.js go by one version, so a change to b.js gives a.js another address
   put("b.js", change);
   for (const it of ["one", "two"]) { put(`${it}.webp`, it[0].repeat(PICTURE)); put(`${it}.mp4`, it[0].repeat(FILM)); }
-  if (mine) put("sw.js", worker());
   fresh(out);
-  if (mine) lasting(out);
+  if (mine) lasting(out, { alone: true });
   return out;
 }
 
