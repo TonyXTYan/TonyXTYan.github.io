@@ -9,14 +9,14 @@
 // modules, which have the version of the site in their address, ?v=, from fresh.mjs: files.json, which is written here, says what each of them holds, and one that is the same in the next
 // version is not fetched again.
 // A page without offline() gets holds.js, which has the worker there from the first visit on, whichever page that is. Frames and the documentation go without.
-// A file over 5 MB stays as it is: a browser fetches such a film piece by piece, as far as somebody watches it, and worker.js fetches a marked one whole.
+// A file over 6 MB stays as it is: a browser fetches such a film piece by piece, as far as somebody watches it, and worker.js fetches a marked one whole.
 
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const MOST = 5e6;
+export const MOST = 6e6;
 const LASTING = /\.(?:webp|png|jpe?g|gif|avif|svg|mp4|webm|woff2?|otf|ttf)$/;
 const VERSION = /\?v=([0-9a-f]{10})\b/g;
 const AT = "https://site.example/";

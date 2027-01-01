@@ -377,7 +377,7 @@ test("a picture, a film and a font have an address of their own content, in page
 
 test("other sites, queries, scripts and large films keep the addresses that they have", () => {
   const text = '<img src="https://kits.example/a.webp"><img src="thumbs/a.webp?size=2"><img src="gone.webp"><link rel="canonical" href="thumbs/a.webp"><script>const a = \'<img src="thumbs/a.webp">\';</script><video src="thumbs/long.mp4"></video>';
-  const { told, files } = built({ "index.html": text, "thumbs/a.webp": "a", "thumbs/long.mp4": "x".repeat(5e6 + 1) });
+  const { told, files } = built({ "index.html": text, "thumbs/a.webp": "a", "thumbs/long.mp4": "x".repeat(6e6 + 1) });
   assert.equal(files[""], text);
   assert.deepEqual(told, { marked: 0, large: ["thumbs/long.mp4"] });
   assert.ok(!("files.json" in files), "a site without versions has no list");
