@@ -48,7 +48,8 @@ function browser(files, { navigator = {}, room } = {}) {
     net.asked.push(url.replace(AT, ""));
     net.ranges?.push(request.headers?.get("range") ?? null);
     if (net.slow) await new Promise((go) => setTimeout(go, net.slow));
-    if (!net.up) throw new TypeError("no network");
+    if (!net.up || net.down === bare(url.replace(AT, ""))) throw new TypeError("no network");
+    if (net.broken && bare(url.replace(AT, "")) === "files.json") return net.broken.clone();
     const file = url.replace(AT, "").replace(/(\/|^)\?(?!v=).*$/, "$1");
     const text = net.files[file] ?? net.files[file.replace(/\?.*$/, "")];
     if (text === undefined) return new Response("not here", { status: 404 });
@@ -169,6 +170,19 @@ test("a page asks for the worker at the top of its site, and only a front page h
   assert.match(readFileSync(new URL("worker.js", import.meta.url), "utf8"), /addEventListener\("fetch"/);
 });
 
+/** What a browser tells a page of the files it asked for: `first` at once, and each later one by `come`. One that came through the worker has the time at which that began. */
+function observed(first, heard = {}) {
+  const list = (names, workerStart) => ({ getEntries: () => names.map((name) => ({ name, workerStart })) });
+  return Object.assign(heard, { come: () => {}, PerformanceObserver: class {
+    constructor(hear) { this.hear = hear; }
+    observe({ type, buffered }) {
+      assert.deepEqual([type, buffered], ["resource", true]);
+      heard.come = (name, workerStart = 0) => this.hear(list([name], workerStart));
+      this.hear(list(first, 0));
+    }
+  } });
+}
+
 /** Runs offline.js on a page: `cards` are the labs of its list, and `pages` what the worker says is kept. */
 async function open({ cards = [], pages = [], online = true, saveData = false, protocol = "https:", bound = false }) {
   const sent = [], seen = [], heard = {}, told = { textContent: "" }, button = { hidden: true, disabled: false, addEventListener: (_, f) => (button.press = f) };
@@ -188,13 +202,14 @@ async function open({ cards = [], pages = [], online = true, saveData = false, p
     documentElement: { innerHTML: `<script src="a.js?v=${ONE}">` },
     querySelector: (it) => it.startsWith("meta") ? (bound ? {} : null) : (cards.length ? { ".kits .keep": button, ".kits .kept": told }[it] : null) ?? null, querySelectorAll: () => list,
   };
+  const files = observed([`a.js?v=${ONE}`, "a.webp?c=0123456789", "a.png"].map((name) => AT + name));
   vm.runInNewContext(readFileSync(new URL("offline.js", import.meta.url), "utf8"), {
-    performance: { getEntriesByType: () => [`a.js?v=${ONE}`, "a.webp?c=0123456789", "a.png"].map((name) => ({ name: AT + name })) },
+    PerformanceObserver: files.PerformanceObserver,
     document, navigator, MessageChannel, URL, isSecureContext: true, location: { protocol, href: `${AT}${cards.length ? "?show=list" : "lab/a/?speed=2"}` },
     setTimeout: (f) => f(), addEventListener: (type, f) => (heard[type] = f),
   });
   await new Promise((go) => setTimeout(go, 5));
-  return { get sent() { return JSON.parse(JSON.stringify(sent)); }, asked, seen, told, button, list, heard, navigator };
+  return { get sent() { return JSON.parse(JSON.stringify(sent)); }, come: (...what) => files.come(...what), asked, seen, told, button, list, heard, navigator };
 }
 
 test("a lab's page keeps itself, and the list of labs only once a lab is kept", async () => {
@@ -421,6 +436,26 @@ test("a lab is not kept with a script of another version, whichever half of an u
   }
 });
 
+test("while the list of sums can't be had nothing new is kept, what is kept stays whole, and only a site that has none is kept as it comes", async () => {
+  const old = built(LAB).files, now = built({ ...LAB, "js/b.js": "// b 2" }).files, wrong = { ...now, "js/b.js": old["js/b.js"] };
+  const troubles = { "500": { broken: new Response("{}", { status: 500 }) }, "500 with the list": { broken: new Response(now["files.json"], { status: 500 }) }, "no words of a list": { broken: new Response("<html>") },
+    "another kind of list": { broken: new Response("null") }, "no network for it": { down: "files.json" } };
+  for (const [trouble, how] of Object.entries(troubles)) for (const files of [wrong, now]) {
+    const fresh = browser(files);
+    Object.assign(fresh.net, how);
+    assert.deepEqual((await fresh.send({ keep: [`${AT}lab/a/`] })).slice(0, 1), [{ kept: 0, of: 1, failed: 1 }], trouble);
+    assert.deepEqual(fresh.has(), [], trouble);
+    const it = browser(old);
+    await it.send({ keep: [`${AT}lab/a/`] });
+    const was = it.has();
+    Object.assign(it.net, { files, ...how });
+    await it.send({ keep: [`${AT}lab/a/`] });
+    assert.deepEqual(it.has(), was, trouble);
+  }
+  const { "files.json": _, ...bare } = now, none = browser(bare); // 404
+  assert.deepEqual((await none.send({ keep: [`${AT}lab/a/`] })).slice(0, 1), [{ kept: 1, of: 1, failed: 0 }]);
+});
+
 test("a file that is not what its mark says is passed on and never held", async () => {
   const old = built(LAB).files, now = built({ ...LAB, "js/b.js": "// b 2", "thumbs/a.webp": "another picture" }).files;
   const it = browser(old);
@@ -506,22 +541,35 @@ test("every page tells the worker which marked files it came with", async () => 
   const marked = [`${AT}a.js?v=${ONE}`, `${AT}a.webp?c=0123456789`];
   assert.deepEqual((await open({})).seen, marked);
   assert.deepEqual((await open({ cards: ["a"] })).seen, marked);
+  const late = await open({});
+  late.come(`${AT}long.bin?c=0123456789`);
+  late.come(`${AT}b.webp?c=0123456789`, 12); // by way of the worker, which has it already
+  late.come(`${AT}b.png`);
+  assert.deepEqual(late.seen, [...marked, `${AT}long.bin?c=0123456789`], "one that was still on its way, once it is there");
 });
 
-test("a site whose labs are not kept gets the worker and holds.js on its pages, but for frames, documentation and pages that lead on", async () => {
+test("a page without offline() gets holds.js where the site has the worker, but for frames, documentation and pages that lead on", async () => {
   const words = "<body>a lab</body>", it = built({ "index.html": words, "lab/a/index.html": words, "embed/a/index.html": words, "docs/index.html": words, "demo/index.html": '<meta http-equiv="refresh" content="0;url=../"><body></body>' }, { alone: true }).files;
   assert.equal(it["sw.js"], worker());
   assert.match(it[""], /a lab<script data-up="">[\s\S]+<\/script>\n<\/body>$/);
   assert.match(it["lab/a/"], /<script data-up="\.\.\/\.\.\/">/);
   for (const other of ["embed/a/", "docs/", "demo/"]) assert.doesNotMatch(it[other], /data-up/);
+  const own = `<body><script>navigator.serviceWorker.register("sw.js")</script></body>`, mixed = built({ "sw.js": worker(), "index.html": own, "lab/big/index.html": words }).files;
+  assert.equal(mixed[""], own, "one that has the worker already");
+  assert.match(mixed["lab/big/"], /data-up="\.\.\/\.\.\/"/);
+  assert.equal(built({ "index.html": words }).files[""], words, "no worker, no script that asks for it");
+
+  const files = observed([`${AT}a.webp?c=0123456789`, `${AT}a.png`]);
   const asked = [], sent = [], run = (more = {}) => vm.runInNewContext(readFileSync(new URL("holds.js", import.meta.url), "utf8"), {
     URL, isSecureContext: true, location: { protocol: "https:", href: `${AT}lab/a/?speed=2` }, setTimeout: (f) => f(), addEventListener() {},
-    document: { currentScript: { dataset: { up: "../../" } }, readyState: "complete" }, performance: { getEntriesByType: () => [{ name: `${AT}a.webp?c=0123456789` }, { name: `${AT}a.png` }] },
+    document: { currentScript: { dataset: { up: "../../" } }, readyState: "complete" }, PerformanceObserver: files.PerformanceObserver,
     navigator: { serviceWorker: { register: async (url) => void asked.push(String(url)), ready: Promise.resolve({ active: { postMessage: (it) => sent.push(JSON.parse(JSON.stringify(it))) } }) } }, ...more,
   });
   run();
   await new Promise((go) => setTimeout(go, 5));
-  assert.deepEqual([asked, sent], [[`${AT}sw.js`], [{ seen: [`${AT}a.webp?c=0123456789`] }]]);
+  files.come(`${AT}run.bin.gz?c=0123456789`);
+  files.come(`${AT}other.bin.gz?c=0123456789`, 12);
+  assert.deepEqual([asked, sent], [[`${AT}sw.js`], [{ seen: [`${AT}a.webp?c=0123456789`] }, { seen: [`${AT}run.bin.gz?c=0123456789`] }]]);
   run({ location: { protocol: "file:", href: "file:///a.html" } });
   run({ navigator: {} });
   assert.equal(asked.length, 1);

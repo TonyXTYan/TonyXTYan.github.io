@@ -80,8 +80,10 @@ async function keep(page) {
         } catch (error) { if (needed) throw error; return; }
         if (!answer.ok) { if (needed) throw new Error(`${url}: ${answer.status}`); return; }
         answer = await copy(answer);
-        // Just after an update the site may still have another file there than the one that the mark stands for, or have one already.
-        if (marked(url) && (await right(url, await answer.clone().arrayBuffer())) === false) { if (needed) throw new Error(`${url}: another version`); return; }
+        // Just after an update the site may still have another file there than the one that the mark stands for, or have one already. Where the sums can't be had just now, nothing
+        // new is kept either, and the next visit tries again. Only a site that has none, built without lasting.mjs, is kept as it comes.
+        const fits = !marked(url) || (await right(url, await answer.clone().arrayBuffer()));
+        if (!fits && fits !== null) { if (needed) throw new Error(`${url}: ${fits === false ? "another version" : "nothing says whether it is the right one"}`); return; }
       }
       arrived.set(url, answer);
     }
@@ -144,20 +146,27 @@ const had = async (url) => { try { return (await kept(url)) ?? (await (await fil
 const sumOf = async (bytes) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].slice(0, 8).map((n) => n.toString(16).padStart(2, "0")).join("");
 
 const lists = new Map();
-/** The sums of the scripts, styles and modules of version `v`, by their way from the top of the site: `false` where the site is at another version now, and nothing where it has no list. */
+/** The sums of the scripts, styles and modules of version `v`, by their way from the top of the site: `false` where the site is at another version now, `null` where it has no list, and nothing
+ *  where that can't be told just now, as the network or the server failed. */
 async function sums(v) {
   const last = lists.get(v);
-  if (last && (Date.now() - last.at < 30e3 || (await last.its))) return last.its; // another version may be there in a moment
-  const its = fetch(`${SCOPE}files.json?v=${v}`, { cache: "no-cache" }).then((it) => (it.ok ? it.json() : null)).then((it) => it && (it.marks.includes(v) && it.files)).catch(() => null);
+  if (last && (Date.now() - last.at < 30e3 || (await last.its))) return last.its; // another version may be there in a moment, or an answer
+  const its = fetch(`${SCOPE}files.json?v=${v}`, { cache: "no-cache" }).then(async (it) => {
+    if (it.status === 404) return null; // only this says that there is none
+    const { marks, files: its } = await it.json();
+    return it.ok ? marks.includes(v) && its : undefined;
+  }).catch(() => {});
   lists.set(v, { at: Date.now(), its });
   return its;
 }
-/** Whether these bytes are what the mark in the address stands for, or nothing where that can't be told. The sum of a script leaves out the version in the addresses that it names. */
+/** Whether these bytes are what the mark in the address stands for: `null` where the site has no sum for them, and nothing where that can't be told just now. The sum of a script leaves out the version in the addresses that it names. */
 async function right(url, bytes) {
   const own = OWN.exec(url)?.[1];
   if (own) return (await sumOf(bytes)).startsWith(own);
-  const v = mark(url), its = await sums(v), [sum, inner] = (its || {})[plain(url).slice(SCOPE.length).replace(/\?.*$/, "")]?.split(" ") ?? [];
-  if (!sum) return its === false ? false : undefined;
+  const v = mark(url), its = await sums(v);
+  if (!its) return its;
+  const [sum, inner] = its[plain(url).slice(SCOPE.length).replace(/\?.*$/, "")]?.split(" ") ?? [];
+  if (!sum) return null;
   if (inner && inner !== v) return false;
   return sum === (await sumOf(inner ? new TextEncoder().encode(new TextDecoder().decode(bytes).replaceAll(`?v=${v}`, "?v=")) : bytes));
 }
