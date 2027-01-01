@@ -1,77 +1,70 @@
 # QMKit: labs that need work after the overhaul
 
-For whoever looks after QMKit. **Not to be started yet:** the shared pages come first ([PLAN.md](../PLAN.md)), or controls would be mended that are about to be replaced.
+For whoever looks after QMKit. The shared pages are live since 1 January 2027, so the work inside the labs can start.
 
-- 59 of 67 labs are here. 52 need work inside the lab, and for the others the shared page is enough. 28 have something about touch and 38 about clear controls.
-- Everything here was read in the code at commit `a5d5b83`, and tried on no phone. Sizes are reckoned for a screen 390 points wide, so look before you mend.
-- Files are under `demos/`. Line numbers belong to that commit. `standard-model` and `universe` have changed since, so look there first.
-- **Who:** "Page" is mended by the shared code in the overhaul (23 in the plan), "Lab" is work in the lab, and "Page + lab" needs a small change in the lab once the shared part is there.
-- No physics changes. Faults in the layout are in [AUDIT.md](../AUDIT.md).
+- 51 points are open, in 54 labs. All were read again in the code at commit `8fddd4b`, which is what was live on 1 January 2027, and tried on no phone. So look before you mend.
+- Files are under `demos/`. Line numbers belong to that commit.
+- **Who:** "Lab" is work in the lab. "Page" waits for the shared code and needs nothing in the lab yet. "Page + lab" needs a small change in the lab once the shared part is there. 11 points wait for the page: hints on the picture, room for every row of buttons, the question before a choice on the picture, and settings that don't count just now (23 in [PLAN.md](../PLAN.md)).
+- A finger that goes up or down scrolls the page past a picture, a tap sets a point and a stroke near a mark drags it. `kit/gentle.js` does that, and a lab takes it up with `gentle(hand, { takes, near })`.
+- No physics changes.
 
-## Broken by the overhaul
-
-Nothing yet. The run fills this in: what broke, how to see it, the commit, and what was tried.
+Mended since the first list: `laser-amplifier` (both), `quantum-fluid` (touch), `superposed-bragg` (touch), `bowling` (touch), `collapse` (touch).
 
 ## Controls and touch, most needed first
 
 | Lab | Weight | About | What is wrong | Where | Suggestion | Who |
 | --- | --- | --- | --- | --- | --- | --- |
-| `gate-noughts` | High | Touch | On a phone its seven buttons take two or three rows, and room is kept for one. They cover the strip that explains the gate in hand, and then the gates | `gate-noughts.js`:212, 669 | "Agree" and "Play on" only while there is an offer. The page then keeps room for every row | Page + lab |
-| `laser-amplifier` | High | Both | The graphs run to the bottom edge, so the buttons lie on their lower part and their axis, at every width | `laser-amplifier.js`:114 | Take `room` off the height in `layout` | Lab |
-| `quantum-fluid` | High | Touch | `scroll: "free"` stands beside `hand` and not in it, where the page looks for it. So a finger can't scroll the page anywhere on the picture | `quantum-fluid.js`:125 | Move it into `hand`. One line | Lab |
-| `superposed-bragg` | Medium | Touch | The map is set up and down only, and vertical strokes go to the page. So a finger can't drag it, and a scroll that starts there changes ω_m | `superposed-bragg.js`:593, 692 | `scroll: "free"`, hold near the line, set by a tap elsewhere | Page + lab |
-| `superposed-bragg` | Medium | Controls | The words tell of dragging on the phases, a picture that a phone doesn't get | `superposed-bragg.js`:610, 678 | Say it only where that picture is drawn | Lab |
-| `gravity-entanglement` | Medium | Touch | On a phone held upright the picture of the two masses, the thing to drag, isn't drawn | `parts/gravity-view.js`:46 | Ask whether the picture is wider than high, and not how high it is | Lab |
-| `gravity-entanglement` | Medium | Controls | Nothing says that the masses can be dragged. In "Where it could work" a scroll that starts anywhere changes mass and distance | `parts/gravity-view.js`:119, 122 | A hint, and hold only near the point | Page + lab |
-| `gate-noughts` | Medium | Touch | What a gate would do shows only under a mouse. A finger sees it while pressing, and lifting plays the move | `gate-noughts.js`:334, 431 | First tap shows, second tap plays | Lab |
-| `gate-noughts` | Medium | Touch | Dragging a CNOT up or down is taken for a scroll. Two taps work. The gates are about 24 points high on a low phone | `gate-noughts.js`:220, 333 | `scroll: "free"`, and gates at least 40 high | Lab |
-| `noughts` | Medium | Touch | "Or drag from one to the other" fails up and down, for the same reason | `noughts.js`:285 | `scroll: "free"`, held from an open square | Lab |
-| `standard-model` | Medium | Touch | A tap on a joined line cuts it at once. With a mouse one can look first | `parts/standard-model-view.js`:830 | First tap picks the line and names it, a second one cuts | Lab |
-| `standard-model` | Medium | Controls | "Restart", and another process to find, throw the board and its undo away | `standard-model.js`:933 | Keep the old board in the undo | Lab |
-| `starlight` | Medium | Touch | The threads that show which lines match appear only while a row is held, and lifting the finger picks it. A wrong pick costs seconds | `starlight.js`:246, 388 | First tap shows the threads, second tap picks | Lab |
-| `eigenstates` | Medium | Touch | The box can be stretched only with the left arrow key. There is a button for squeezing alone | `eigenstates.js`:543, 838 | A button "Stretch" | Lab |
-| `interferometer` | Medium | Touch | A pulse moves by a microsecond only with the arrow keys. A finger's point is about 8. Which clouds a pulse will join shows only under a mouse | `interferometer.js`:500, 619 | Two buttons for a microsecond, and the label for the held pulse too | Lab |
-| `catch` | Medium | Touch | The finger hides the trap and the electron, and squeezing needs a second hand on the button | `catch.js`:152, 270 | The trap moves as the finger moves, from wherever it is. The button switches on and off | Lab |
-| `golf` | Medium | Touch | A stray tap is a putt. It is called off only within about 5 points of the ball, and nothing says so | `golf.js`:187 | A ring of 24 points, "let go here to cancel", and no putt under 8 points | Lab |
-| `pool` | Medium | Touch | As in golf, within about 15 points | `pool.js`:440 | As in golf | Lab |
-| `bowling` | Medium | Touch | A scroll that starts on the lane aims the ball anew | `bowling.js`:333 | Put the old aim back when the browser takes the stroke | Lab |
-| `density-matrix` | Medium | Touch | With two qubits a cell is about 38 points and its arrow's whole range 17, less than a fingertip. A mere tap changes the matrix, with no undo | `density-matrix.js`:283, 337 | Pull from where the finger started, with gain and after 5 points. Undo | Lab |
-| `hofstadter` | Medium | Touch | A finger that means to scroll cuts away sites, and mending starts the run again | `hofstadter.js`:263, 521 | Cut only by a tap or a sideways stroke, and an undo that brings the wave back | Lab |
-| `perturbation` | Medium | Touch | A touch on the change replaces it by "Drawn by hand" at once, on a panel of 163 × 68 points | `perturbation.js`:41, 431 | Draw only by a sideways stroke, and larger on a phone | Lab |
-| `perturbation` | Medium | Controls | A drawing can't be undone or cleared | `parts/perturbed.js`:298 | Two buttons | Lab |
-| `spdc` | Medium | Touch | "Drag to turn" is written only on a crystal wider than 220 points. On a phone it has 217 | `parts/spdc-view.js`:149 | Always say it | Page + lab |
-| `polarisers` | Medium | Controls | Nothing says that a filter can be dragged round, that its name can be pressed, or that the ball turns | `polarisers.js`:221, 259, 354 | Outline the names always, a hint, and act on lifting | Page + lab |
-| `stern-gerlach` | Medium | Touch | With three magnets the finger covers magnet, knob and angle | `stern-gerlach.js`:227, 440 | Show the angle above the finger | Lab |
-| `collapse` | Medium | Touch | A map with two directions gives the vertical one to the page, so λ can only be tapped, and a scroll changes both | `collapse.js`:199, 270 | As superposed-bragg | Page + lab |
-| `bragg` | Medium | Touch | As collapse, on a map about 61 points high | `bragg.js`:426, 491 | As superposed-bragg, and a higher map on a phone | Page + lab |
-| `scars` | Medium | Touch | A finger that scrolls past the chart jumps to another level. 500 levels stand on about 300 points, with no step of one | `scars.js`:416, 485 | Pick on lifting, and buttons for one up and down | Page + lab |
-| `symmetry` | Medium | Touch | The pictures that are turned are about 90 points on a phone. The hint is left out there, and the finger hides what it turns | `parts/pair-view.js`:192, 233; `parts/turned.js`:482 | Hint always, and the two pictures wider on a phone | Page + lab |
-| `noether` | Medium | Touch | "Drag the floor round" is left out on a phone. The moved copy goes when the finger lifts | `parts/noether-floor.js`:226; `parts/noether-ball.js`:148 | Hint always, and keep the copy until a tap | Page + lab |
-| `interpretations` | Medium | Touch | In "Many worlds" a tap beside a branch goes back to all four panels. Branches end about 18 points apart | `interpretations.js`:329 | Take the nearest end. Go back by a button | Lab |
-| `fourier-flight` | Medium | Touch | A finger never sees the brush, about 8 points wide | `fourier-flight.js`:155, 236 | Draw its ring, larger for a finger | Lab |
-| `fourier-flight` | Medium | Controls | Eight settings, with names like "Density display exponent". "Reload preset" empties the undo | `fourier-flight.js`:49, 264 | Four of them under advanced, plain names, and keep the undo | Lab |
-| `sandbox` | Medium | Controls | After painting, the scene's own ground can't be had back | `sandbox.js`:291 | "Start over" on the page, and scenes in the undo | Page + lab |
-| `universe` | Medium | Controls | "Start again" and "Start from" throw away a universe built by hand, with its undo | `universe.js`:167 | Keep it in the undo | Lab |
-| `number-states` | Medium | Controls | The comb can be dragged only in "You ask", and the lab opens in "Steady stream" | `number-states.js`:210, 409 | A press on it changes over. Plain names for its two settings | Lab |
-| `topological-conveyor` | Medium | Controls | "Start again" and "Run delivery" look the same, and only the second counts. δ, Δ and b have no notes | `topological-conveyor.js`:246, 263 | "Try it" and "Deliver", and notes | Lab |
-| `stirap-courier` | Medium | Controls | "Reset contract" resets the time alone. "Pump after Stokes −18%" is a double negative | `stirap-courier.js`:60, 115 | Reset the pulses too. "Stokes 18% ahead" | Lab |
-| `laser` | Medium | Both | A tap on a greyed part gives no reason. On a phone the length of the cavity isn't shown while the mirror is dragged, and names in the tray are 9 pixels | `parts/laser-view.js`:475, 600, 917 | Show the reason and the length, and larger names | Lab |
-| `sculptor` | Medium | Controls | Eight sliders called "2s, 2p₀, 2p₊₁…" that show a share, so moving one changes the numbers of the others | `sculptor.js`:14, 160 | Plain names, and the slider's own amount | Lab |
-| `hong-ou-mandel` | Medium | Controls | The delay, the main control, is grey at the start and doesn't say why | `hong-ou-mandel.js`:132 | Moving it takes over from the sweep | Lab |
-| `shor` | Medium | Controls | "Base a" runs to 89 whatever N is. At 21 most of the slider does nothing | `shor.js`:118 | End at N − 2, and a choice of its own for "drawn" | Lab |
-| `bell` | Medium | Controls | The detectors look like dials and turn only by sliders | `bell.js`:20, 104 | Drag an arm round | Lab |
-| `decoherence` | Medium | Controls | Ten settings at the start | `decoherence.js`:160 | Two of them under advanced, or groups | Lab |
-| `cooling-arcade` | Low | Touch | A press beside the knobs makes a value jump. Five round names don't fit a phone | `parts/mot-view.js`:22; `parts/mot-rounds.js`:15 | Move from where the knob is. Shorter names | Lab |
-| `path-integral` | Low | Controls | The detector can't be dragged | `path-integral.js`:24 | Drag it up and down | Lab |
-| `teleportation` | Low | Controls | Alice's arrow has two sliders and can't be dragged | `teleportation.js`:188 | The ring from `decoherence` | Lab |
-| `periodic`, `epr` | Low | Controls | The choice on the picture, "Real / No repulsion / No exclusion" or "Either", doesn't say of what | `periodic.js`:985; `epr.js`:37 | The page writes the question before it | Page |
-| `carpet`, `jaynes-cummings` | Low | Controls | No visible word says that a press picks the time | `carpet.js`:42; `jaynes-cummings.js`:337 | A hint | Page |
-| `bloch`, `condensate`, `zeno` | Low | Controls | Settings that are grey at the start, with no reason | `bloch.js`:36; `condensate.js`:106; `zeno.js`:158 | Hidden until they count | Page |
-| `qubit-decoherence` | Low | Controls | "Qubits in the state 1" runs to 40 whatever the number of qubits | `qubit-decoherence.js`:155 | A limit that follows | Lab |
-| `fermi-sea` | Low | Controls | The button says "Start again" and not "with other atoms", because `again` is a text where the page wants an object | `fermi-sea.js`:275 | `again: { label: … }` | Lab |
-| `hydrogen`, `sculptor` | Low | Controls | Names of states with no word on what they mean | `hydrogen.js`:11 | A note and a few presets | Lab |
-| `cat`, `double-slit`, `eraser`, `ghost`, `hanbury-brown-twiss`, `ion-gate`, `squeezing` | Low | Controls | A setting whose name can't be understood without a note | `params` of each | A note each | Lab |
-| `feedback-cooling` | Low | Controls | Two of eight settings only change what is shown | `feedback-cooling.js`:288 | Under advanced | Lab |
+| `gate-noughts` | High | Touch | All seven buttons always stand there on a phone, in two or three rows, and room is kept for one row only, so they cover the strip and the gates | `gate-noughts.js`:669-674, 212-215; `kit/mount.js`:390 | "Agree" and "Play on" only while there is an offer. The page then keeps room for every row | Page + lab |
+| `superposed-bragg` | Medium | Controls | The words say "or on the phases for another φ_m" on a phone, where that picture is not drawn | `superposed-bragg.js`:610, 680 | Say it only where that picture is drawn | Lab |
+| `gravity-entanglement` | Medium | Touch | On a phone with little height (stage under about 420 points) the picture of the two masses is not drawn | `parts/gravity-view.js`:32, 40, 73 | Ask whether the picture is wider than high, and not how high it is | Lab |
+| `gravity-entanglement` | Medium | Controls | Nothing says that the masses can be dragged. The scroll that changed mass and distance is mended | `parts/gravity-view.js`:135; `gravity-entanglement.js`:147 | A hint | Page + lab |
+| `gate-noughts` | Medium | Touch | A finger sees what a gate would do only while it presses, and lifting plays the move | `gate-noughts.js`:349, 353, 359 | First tap shows, second tap plays | Lab |
+| `gate-noughts` | Medium | Touch | Dragging a CNOT up or down is taken for a scroll, and the gates are about 24 points high on a low phone | `gate-noughts.js`:333, 219 | The finger takes hold in `down` (the top of `kit/pictures.js` says how), and gates at least 40 high | Lab |
+| `noughts` | Medium | Touch | A drag up or down from one square to another scrolls the page, though the words offer it | `noughts.js`:285, 540 | The finger takes hold in `down` (the top of `kit/pictures.js` says how), held from an open square | Lab |
+| `standard-model` | Medium | Touch | A tap on a joined line cuts it at once | `parts/standard-model-view.js`:862; `standard-model.js`:1147 | First tap picks the line and names it, a second one cuts | Lab |
+| `standard-model` | Medium | Controls | "Restart" and another process to find throw the board and its undo away | `standard-model.js`:113-127, 1038; `kit/mount.js`:988; `kit/run.js`:38 | Keep the old board in the undo | Lab |
+| `starlight` | Medium | Touch | The threads show only while a row is held, and lifting the finger picks it | `starlight.js`:247, 249, 406 | First tap shows the threads, second tap picks | Lab |
+| `eigenstates` | Medium | Touch | There is no button to stretch the box, only the left arrow key | `eigenstates.js`:545-547, 838 | A button "Stretch" | Lab |
+| `interferometer` | Medium | Touch | A single microsecond is for arrow keys only, and which clouds a pulse will join is named only under a mouse | `interferometer.js`:473, 506, 621 | Two buttons for a microsecond, and the label for the held pulse too | Lab |
+| `catch` | Medium | Touch | The trap sits right under the finger, and squeezing needs a second hand to hold the button | `catch.js`:159, 167, 271 | The trap moves as the finger moves, from wherever it is. The button switches on and off | Lab |
+| `golf` | Medium | Touch | A stray tap is a putt, and nothing says how to call one off | `golf.js`:199-206; `sandbox.js`:144-147 | A ring of 24 points, "let go here to cancel", and no putt under 8 points | Lab |
+| `pool` | Medium | Touch | A stray tap is a shot, called off only very near the ball, and nothing says so | `pool.js`:441, 468-487 | As in golf | Lab |
+| `density-matrix` | Medium | Touch | A mere tap on a cell changes the matrix, the cells are small with two qubits, and there is no undo | `density-matrix.js`:325-328, 336-349, 591 | Pull from where the finger started, with gain and after 5 points. Undo | Lab |
+| `hofstadter` | Medium | Touch | There is no undo for a cut, and "Mend the lattice" starts the run again. The scroll that cut sites away is mended | `hofstadter.js`:280-284, 626 | An undo that brings the wave back | Lab |
+| `perturbation` | Medium | Touch | A plain tap on the change replaces it by "Drawn by hand", and its panel is no larger on a phone. A scroll no longer does it | `perturbation.js`:54, 440-442 | Draw only by a sideways stroke, and a larger panel on a phone | Lab |
+| `perturbation` | Medium | Controls | There is no button to undo a stroke or clear a drawing | `parts/perturbed.js`:307-314; `perturbation.js`:464 | Two buttons | Lab |
+| `spdc` | Medium | Touch | "Drag to turn" is not written on a phone | `parts/spdc-view.js`:39, 150-153 | Always say it | Page + lab |
+| `polarisers` | Medium | Controls | Nothing says that a filter can be dragged round, a name pressed or the ball turned, and a name acts on the press and not on lifting | `polarisers.js`:210, 219-220, 646, 365 | Outline the names always, a hint, and act on lifting | Page + lab |
+| `stern-gerlach` | Medium | Touch | The angle is written only below the magnet, where the finger can cover it with three magnets | `stern-gerlach.js`:546-550 | Show the angle above the finger | Lab |
+| `bragg` | Medium | Touch | The map is only about 61 points high on a phone. Dragging and scrolling on it are mended | `bragg.js`:494-503 | A higher map on a phone | Lab |
+| `scars` | Medium | Touch | A finger that scrolls past the chart jumps to another level, and there are no buttons for one level up or down | `scars.js`:418, 513 | Pick on lifting, and buttons for one up and down | Page + lab |
+| `symmetry` | Medium | Touch | On a phone the two pictures are small, and the hint to drag is left out when they are 170 points wide or less | `parts/pair-view.js`:203, 233; `parts/turned.js`:482 | Hint always, and the two pictures wider on a phone | Page + lab |
+| `noether` | Medium | Touch | The hint is left out where the floor is 150 points high or less, and the moved copy goes when the finger lifts | `parts/noether-floor.js`:226; `parts/noether-ball.js`:147 | Hint always, and keep the copy until a tap | Page + lab |
+| `interpretations` | Medium | Touch | In Many worlds a tap more than 22 points from a branch end goes back to all four panels, and the picture has no button for that | `interpretations.js`:328, 330 | Take the nearest end. Go back by a button | Lab |
+| `fourier-flight` | Medium | Touch | The brush ring is drawn only for the keyboard brush, never for a finger, and the brush is no larger for a finger | `fourier-flight.js`:159-161, 238 | Draw its ring, larger for a finger | Lab |
+| `fourier-flight` | Medium | Controls | Eight settings stand in the main list with the same names, and "Reload preset" empties the undo | `fourier-flight.js`:50, 264-271, 281 | Four of them under advanced, plain names, and keep the undo | Lab |
+| `sandbox` | Medium | Controls | No button on the picture brings back the scene's own ground: there is only "Clear the wave" and Undo, and picking another scene drops the undo | `sandbox.js`:79, 306-309 | "Start over" on the page, and scenes in the undo | Page + lab |
+| `universe` | Medium | Controls | "Start again" and "Start from" throw away a universe built by hand, with its undo | `universe.js`:43, 162; `kit/mount.js`:984 | Keep it in the undo | Lab |
+| `number-states` | Medium | Controls | The comb can't be dragged outside "You ask", the lab opens in "Steady stream", and the two settings are called "Yes for every" and "Counted from" | `number-states.js`:210, 241, 404, 409-410 | A press on it changes over. Plain names for its two settings | Lab |
+| `topological-conveyor` | Medium | Controls | "Start again" and "Run delivery" don't say which one counts, and δ, Δ and b have no notes | `topological-conveyor.js`:247-249, 265-267 | "Try it" and "Deliver", and notes | Lab |
+| `stirap-courier` | Medium | Controls | "Reset contract" resets the time alone, and the slider reads "Pump after Stokes −18%" | `stirap-courier.js`:60, 118, 131 | Reset the pulses too. "Stokes 18% ahead" | Lab |
+| `laser` | Medium | Both | A tap on a greyed part gives no reason, the cavity's length isn't shown on a phone, and names in the tray are 9 pixels there | `parts/laser-view.js`:313-315, 505, 630, 969 | Show the reason and the length, and larger names | Lab |
+| `sculptor` | Medium | Controls | The eight sliders have only state names and show a share, so moving one changes the numbers of the others | `sculptor.js`:16, 160-161 | Plain names, and the slider's own amount | Lab |
+| `hong-ou-mandel` | Medium | Controls | The delay is grey at the start, with no reason given | `hong-ou-mandel.js`:132, 134 | Moving it takes over from the sweep | Lab |
+| `shor` | Medium | Controls | "Base a" runs to 89 whatever N is, and "drawn for each run" is no choice of its own | `shor.js`:118 | End at N − 2, and a choice of its own for "drawn" | Lab |
+| `bell` | Medium | Controls | The detectors turn only by sliders | `bell.js`:25-28, 48 | Drag an arm round | Lab |
+| `decoherence` | Medium | Controls | Ten settings stand in the main list at the start, ungrouped | `decoherence.js`:140-150 | Two of them under advanced, or groups | Lab |
+| `cooling-arcade` | Low | Touch | A press on a slider away from its knob makes the value jump, and the five long round names are unchanged and stand in one row that has to scroll | `cooling-arcade.js`:20, 44; `parts/mot-view.js`:44; `parts/mot-rounds.js`:14-18 | Move from where the knob is. Shorter names | Lab |
+| `path-integral` | Low | Controls | The detector can't be dragged | `path-integral.js`:24, 57 | Drag it up and down | Lab |
+| `teleportation` | Low | Controls | Alice's arrow has only its two sliders | `teleportation.js`:188-189, 221 | The ring from `decoherence` | Lab |
+| `periodic`, `epr` | Low | Controls | `periodic`: The buttons "Real / No repulsion / No exclusion" on the picture don't say that they are about the electrons. `epr`: The buttons "Position / Momentum / Either" on the picture don't say what they ask. | `periodic.js`:989, 994; `kit/mount.js`:979, 1015; `epr.js`:39, 52 | The page writes the question before it | Page |
+| `carpet`, `jaynes-cummings` | Low | Controls | `carpet`: No visible word says that a press on the picture picks the time. `jaynes-cummings`: No visible word says that a press on the curve picks the time. | `carpet.js`:43, 49-52; `jaynes-cummings.js`:327, 339, 343-350 | A hint | Page |
+| `bloch`, `condensate`, `zeno` | Low | Controls | `bloch`: "Wait between the pulses" is grey at the start, with no reason. `condensate`: "Temperature" is grey at the start, with no reason. `zeno`: The width of the band and the distance from its centre are grey at the start, with no reason. | `bloch.js`:37; `kit/controls.js`:231, 234; `condensate.js`:106; `zeno.js`:158-159 | Hidden until they count | Page |
+| `qubit-decoherence` | Low | Controls | "Qubits in the state 1" runs to 40 whatever the number of qubits; its words stop at the right number, but the slider goes on | `qubit-decoherence.js`:155 | A limit that follows | Lab |
+| `fermi-sea` | Low | Controls | The button says "Start again" and not "with other atoms" | `fermi-sea.js`:275; `kit/mount.js`:984 | `again: { label: … }` | Lab |
+| `hydrogen`, `sculptor` | Low | Controls | `hydrogen`: The state names have no word on what they mean, and there are no presets. `sculptor`: The state names have no word beside them on what they mean; presets are there, as they were before. | `hydrogen.js`:11, 23-24; `sculptor.js`:16, 160-162 | A note and a few presets | Lab |
+| `cat`, `eraser`, `ghost`, `hanbury-brown-twiss`, `ion-gate`, `squeezing` | Low | Controls | `cat`: Settings such as "Rate of two-body loss, κ₂" and "Phase diffusion" have no note. `eraser`: "Phase the partner is asked about" and "Entanglement of the pair" have no note. `ghost`: "Object and camera are in", "Less those by chance" and "Distance between a pair's two places" have no note. `hanbury-brown-twiss`: "How full the fullest helium-3 state is" has no note. `ion-gate`: "Loops" and "Error in the detuning" have no note. `squeezing`: "From Husimi to P, s" and the ways to squeeze have no note. | `cat.js`:171-176; `eraser.js`:29-30; `ghost.js`:38, 40, 42; `hanbury-brown-twiss.js`:289; `ion-gate.js`:66-67; `squeezing.js`:251-255 | A note each | Lab |
+| `feedback-cooling` | Low | Controls | "Under the picture" and "Watch" stand among the eight main settings | `feedback-cooling.js`:291-292 | Under advanced | Lab |
 
 Nothing found in: `tunnelling`, `aharonov-bohm`, `bloch-oscillations`, `quantum-field`, `reference-frames`, `grover`, `calm-condensate`, `galton`.
 
