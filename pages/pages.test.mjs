@@ -10,7 +10,7 @@ import { docPage, docsCss } from "./docs.mjs";
 import { changes, version } from "./dates.mjs";
 import { FILES, theorems } from "./take.mjs";
 import { wrong as amiss } from "./kit.mjs";
-import { about, abstract, address, bar, base, below, belowCss, checks, css, dressed, finder, foot, home, intro, kits, known, LEVELS, list, related, said, slug, TAGS } from "./parts.mjs";
+import { about, abstract, address, bar, base, below, belowCss, checks, css, dressed, failed, finder, foot, home, intro, kits, known, LEVELS, list, related, said, slug, TAGS } from "./parts.mjs";
 import { write, wrong } from "./site.mjs";
 
 /** What five kits might say about themselves. The real ones are in the kits: each has its own kit.json, and its own checks hold it to wrong() in kit.mjs. */
@@ -671,6 +671,18 @@ test("a page keeps the wheel of phases that was asked for, and the menu has a ro
   page.labHdr = false;
   for (let i = 0; i < 2; i += 1) press();
   assert.deepEqual([menu.rows['[data-row="hdr"]'].hidden, menu.rows['[data-row="wheel"]'].hidden], [true, false], "until its window is on another screen");
+  assert.doesNotMatch(menu.html, /unlit/, "with no reason known there is nothing to say");
+  const said = { textContent: "" };
+  menu.rows[".unlit"] = { querySelector: () => said };
+  const find = menu.querySelector.bind(menu);
+  menu.querySelector = (what) => (what === ".unlit" ? (menu.html.includes("unlit") ? menu.rows[what] : null) : find(what));
+  page.labHdrWhy = "this screen is no good";
+  for (let i = 0; i < 4; i += 1) press();
+  assert.deepEqual([menu.html.match(/unlit/g).length, menu.rows[".unlit"].hidden, said.textContent], [1, false, "Off: this screen is no good."]);
+  page.labHdr = true;
+  for (let i = 0; i < 2; i += 1) press();
+  assert.equal(menu.rows[".unlit"].hidden, true, "the switch is back in its place");
+  menu.querySelector = find;
   // Another tab switches it off while the menu is open here.
   const its = ["on", "off"].map((value) => ({ name: "hdr", value, checked: value === "on" }));
   menu.querySelectorAll = () => its;
@@ -680,6 +692,24 @@ test("a page keeps the wheel of phases that was asked for, and the menu has a ro
   page.document.documentElement.dataset.hdr = "off";
   wide.storage();
   assert.deepEqual(its.map(({ checked }) => checked), [false, true]);
+});
+
+test("a browser that is too old for the labs is told so, and any other hears nothing", () => {
+  const html = failed("Twin <paradox>");
+  assert.match(html, /^<p class="use failed" role="alert" hidden>Twin &#60;paradox&#62; did not load\. Reload the page to try again\.<\/p>\n<script>/);
+  const code = /<script>([\s\S]*)<\/script>/.exec(html)[1];
+  assert.doesNotMatch(code.replace(/^\s*\/\/.*$/gm, ""), /=>|`|\b(let|const|class)\b|\?\.|\?\?/, "an old browser can read it");
+  const visit = ({ sorts = true, knows = () => true, modules = true, wasm = {} } = {}) => {
+    const line = { textContent: "did not load", hidden: true, removeAttribute() {} };
+    const page = { document: { createElement: () => (modules ? { noModule: false } : {}), querySelectorAll: () => [line] }, CSS: knows && { supports: knows }, WebAssembly: wasm };
+    page.window = page;
+    runInNewContext(`${sorts ? "" : "delete Array.prototype.toSorted;"}${code}`, page);
+    return line.hidden ? "" : line.textContent;
+  };
+  assert.equal(visit(), "");
+  for (const old of [{ sorts: false }, { knows: (it) => !it.includes(":has") }, { knows: (it) => !it.includes("svh") }, { knows: null }, { knows: () => { throw new Error("one word is not enough"); } }, { modules: false }, { wasm: undefined }].map((it) => ("wasm" in it ? { wasm: null } : it))) {
+    assert.match(visit(old), /^This browser is older than the labs are made for, .* Firefox 121, Safari 16, or later\.$/);
+  }
 });
 
 test("on a phone only a menu with the five levels of graphics has a layout of its own", () => {
