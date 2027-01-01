@@ -25,6 +25,12 @@ test("a workbench has the bar that every lab has, with its own buttons before th
   assert.throws(() => over({ page: "<main></main>", kit: "EMKit", home: "" }), /no header/);
 });
 
+test("a page that is no lab has the way back and the button for the look, and no tools of a lab", () => {
+  const its = bar({ kit: "QMKit", home: "../", look, lab: false });
+  assert.deepEqual(names(its), ["all", "look"]);
+  assert.match(its, /class="head labbar"[\s\S]*class="told"/);
+});
+
 test("the style of the bar is the same in there, under one name", () => {
   const css = belowCss();
   for (const rule of [".labbar .all {", ".read {", ".own .word {", ".labbar .tool {"]) {

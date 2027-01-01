@@ -56,7 +56,7 @@ function open(labs, search = "") {
     const drawn = () => { asked++; return Math.floor((pause && asked > pause ? Math.max(pause, asked - 60) : asked) * share); };
     setTimeout(() => {
       frame.contentDocument = {
-        URL: frame.src, readyState: "complete", querySelector: (it) => (it.startsWith(".failed") ? (breaks ? failed : null) : it.startsWith(".labbar") && !other ? {} : null),
+        URL: frame.src, readyState: "complete", querySelector: (it) => (it.startsWith(".failed") ? (breaks ? failed : null) : (other ? /^\.labbar(,|$)/ : /^\.labbar/).test(it) ? {} : null),
         querySelectorAll: (it) => (it.includes("canvas") ? [{ width: 800, height: 500 }] : it.includes("button") ? [play] : [slider]),
       };
       setTimeout(() => {
