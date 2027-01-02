@@ -42,9 +42,9 @@ def projects(source):
     if source.endswith(".js"):
         for m in re.finditer(r'name:\s*"([^"]+)",\s*repo:\s*"([^"]+)"', text):
             found.append((m.group(1), m.group(2)))
-    else:  # hand-written HTML: each <dt>…</dd> or <li>…</li> names a project and links its repo
-        for block in re.findall(r"<dt>.*?</dd>|<li>.*?</li>", text, flags=re.S):
-            name = re.search(r"<b>(.*?)</b>", block)
+    else:  # hand-written HTML: each <article> and each kit's <li> names a project in its <h3> and links its repo
+        for block in re.findall(r'<article\b.*?</article>|<li data-kit=.*?</li>', text, flags=re.S):
+            name = re.search(r"<h3>(.*?)</h3>", block)
             repo = re.search(r'github\.com/%s/([\w.-]+)"' % OWNER, block)
             if name and repo:
                 found.append((html.unescape(re.sub("<.*?>", "", name.group(1))), repo.group(1)))

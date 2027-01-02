@@ -1,216 +1,350 @@
 <!DOCTYPE html>
-<html lang="en-AU">
+<html lang="en-AU" data-kit="PhysicsKits">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tony XT Yan</title>
 <meta name="description" content="Projects by Tony XT Yan: physics tools, teaching and lab software, mostly built with coding agents.">
+<meta name="theme-color" content="#000000">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,500;1,400&amp;display=swap">
+<link rel="stylesheet" href="home/kits.css">
+<link rel="stylesheet" href="home/home.css">
+<script src="home/look.js"></script>
 </head>
-<body bgcolor="#ffffff" text="#000000" link="#0000ee" vlink="#551a8b" alink="#ff0000">
-
+<body>
+<a class="skip" href="#physics-research">Skip to the projects</a>
+<header class="top">
 <h1>Tony XT Yan</h1>
-
 <p>Hello World!</p>
-
-<p><a href="https://github.com/TonyXTYan">GitHub</a></p>
-
-<hr>
-
+</header>
+<div class="head bar">
+<nav class="kinds" aria-label="Tony XT Yan"><a href="#physics-research">Physics research</a>
+<a href="#physics-kits">Physics Kits</a>
+<a href="#simulations">Simulations</a>
+<a href="#tools">Tools</a>
+<a href="#apps">Apps</a>
+<a href="#small-sites">Small sites</a>
+<a class="link" href="https://github.com/TonyXTYan">GitHub</a></nav>
+<button class="look" type="button" aria-label="View: colours, contrast, motion and style" title="View: colours, contrast, motion and style" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg></button>
+</div>
+<main>
+<section id="physics-research">
 <h2>Physics research</h2>
+<article class="kit one" id="helabcore" style="--r:1.7">
+<div class="about">
+<div class="name">
+<h3><a href="/HeLabCore/">HeLabCore</a></h3>
+<p class="dates">Oct 2024 to Dec 2026</p>
+</div>
+<div class="say">
+<p>The public home of HeLab, the Helium Experiment Lab Analysis Board: a desktop app for looking at
+delay-line-detector data from a cold-atom experiment while it comes in.</p>
+<p class="links"><a href="/HeLabCore/">manual</a> <a href="https://github.com/TonyXTYan/HeLabCore">code</a></p>
+</div>
+</div>
+<div class="shown">
+<ul class="pics" style="--n:1;--sum:1.7">
+<li style="--r:1.7"><a href="assets/figures/helabcore-full.jpg"><span class="shot"><img src="assets/figures/helabcore.jpg" width="391" height="230" alt="The HeLabCore window: a folder of runs on the left, the XY, XT and YT histograms of one run in the middle, and the plot settings and scripts on the right." loading="lazy" decoding="async"></span></a></li>
+</ul>
+<p class="caption">HeLabCore with the XY, XT and YT histograms of one run open. The data is synthetic: a narrow cloud, a wider thermal cloud and two weak side peaks.</p>
+</div>
+</article>
 
-<dl>
-<dt><a href="/HeLabCore/"><b>HeLabCore</b></a> <i>(Oct 2024 to Dec 2026)</i></dt>
-<dd>The public home of HeLab, the Helium Experiment Lab Analysis Board: a desktop app for looking at
-delay-line-detector data from a cold-atom experiment while it comes in.<br>
-[<a href="/HeLabCore/">manual</a>] [<a href="https://github.com/TonyXTYan/HeLabCore">code</a>]<br>
-<a href="assets/figures/helabcore-full.jpg"><img src="assets/figures/helabcore.jpg" width="391" height="230" alt="The HeLabCore window: a folder of runs on the left, the XY, XT and YT histograms of one run in the middle, and the plot settings and scripts on the right." loading="lazy" border="0" style="max-width:100%;height:auto"></a><br>
-<small><i>HeLabCore with the XY, XT and YT histograms of one run open. The data is synthetic: a narrow cloud, a wider thermal cloud and two weak side peaks.</i></small><br>
-</dd>
+<article class="kit" id="chsh-game">
+<div class="about">
+<div class="name">
+<h3><a href="https://github.com/TonyXTYan/CHSH-Game">CHSH Game</a></h3>
+<p class="dates">May 2025 to Dec 2026</p>
+</div>
+<div class="say">
+<p>The CHSH Bell inequality as a real-time multiplayer game: teams of two answer random questions
+while a host dashboard tracks the scores and the CHSH statistics.</p>
+<p class="links"><a href="https://github.com/TonyXTYan/CHSH-Game">code</a></p>
+</div>
+</div>
+<div class="shown">
+<ul class="pics" style="--n:3;--sum:4.146">
+<li style="--r:1.901"><a href="assets/figures/chsh-dashboard-full.jpg"><span class="shot"><img src="assets/figures/chsh-dashboard.jpg" width="460" height="242" alt="The host dashboard mid-game: seven teams with their rounds played and success rates, and the scoring rules beside them." loading="lazy" decoding="async"></span></a></li>
+<li style="--r:0.463"><a href="assets/figures/chsh-phone-full.jpg"><span class="shot"><img src="assets/figures/chsh-phone.jpg" width="112" height="242" alt="A player's phone in round 6, asked for a food, with Peas and Carrots cards to tap." loading="lazy" decoding="async"></span></a></li>
+<li style="--r:1.782"><a href="assets/figures/chsh.svg"><span class="shot ink"><img src="assets/figures/chsh.svg" width="360" height="202" alt="The game's rule. A quantum strategy wins more often than any classical one can." loading="lazy" decoding="async"></span></a></li>
+</ul>
+<p class="caption">The host dashboard mid-game and a player's phone on a question, from a copy of the game run for these pictures with made-up teams (the scores are the game's own); the game's rule. A quantum strategy wins more often than any classical one can.</p>
+</div>
+</article>
 
-<dt><a href="https://github.com/TonyXTYan/CHSH-Game"><b>CHSH Game</b></a> <i>(May 2025 to Aug 2026)</i></dt>
-<dd>The CHSH Bell inequality as a real-time multiplayer game: teams of two answer random questions
-while a host dashboard tracks the scores and the CHSH statistics.<br>
-[<a href="https://github.com/TonyXTYan/CHSH-Game">code</a>]<br>
-<a href="assets/figures/chsh-dashboard-full.jpg"><img src="assets/figures/chsh-dashboard.jpg" width="460" height="242" alt="The host dashboard mid-game: seven teams with their rounds played and success rates, and the scoring rules beside them." loading="lazy" border="0" style="max-width:100%;height:auto"></a>
-<a href="assets/figures/chsh-phone-full.jpg"><img src="assets/figures/chsh-phone.jpg" width="112" height="242" alt="A player's phone in round 6, asked for a food, with Peas and Carrots cards to tap." loading="lazy" border="0" style="max-width:100%;height:auto"></a><br>
-<a href="assets/figures/chsh.svg"><img src="assets/figures/chsh.svg" width="360" height="202" alt="The game's rule. A quantum strategy wins more often than any classical one can." loading="lazy" border="0" style="max-width:100%;height:auto"></a><br>
-<small><i>The host dashboard mid-game and a player's phone on a question, from a copy of the game run for these pictures with made-up teams (the scores are the game's own); the game's rule. A quantum strategy wins more often than any classical one can.</i></small><br>
-</dd>
+<article class="kit" id="physics-in-lean">
+<div class="about">
+<div class="name">
+<h3><a href="/physlib_Extensions/">Physics in Lean</a></h3>
+<p class="dates">Dec 2026 to Jan 2027</p>
+</div>
+<div class="say">
+<p>Eight libraries of machine-checked proofs in quantum mechanics, quantum optics, cold atoms, relativity, statistical mechanics, electromagnetism, classical mechanics and mathematical physics.</p>
+<p class="links"><a href="/physlib_Extensions/">overview</a> <a href="/physlib_Extensions/explorer/">theorem explorer</a></p>
+</div>
+</div>
+<div class="shown">
+<ul class="pics" style="--n:2;--sum:3.2;--low:150px">
+<li style="--r:1.6"><a href="/physlib_Extensions/explorer/#network"><span class="shot"><img class="when-dark" src="assets/figures/theorem-map-dark.webp" width="1200" height="750" alt="The theorem map: thousands of results as dots, coloured by library, with lines to the results that they use." loading="lazy" decoding="async"><img class="when-light" src="assets/figures/theorem-map-light.webp" width="1200" height="750" alt="The theorem map: thousands of results as dots, coloured by library, with lines to the results that they use." loading="lazy" decoding="async"></span></a></li>
+<li style="--r:1.6"><a href="/physlib_Extensions/explorer/#tower?root=PhyslibQuantumMechanics.Dynamics.orthogonal_time"><span class="shot"><video class="when-dark" data-auto src="assets/figures/theorem-tower-dark.mp4" poster="assets/figures/theorem-tower-dark.webp" width="960" height="600" muted loop playsinline preload="none" aria-label="A tower of theorems falls after one block is pulled out from under it, and is put back."></video><video class="when-light" data-auto src="assets/figures/theorem-tower-light.mp4" poster="assets/figures/theorem-tower-light.webp" width="960" height="600" muted loop playsinline preload="none" aria-label="A tower of theorems falls after one block is pulled out from under it, and is put back."></video></span></a></li>
+</ul>
+<p class="caption">The theorem map, with every result joined to the ones it uses; and the quantum speed limit, standing on the results it uses. Pull out a block, and whatever rests on it falls.</p>
+</div>
+</article>
+</section>
 
-<dt><a href="/physlib_Extensions/"><b>Physics in Lean</b></a> <i>(Dec 2026)</i></dt>
-<dd>Six libraries of machine-checked proofs in quantum mechanics, quantum optics, cold atoms, relativity, statistical mechanics and electromagnetism.<br>
-[<a href="/physlib_Extensions/">overview</a>] [<a href="/physlib_Extensions/explorer/">theorem explorer</a>]<br>
-</dd>
-</dl>
+<section id="physics-kits">
+<h2><a href="/PhysicsKits/">Physics Kits</a></h2>
+<ul class="features">
+<li class="hub">
+<p class="dates">Dec 2026 to Jan 2027</p>
+<p>All the labs of the seven kits on one page: quantum mechanics, special and general relativity, electromagnetism, heat, classical mechanics, and mathematics.
+Each lab is worked out in the browser while you watch.</p>
+<p class="links"><a href="/PhysicsKits/">find a lab</a></p>
+</li>
 
-<hr>
-
-<h2>Simulations</h2>
-
-<dl>
-<dt><a href="/PhysicsKits/"><b>Physics Kits</b></a> <i>(Dec 2026)</i></dt>
-<dd>All the labs of the five kits on one page: quantum mechanics, special and general relativity, electromagnetism, and heat.
-Each lab is worked out in the browser while you watch.<br>
-[<a href="/PhysicsKits/">find a lab</a>]<br>
-</dd>
-
-<dt><a href="https://github.com/TonyXTYan/SRKit"><b>SR Kit</b></a> <i>(Nov 2026 to Dec 2026)</i></dt>
-<dd>Special relativity from closed forms: worldlines, exact proper time, light-cone queries and
-flat &Lambda;CDM, in Rust with WebAssembly and Python bindings. It is the engine under the
-demo below.<br>
-[<a href="https://github.com/TonyXTYan/SRKit">code</a>]<br>
-<a href="assets/figures/srkit.svg"><img src="assets/figures/srkit.svg" width="201" height="210" alt="The twin paradox, drawn by SR Kit." loading="lazy" border="0" style="max-width:100%;height:auto"></a><br>
-<small><i>The twin paradox, drawn by SR Kit: the travelling twin comes home younger.</i></small><br>
-</dd>
-
-<dt><a href="https://github.com/TonyXTYan/demo_SRKit_Navigator"><b>Relativistic Navigator</b></a> <i>(Nov 2026 to Dec 2026)</i></dt>
-<dd>A web page for planning constant-acceleration trips to real stars, the Galactic centre or
-Andromeda, showing the clocks, the sky and the spacetime charts as the traveller would see them.
-Built on SR Kit.<br>
-[<a href="/demo_SRKit_Navigator/">try it</a>] [<a href="https://github.com/TonyXTYan/demo_SRKit_Navigator">code</a>]<br>
-<a href="assets/figures/srkit-lookaround.jpg"><img src="assets/figures/srkit-lookaround.jpg" width="211" height="210" alt="The galaxy ahead at the halfway point of a ride to its centre." loading="lazy" border="0" style="max-width:100%;height:auto"></a>
-<video data-auto src="assets/figures/navigator-sky.mp4" poster="assets/figures/navigator-sky.jpg" width="420" height="210" muted loop playsinline preload="none" aria-label="The whole sky crowds forward as the ship speeds up toward the Galactic centre, and spreads out again." style="max-width:100%;height:auto"></video><br>
-<video data-auto src="assets/figures/navigator-spacetime.mp4" poster="assets/figures/navigator-spacetime.jpg" width="480" height="270" controls muted loop playsinline preload="none" aria-label="The spacetime chart of a ride to the Galactic centre, morphing from linear axes to log axes to a Penrose diagram, then tilting from one space dimension into the two-dimensional plane and back." style="max-width:100%;height:auto"></video><br>
-<small><i>The galaxy ahead at the halfway point of a ride to its centre; the whole sky crowding forward as the ship speeds up (video, 7 s); the spacetime chart of a ride there, morphing from linear axes to log axes with light kept at 45&deg; to a Penrose diagram, then turning from 1+1D into the 2+1D plane and back (video, 13 s). The videos are drawn frame by frame by the Navigator's own code.</i></small><br>
-</dd>
-
-<dt><a href="/GRKit/"><b>GRKit</b></a> <i>(Dec 2026)</i></dt>
-<dd>The general-relativity sibling of SR Kit: exact light rays, orbits and redshift around
-Schwarzschild and Kerr black holes, in Rust, from closed forms and checked against independent
-references.<br>
-[<a href="/GRKit/">renders</a>] [<a href="https://github.com/TonyXTYan/GRKit">code</a>]<br>
-<video data-auto="wide" src="/GRKit/media/camera-path.mp4" poster="/GRKit/media/camera-path.jpg" width="550" height="230" controls muted loop playsinline preload="none" style="max-width:100%;height:auto"></video><br>
-<small><i>Falling freely past a spinning black hole (spin 0.9) through a magnetised disc of gas, crossing it 12 GM/c&sup2; from the centre (video, 12 s). The gas is simulated with Athena++ and the light is traced through the Kerr spacetime, checked against GRKit's closed-form rays; the colours are illustrative. Milky Way panorama by Axel Mellinger, University of Potsdam.</i></small><br>
-</dd>
-
-<dt><a href="/demo_stellar_collision/"><b>Stellar collision lab</b></a> <i>(Dec 2026)</i></dt>
-<dd>Two stars colliding, computed offline with smoothed-particle hydrodynamics and replayed in the browser:
-a head-on crash, a grazing pass that turns into a merger, and a compact-object comparison, each shown as
-where the gas goes and how hot it gets.<br>
-[<a href="/demo_stellar_collision/">try it</a>] [<a href="https://github.com/TonyXTYan/demo_stellar_collision">code</a>]<br>
-<a href="/demo_stellar_collision/"><img src="assets/figures/stellar-collision.jpg" width="486" height="198" alt="Two stars after a grazing pass, falling back together: gas density on the left, temperature on the right." loading="lazy" border="0" style="max-width:100%;height:auto"></a><br>
-<small><i>Two Sun-like stars falling back together after a grazing pass: the gas column on the left, its temperature on the right. Newtonian gravity, no nuclear burning.</i></small><br>
-</dd>
-
-<dt><a href="/QMKit/"><b>QMKit</b></a> <i>(Dec 2026)</i></dt>
-<dd>Quantum mechanics for teaching and simulation, with labs that solve it live in the browser, from
+<li data-kit="QMKit" id="qmkit">
+<h3><a href="/QMKit/">QMKit</a></h3>
+<p class="dates">Dec 2026 to Jan 2027</p>
+<a class="lab" href="/QMKit/lab/standard-model/"><span class="shot"><video data-auto src="assets/figures/labs/QMKit-standard-model.mp4" poster="assets/figures/labs/QMKit-standard-model.webp" width="480" height="300" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video></span>Standard Model Feynman diagrams</a>
+<p>Quantum mechanics for teaching and simulation, with labs that solve it live in the browser, from
 tunnelling and the hydrogen atom to Bell tests, Shor's algorithm and quantum mini golf, and two on questions
-from research.<br>
-[<a href="/QMKit/">labs</a>] [<a href="https://github.com/TonyXTYan/QMKit">code</a>]<br>
-<a href="/QMKit/lab/double-slit/"><video data-auto src="assets/figures/qmkit-double-slit.mp4" poster="assets/figures/qmkit-double-slit.jpg" width="240" height="150" muted loop playsinline preload="none" aria-label="Electrons build up fringes behind a double slit, one dot at a time." style="max-width:100%;height:auto"></video></a>
-<a href="/QMKit/lab/cat/"><video data-auto src="assets/figures/qmkit-cat.mp4" poster="assets/figures/qmkit-cat.jpg" width="240" height="150" muted loop playsinline preload="none" aria-label="The Wigner function of a cat state, two peaks with ripples between them that fade." style="max-width:100%;height:auto"></video></a>
-<a href="/QMKit/lab/hydrogen/"><video data-auto src="assets/figures/qmkit-hydrogen.mp4" poster="assets/figures/qmkit-hydrogen.jpg" width="240" height="150" muted loop playsinline preload="none" aria-label="A hydrogen electron in two states at once, its cloud swinging up and down." style="max-width:100%;height:auto"></video></a><br>
-<a href="/QMKit/lab/golf/"><video data-auto src="assets/figures/qmkit-golf.mp4" poster="assets/figures/qmkit-golf.jpg" width="240" height="150" muted loop playsinline preload="none" aria-label="Quantum mini golf: a wave putted through a wall with three gaps, towards the cup." style="max-width:100%;height:auto"></video></a>
-<a href="/QMKit/lab/scars/"><video data-auto src="assets/figures/qmkit-scars.mp4" poster="assets/figures/qmkit-scars.jpg" width="240" height="150" muted loop playsinline preload="none" aria-label="One state of an electron in a stadium, bright along the bow-tie path that a ball traces round it." style="max-width:100%;height:auto"></video></a>
-<a href="/QMKit/lab/quantum-fluid/"><video data-auto src="assets/figures/qmkit-quantum-fluid.mp4" poster="assets/figures/qmkit-quantum-fluid.jpg" width="240" height="150" muted loop playsinline preload="none" aria-label="A flat quantum fluid with its vortices marked, and its energy by scale beside it." style="max-width:100%;height:auto"></video></a><br>
-<small><i>Electrons landing one by one behind a double slit; a cat state's ripples fading as it meets its surroundings; a hydrogen atom in two states at once, its cloud swinging at the frequency of the light it gives off; a wave putted through thin walls in quantum mini golf; a state of a chaotic stadium gathered along a path that repeats; a stirred quantum fluid that keeps its vortices as its sound is taken out (all moving).</i></small><br>
-</dd>
+from research.</p>
+<p class="links"><a href="/QMKit/">labs</a> <a href="https://github.com/TonyXTYan/QMKit">code</a></p>
+</li>
 
-<dt><a href="https://github.com/TonyXTYan/halo_simulations"><b>Halo simulations</b></a> <i>(Feb 2023 to Oct 2024)</i></dt>
-<dd>A Bragg pulse simulator for helium-3 and helium-4.<br>
-[<a href="https://github.com/TonyXTYan/halo_simulations">code</a>]<br>
-</dd>
-</dl>
+<li data-kit="SRKit" id="srkit">
+<h3><a href="/SRKit/">SR Kit</a></h3>
+<p class="dates">Nov 2026 to Jan 2027</p>
+<a class="lab" href="/SRKit/lab/flyby/"><span class="shot"><video class="when-dark" data-auto src="assets/figures/labs/SRKit-flyby-dark.mp4" poster="assets/figures/labs/SRKit-flyby-dark.webp" width="480" height="300" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video><video class="when-light" data-auto src="assets/figures/labs/SRKit-flyby-light.mp4" poster="assets/figures/labs/SRKit-flyby-light.webp" width="480" height="300" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video></span>A die at nearly the speed of light</a>
+<p>Special relativity from closed forms: worldlines, exact proper time, light-cone queries and
+flat &Lambda;CDM, in Rust with WebAssembly and Python bindings. It is the engine under the
+demo below.</p>
+<p class="links"><a href="/SRKit/">labs</a> <a href="https://github.com/TonyXTYan/SRKit">code</a></p>
+</li>
 
-<hr>
+<li data-kit="GRKit" id="grkit">
+<h3><a href="/GRKit/">GRKit</a></h3>
+<p class="dates">Dec 2026 to Jan 2027</p>
+<a class="lab" href="/GRKit/lab/merger/"><span class="shot"><video data-auto src="assets/figures/labs/GRKit-merger.mp4" poster="assets/figures/labs/GRKit-merger.webp" width="480" height="300" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video></span>Two black holes merge</a>
+<p>The general-relativity sibling of SR Kit: exact light rays, orbits and redshift around
+Schwarzschild and Kerr black holes, in Rust, from closed forms and checked against independent
+references.</p>
+<p class="links"><a href="/GRKit/">labs</a> <a href="https://github.com/TonyXTYan/GRKit">code</a></p>
+</li>
 
+<li data-kit="EMKit" id="emkit">
+<h3><a href="/EMKit/">EMKit</a></h3>
+<p class="dates">Dec 2026 to Jan 2027</p>
+<a class="lab" href="/EMKit/lab/pcb/"><span class="shot"><video data-auto src="assets/figures/labs/EMKit-pcb.mp4" poster="assets/figures/labs/EMKit-pcb.webp" width="480" height="300" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video></span>PCB antenna sandbox</a>
+<p>EMKit calculates electric and magnetic fields and the waves they make, from Gauss’s law to light in crystals, layers and patterned materials. It also simulates antennas and circuit boards, radar echoes and magnetic resonance.</p>
+<p class="links"><a href="/EMKit/">labs</a> <a href="https://github.com/TonyXTYan/EMKit">code</a></p>
+</li>
+
+<li data-kit="ThermoKit" id="thermokit">
+<h3><a href="/ThermoKit/">ThermoKit</a></h3>
+<p class="dates">Dec 2026 to Jan 2027</p>
+<a class="lab" href="/ThermoKit/lab/joule-box/"><span class="shot"><video class="when-dark" data-auto src="assets/figures/labs/ThermoKit-joule-box-dark.mp4" poster="assets/figures/labs/ThermoKit-joule-box-dark.webp" width="480" height="300" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video><video class="when-light" data-auto src="assets/figures/labs/ThermoKit-joule-box-light.mp4" poster="assets/figures/labs/ThermoKit-joule-box-light.webp" width="480" height="300" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video></span>Joule Box</a>
+<p>ThermoKit follows heat and work through gases, engines, refrigerators, jets and rockets. It also simulates the many small parts behind the laws, from Brownian motion and magnets to quantum gases and thermal light.</p>
+<p class="links"><a href="/ThermoKit/">labs</a> <a href="https://github.com/TonyXTYan/ThermoKit">code</a></p>
+</li>
+
+<li data-kit="CMKit" id="cmkit">
+<h3><a href="/CMKit/">CMKit</a></h3>
+<p class="dates">Dec 2026 to Jan 2027</p>
+<a class="lab" href="/CMKit/lab/mechanics-sandbox/"><span class="shot"><video data-auto src="assets/figures/labs/CMKit-mechanics-sandbox.mp4" poster="assets/figures/labs/CMKit-mechanics-sandbox.webp" width="480" height="300" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video></span>Mechanics sandbox</a>
+<p>CMKit works out how things move: pendulums, springs, orbits and systems of many bodies, billiards and collisions, bodies that spin, solid bodies with joints, ropes, gears and water, and a bottle that flips with water in it. Motion can start from forces, from a Lagrangian or from a Hamiltonian.</p>
+<p class="links"><a href="/CMKit/">labs</a> <a href="https://github.com/TonyXTYan/CMKit">code</a></p>
+</li>
+
+<li data-kit="MathKit" id="mathkit">
+<h3><a href="/MathKit/">MathKit</a></h3>
+<p class="dates">Dec 2026 to Jan 2027</p>
+<a class="lab" href="/MathKit/lab/diffusion/"><span class="shot"><video data-auto src="assets/figures/labs/MathKit-diffusion.mp4" poster="assets/figures/labs/MathKit-diffusion.webp" width="480" height="300" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video></span>When diffusion grows</a>
+<p>MathKit is mathematics, digitised: written as code, backed by Lean proofs, and filed by mathematical subject. It begins with the mathematics that physics uses.</p>
+<p class="links"><a href="/MathKit/">lab</a> <a href="https://github.com/TonyXTYan/MathKit">code</a></p>
+</li>
+</ul>
+</section>
+
+<section id="simulations">
+<h2>Simulations</h2>
+<article class="kit" id="relativistic-navigator">
+<div class="about">
+<div class="name">
+<h3><a href="https://github.com/TonyXTYan/demo_SRKit_Navigator">Relativistic Navigator</a></h3>
+<p class="dates">Nov 2026 to Dec 2026</p>
+</div>
+<div class="say">
+<p>A web page for planning constant-acceleration trips to real stars, the Galactic centre or
+Andromeda, showing the clocks, the sky and the spacetime charts as the traveller would see them.
+Built on SR Kit.</p>
+<p class="links"><a href="/demo_SRKit_Navigator/">try it</a> <a href="https://github.com/TonyXTYan/demo_SRKit_Navigator">code</a></p>
+</div>
+</div>
+<div class="shown">
+<ul class="pics" style="--n:3;--sum:4.783">
+<li style="--r:1.005"><a href="assets/figures/srkit-lookaround.jpg"><span class="shot"><img src="assets/figures/srkit-lookaround.jpg" width="211" height="210" alt="The galaxy ahead at the halfway point of a ride to its centre." loading="lazy" decoding="async"></span></a></li>
+<li style="--r:2"><span class="shot"><video data-auto src="assets/figures/navigator-sky.mp4" poster="assets/figures/navigator-sky.jpg" width="420" height="210" muted loop playsinline preload="none" aria-label="The whole sky crowds forward as the ship speeds up toward the Galactic centre, and spreads out again."></video></span></li>
+<li style="--r:1.778"><span class="shot"><video data-auto src="assets/figures/navigator-spacetime.mp4" poster="assets/figures/navigator-spacetime.jpg" width="480" height="270" controls muted loop playsinline preload="none" aria-label="The spacetime chart of a ride to the Galactic centre, morphing from linear axes to log axes to a Penrose diagram, then tilting from one space dimension into the two-dimensional plane and back."></video></span></li>
+</ul>
+<p class="caption">The galaxy ahead at the halfway point of a ride to its centre; the whole sky crowding forward as the ship speeds up (video, 7 s); the spacetime chart of a ride there, morphing from linear axes to log axes with light kept at 45&deg; to a Penrose diagram, then turning from 1+1D into the 2+1D plane and back (video, 13 s). The videos are drawn frame by frame by the Navigator's own code.</p>
+</div>
+</article>
+
+<article class="kit plain" id="halo-simulations">
+<div class="about">
+<div class="name">
+<h3><a href="https://github.com/TonyXTYan/halo_simulations">Halo simulations</a></h3>
+<p class="dates">Feb 2023 to Oct 2024</p>
+</div>
+<div class="say">
+<p>A Bragg pulse simulator for helium-3 and helium-4.</p>
+<p class="links"><a href="https://github.com/TonyXTYan/halo_simulations">code</a></p>
+</div>
+</div>
+</article>
+</section>
+
+<section id="tools">
 <h2>Tools</h2>
+<article class="kit" id="texcast">
+<div class="about">
+<div class="name">
+<h3><a href="/TeXCast/">TeXCast</a></h3>
+<p class="dates">Dec 2026 to Jan 2027</p>
+</div>
+<div class="say">
+<p>A LaTeX package that builds slides, handouts, print figures and animated HTML from one source,
+on top of Beamer or the article class.</p>
+<p class="links"><a href="/TeXCast/">examples</a> <a href="https://github.com/TonyXTYan/TeXCast">code</a></p>
+</div>
+</div>
+<div class="shown">
+<ul class="pics" style="--n:2;--sum:2.49">
+<li style="--r:1.78"><span class="shot"><video data-auto src="assets/figures/texcast-talk.mp4" poster="assets/figures/texcast-talk.jpg" width="356" height="200" controls muted loop playsinline preload="none" aria-label="Slides of a talk asking whether you could reach Andromeda in your lifetime, stepping through to a chart: 29 years by your own clock."></video></span></li>
+<li style="--r:0.71"><a href="/TeXCast/examples/thesis-memoir.html"><span class="shot"><img src="assets/figures/texcast-thesis.jpg" width="142" height="200" alt="The first page of a sample thesis chapter, Waves on a string, with notes in the margin." loading="lazy" decoding="async"></span></a></li>
+</ul>
+<p class="caption">A <a href="/demo_TeXCast_SRKit/showcase-v2/showcase-v2.html">talk</a> on reaching Andromeda in a lifetime, built with TeXCast and SR Kit (video, 9 s); the first page of an <a href="/TeXCast/examples/thesis-memoir.html">example thesis</a> in the memoir class, a sample document from TeXCast's gallery.</p>
+</div>
+</article>
 
-<dl>
-<dt><a href="/TeXCast/"><b>TeXCast</b></a> <i>(Dec 2026)</i></dt>
-<dd>A LaTeX package that builds slides, handouts, print figures and animated HTML from one source,
-on top of Beamer or the article class.<br>
-[<a href="/TeXCast/">examples</a>] [<a href="https://github.com/TonyXTYan/TeXCast">code</a>]<br>
-<video data-auto src="assets/figures/texcast-talk.mp4" poster="assets/figures/texcast-talk.jpg" width="356" height="200" controls muted loop playsinline preload="none" aria-label="Slides of a talk asking whether you could reach Andromeda in your lifetime, stepping through to a chart: 29 years by your own clock." style="max-width:100%;height:auto"></video>
-<a href="/TeXCast/examples/thesis-memoir.html"><img src="assets/figures/texcast-thesis.jpg" width="142" height="200" alt="The first page of a sample thesis chapter, Waves on a string, with notes in the margin." loading="lazy" border="0" style="max-width:100%;height:auto"></a><br>
-<small><i>A <a href="/demo_TeXCast_SRKit/showcase-v2/showcase-v2.html">talk</a> on reaching Andromeda in a lifetime, built with TeXCast and SR Kit (video, 9 s); the first page of an <a href="/TeXCast/examples/thesis-memoir.html">example thesis</a> in the memoir class, a sample document from TeXCast's gallery.</i></small><br>
-</dd>
+<article class="kit" id="afterword">
+<div class="about">
+<div class="name">
+<h3><a href="https://github.com/TonyXTYan/AfterWord">AfterWord</a></h3>
+<p class="dates">Nov 2026</p>
+</div>
+<div class="say">
+<p>Spoken replies for Claude Code and Codex, with local text-to-speech on Apple Silicon. Speech
+is off by default and only reads what the agent tags to be said.</p>
+<p class="links"><a href="https://github.com/TonyXTYan/AfterWord">code</a></p>
+</div>
+</div>
+<div class="shown">
+<ul class="pics" style="--n:2;--sum:3.261">
+<li style="--r:1.778"><a href="assets/figures/afterword.jpg"><span class="shot"><img src="assets/figures/afterword.jpg" width="409" height="230" alt="The transcript window." loading="lazy" decoding="async"></span></a></li>
+<li style="--r:1.483"><a href="assets/figures/afterword-demo.webp"><span class="shot"><img class="moving" src="assets/figures/afterword-demo.webp" width="341" height="230" alt="Animation: Claude ends a reply with a line to say, and AfterWord reads it out." loading="lazy" decoding="async"><img class="still" src="assets/figures/afterword-demo-still.jpg" width="341" height="230" alt="Animation: Claude ends a reply with a line to say, and AfterWord reads it out." loading="lazy" decoding="async"></span></a></li>
+</ul>
+<p class="caption">The transcript window, where each voice reads out one agent session's replies; Claude ending a reply with a line to say, which AfterWord reads out (moving).</p>
+</div>
+</article>
 
-<dt><a href="https://github.com/TonyXTYan/AfterWord"><b>AfterWord</b></a> <i>(Nov 2026)</i></dt>
-<dd>Spoken replies for Claude Code and Codex, with local text-to-speech on Apple Silicon. Speech
-is off by default and only reads what the agent tags to be said.<br>
-[<a href="https://github.com/TonyXTYan/AfterWord">code</a>]<br>
-<a href="assets/figures/afterword.jpg"><img src="assets/figures/afterword.jpg" width="409" height="230" alt="The transcript window." loading="lazy" border="0" style="max-width:100%;height:auto"></a>
-<a href="assets/figures/afterword-demo.webp"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/figures/afterword-demo-still.jpg"><img src="assets/figures/afterword-demo.webp" width="341" height="230" alt="Animation: Claude ends a reply with a line to say, and AfterWord reads it out." loading="lazy" border="0" style="max-width:100%;height:auto"></picture></a><br>
-<small><i>The transcript window, where each voice reads out one agent session's replies; Claude ending a reply with a line to say, which AfterWord reads out (moving).</i></small><br>
-</dd>
+<article class="kit" id="phys2020-arduino-quick-start">
+<div class="about">
+<div class="name">
+<h3><a href="https://github.com/TonyXTYan/PHYS2020-Arduino-Quick-Start">PHYS2020 Arduino quick start</a></h3>
+<p class="dates">Mar 2024 to Aug 2025</p>
+</div>
+<div class="say">
+<p>A quick start guide to the Arduino sensors in the ANU PHYS2020 thermodynamics lab.</p>
+<p class="links"><a href="https://github.com/TonyXTYan/PHYS2020-Arduino-Quick-Start">code</a></p>
+</div>
+</div>
+<div class="shown">
+<ul class="pics" style="--n:3;--sum:4.241">
+<li style="--r:1.653"><a href="assets/figures/phys2020.jpg"><span class="shot"><img src="assets/figures/phys2020.jpg" width="281" height="170" alt="An Arduino Nano reading a thermocouple through a MAX31855 board." loading="lazy" decoding="async"></span></a></li>
+<li style="--r:1.335"><a href="assets/figures/phys2020-adxl345.jpg"><span class="shot"><img src="assets/figures/phys2020-adxl345.jpg" width="227" height="170" alt="An ADXL345 accelerometer wired on a breadboard." loading="lazy" decoding="async"></span></a></li>
+<li style="--r:1.253"><a href="assets/figures/phys2020-plotter.jpg"><span class="shot"><img src="assets/figures/phys2020-plotter.jpg" width="213" height="170" alt="MPU6050 readings in the Arduino serial plotter." loading="lazy" decoding="async"></span></a></li>
+</ul>
+<p class="caption">A thermocouple read through a MAX31855 board; an ADXL345 accelerometer on a breadboard; MPU6050 readings in the Arduino serial plotter.</p>
+</div>
+</article>
+</section>
 
-<dt><a href="https://github.com/TonyXTYan/PHYS2020-Arduino-Quick-Start"><b>PHYS2020 Arduino quick start</b></a> <i>(Mar 2024 to Aug 2025)</i></dt>
-<dd>A quick start guide to the Arduino sensors in the ANU PHYS2020 thermodynamics lab.<br>
-[<a href="https://github.com/TonyXTYan/PHYS2020-Arduino-Quick-Start">code</a>]<br>
-<a href="assets/figures/phys2020.jpg"><img src="assets/figures/phys2020.jpg" width="281" height="170" alt="An Arduino Nano reading a thermocouple through a MAX31855 board." loading="lazy" border="0" style="max-width:100%;height:auto"></a>
-<a href="assets/figures/phys2020-adxl345.jpg"><img src="assets/figures/phys2020-adxl345.jpg" width="227" height="170" alt="An ADXL345 accelerometer wired on a breadboard." loading="lazy" border="0" style="max-width:100%;height:auto"></a>
-<a href="assets/figures/phys2020-plotter.jpg"><img src="assets/figures/phys2020-plotter.jpg" width="213" height="170" alt="MPU6050 readings in the Arduino serial plotter." loading="lazy" border="0" style="max-width:100%;height:auto"></a><br>
-<small><i>A thermocouple read through a MAX31855 board; an ADXL345 accelerometer on a breadboard; MPU6050 readings in the Arduino serial plotter.</i></small><br>
-</dd>
-</dl>
-
-<hr>
-
+<section id="apps">
 <h2>Apps</h2>
-
-<dl>
-<dt><a href="/PencilMaps/"><b>PencilMaps</b></a> <i>(Nov 2026 to Dec 2026)</i></dt>
-<dd>An app for iPad, iPhone, Mac and Vision Pro for drawing on Apple Maps with Apple Pencil or a
+<article class="kit" id="pencilmaps">
+<div class="about">
+<div class="name">
+<h3><a href="/PencilMaps/">PencilMaps</a></h3>
+<p class="dates">Nov 2026 to Dec 2026</p>
+</div>
+<div class="say">
+<p>An app for iPad, iPhone, Mac and Vision Pro for drawing on Apple Maps with Apple Pencil or a
 finger. The ink stays pinned to the places it was drawn as you pan, zoom and spin the globe.
-In beta on TestFlight.<br>
-[<a href="/PencilMaps/">the app</a>] [<a href="/PencilMaps/manual/">manual</a>] [<a href="/PencilMaps/changelog/">what's new</a>]<br>
-<a href="/PencilMaps/"><img src="assets/figures/pencilmaps-globe.jpg" width="317" height="220" alt="A sea voyage and pen samples drawn on the 3D globe." loading="lazy" border="0" style="max-width:100%;height:auto"></a>
-<a href="/PencilMaps/"><img src="assets/figures/pencilmaps-sydney.jpg" width="317" height="220" alt="A day out in Sydney with a hand-drawn harbour route and notes." loading="lazy" border="0" style="max-width:100%;height:auto"></a><br>
-<small><i>A sea voyage drawn on the globe, with every pen side by side; a day out in Sydney, with a hand-drawn harbour route.</i></small><br>
-</dd>
-</dl>
+In beta on TestFlight.</p>
+<p class="links"><a href="/PencilMaps/">the app</a> <a href="/PencilMaps/manual/">manual</a> <a href="/PencilMaps/changelog/">what's new</a></p>
+</div>
+</div>
+<div class="shown">
+<ul class="pics" style="--n:2;--sum:2.882">
+<li style="--r:1.441"><a href="/PencilMaps/"><span class="shot"><img src="assets/figures/pencilmaps-globe.jpg" width="317" height="220" alt="A sea voyage and pen samples drawn on the 3D globe." loading="lazy" decoding="async"></span></a></li>
+<li style="--r:1.441"><a href="/PencilMaps/"><span class="shot"><img src="assets/figures/pencilmaps-sydney.jpg" width="317" height="220" alt="A day out in Sydney with a hand-drawn harbour route and notes." loading="lazy" decoding="async"></span></a></li>
+</ul>
+<p class="caption">A sea voyage drawn on the globe, with every pen side by side; a day out in Sydney, with a hand-drawn harbour route.</p>
+</div>
+</article>
+</section>
 
-<hr>
-
+<section id="small-sites">
 <h2>Small sites</h2>
+<article class="kit" id="apple-silicon-work-per-joule">
+<div class="about">
+<div class="name">
+<h3><a href="/Apple-Silicon-Pareto-Frontier/">Apple Silicon work per joule</a></h3>
+<p class="dates">Nov 2026 to Dec 2026</p>
+</div>
+<div class="say">
+<p>How much computing each Apple Silicon Mac gets out of a joule from the wall, across eight
+workloads from Cinebench to local LLMs.</p>
+<p class="links"><a href="/Apple-Silicon-Pareto-Frontier/">comparison</a> <a href="https://github.com/TonyXTYan/Apple-Silicon-Pareto-Frontier">code</a></p>
+</div>
+</div>
+<div class="shown">
+<ul class="pics" style="--n:2;--sum:3.868">
+<li style="--r:1.345"><a href="assets/figures/apple.png"><span class="shot"><img src="assets/figures/apple.png" width="296" height="220" alt="Speed against energy per unit of work for every Mac from M1 to M6." loading="lazy" decoding="async"></span></a></li>
+<li style="--r:2.523"><a href="assets/figures/apple-matrix.jpg"><span class="shot"><img src="assets/figures/apple-matrix.jpg" width="555" height="220" alt="Each chip's work per joule across seven kinds of work." loading="lazy" decoding="async"></span></a></li>
+</ul>
+<p class="caption">Speed against energy per unit of work for every Mac from M1 to M6, beside Intel, AMD, Qualcomm and NVIDIA machines; each chip's work per joule across seven kinds of work, shaded from less to more efficient.</p>
+</div>
+</article>
 
-<dl>
-<dt><a href="/Apple-Silicon-Pareto-Frontier/"><b>Apple Silicon work per joule</b></a> <i>(Nov 2026)</i></dt>
-<dd>How much computing each Apple Silicon Mac gets out of a joule from the wall, across eight
-workloads from Cinebench to local LLMs.<br>
-[<a href="/Apple-Silicon-Pareto-Frontier/">comparison</a>] [<a href="https://github.com/TonyXTYan/Apple-Silicon-Pareto-Frontier">code</a>]<br>
-<a href="assets/figures/apple.png"><img src="assets/figures/apple.png" width="296" height="220" alt="Speed against energy per unit of work for every Mac from M1 to M6." loading="lazy" border="0" style="max-width:100%;height:auto"></a>
-<a href="assets/figures/apple-matrix.jpg"><img src="assets/figures/apple-matrix.jpg" width="555" height="220" alt="Each chip's work per joule across seven kinds of work." loading="lazy" border="0" style="max-width:100%;height:auto"></a><br>
-<small><i>Speed against energy per unit of work for every Mac from M1 to M6, beside Intel, AMD, Qualcomm and NVIDIA machines; each chip's work per joule across seven kinds of work, shaded from less to more efficient.</i></small><br>
-</dd>
-
-<dt><a href="/Better-Timetable-for-AIP-2026/"><b>AIP Congress 2026 timetable</b></a> <i>(Nov 2026 to Dec 2026)</i></dt>
-<dd>An unofficial, phone-friendly view of the AIP Congress 2026 program in Sydney, built from the
-official timetable.<br>
-[<a href="/Better-Timetable-for-AIP-2026/">timetable</a>] [<a href="https://github.com/TonyXTYan/Better-Timetable-for-AIP-2026">code</a>]<br>
-<a href="assets/figures/aip.jpg"><img src="assets/figures/aip.jpg" width="455" height="260" alt="The whole congress week in the calendar view." loading="lazy" border="0" style="max-width:100%;height:auto"></a>
-<a href="assets/figures/aip-phone.jpg"><img src="assets/figures/aip-phone.jpg" width="144" height="260" alt="The agenda builder on a phone, at one time slot with ten parallel sessions to pick from and one ticked." loading="lazy" border="0" style="max-width:100%;height:auto"></a><br>
-<small><i>The whole congress week at a glance, in the calendar view; building an agenda on a phone, one time slot at a time.</i></small><br>
-</dd>
-</dl>
-
-<hr>
-
-<address>
-Last modified 29 December 2026.<br>
-<a href="https://github.com/TonyXTYan/TonyXTYan.github.io">Source</a> | <a href="/previews/" rel="nofollow">Previews</a>
-</address>
-
-<script>
-// Play the clips marked data-auto while they are on screen, unless the reader asks for less motion
-// or to save data. Until then they cost nothing: preload="none", so only the poster loads.
-// The large films (data-auto="wide", 1 to 6 MB) start by themselves only on wide screens;
-// on a phone they wait for a tap.
-(function () {
-  var v = document.querySelectorAll("video[data-auto]"), c = navigator.connection;
-  if (!v.length || !("IntersectionObserver" in window)) return;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || (c && c.saveData)) return;
-  var wide = window.matchMedia("(min-width: 700px)").matches;
-  var o = new IntersectionObserver(function (es) {
-    es.forEach(function (e) {
-      var t = e.target;
-      if (e.isIntersecting) { t.muted = true; var p = t.play(); if (p && p.catch) p.catch(function () {}); }
-      else if (!t.paused) t.pause();
-    });
-  }, { rootMargin: "100px" });
-  for (var i = 0; i < v.length; i++) if (wide || v[i].getAttribute("data-auto") !== "wide") o.observe(v[i]);
-})();
-</script>
+<article class="kit" id="aip-congress-2026-timetable">
+<div class="about">
+<div class="name">
+<h3><a href="/Better-Timetable-for-AIP-2026/">AIP Congress 2026 timetable</a></h3>
+<p class="dates">Nov 2026 to Dec 2026</p>
+</div>
+<div class="say">
+<p>An unofficial, phone-friendly view of the AIP Congress 2026 program in Sydney, built from the
+official timetable.</p>
+<p class="links"><a href="/Better-Timetable-for-AIP-2026/">timetable</a> <a href="https://github.com/TonyXTYan/Better-Timetable-for-AIP-2026">code</a></p>
+</div>
+</div>
+<div class="shown">
+<ul class="pics" style="--n:2;--sum:2.304">
+<li style="--r:1.75"><a href="assets/figures/aip.jpg"><span class="shot"><img src="assets/figures/aip.jpg" width="455" height="260" alt="The whole congress week in the calendar view." loading="lazy" decoding="async"></span></a></li>
+<li style="--r:0.554"><a href="assets/figures/aip-phone.jpg"><span class="shot"><img src="assets/figures/aip-phone.jpg" width="144" height="260" alt="The agenda builder on a phone, at one time slot with ten parallel sessions to pick from and one ticked." loading="lazy" decoding="async"></span></a></li>
+</ul>
+<p class="caption">The whole congress week at a glance, in the calendar view; building an agenda on a phone, one time slot at a time.</p>
+</div>
+</article>
+</section>
+</main>
+<footer class="end">
+<p><span>Last modified 2 January 2027.</span> <a href="https://github.com/TonyXTYan/TonyXTYan.github.io">Source</a> <a href="/previews/" rel="nofollow">Previews</a></p>
+</footer>
+<script src="home/clips.js"></script>
 </body>
 </html>
