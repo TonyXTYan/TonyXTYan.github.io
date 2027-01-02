@@ -470,6 +470,24 @@ test("a file whose name is written with % in an address is found in the list", a
   assert.equal(it.has().filter((name) => name.includes("%20")).length, 2);
 });
 
+test("a script that opens with a byte order mark is the right one too, and is made anew from the one that is there", async () => {
+  const its = { ...LAB, "js/a.js": `\uFEFF${LAB["js/a.js"]}` }, it = browser(built(its).files);
+  assert.deepEqual((await it.send({ keep: [`${AT}lab/a/`] })).slice(0, 1), [{ kept: 1, of: 1, failed: 0 }]);
+  it.net.files = built({ ...its, "js/b.js": "// b 2" }).files;
+  it.net.asked = [];
+  await it.ask(`js/${named(it.net.files["lab/a/"], "a.js")}`);
+  assert.deepEqual(it.net.asked.filter((url) => url.includes("a.js")), []);
+});
+
+test("another site's version stays as it is, also where this one's change with a font", () => {
+  const FAR = "https://cdn.example/lib.js?v=1111111111", files = built({ ...LAB, "lab/a/index.html": `<script src="${FAR}"></script><script src="//cdn.example/b.js?v=2222222222"></script>${LAB["lab/a/index.html"]}`, "js/b.js": `import "${FAR}"; import "./kit.js";` }).files;
+  for (const name of ["lab/a/", "js/b.js"]) assert.ok(files[name].includes(`"${FAR}"`), name);
+  assert.ok(files["lab/a/"].includes('"//cdn.example/b.js?v=2222222222"'));
+  const { marks, files: list } = JSON.parse(files["files.json"]);
+  assert.equal(marks.length, 1);
+  assert.equal(list["js/b.js"].split(" ")[1], marks[0]);
+});
+
 test("a kit's own test hears of a mark that is wrong, a file that is gone and a page without the worker", async () => {
   const out = mkdtempSync(join(tmpdir(), "held-"));
   try {
