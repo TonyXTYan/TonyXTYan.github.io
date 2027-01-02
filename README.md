@@ -25,6 +25,7 @@ GitHub Pages user site, served at https://tonyxtyan.github.io/.
 | `/previews/` | Index of preview builds, written at each deploy (below) |
 | `/Apple-Silicon-Pareto-Frontier/` | Apple Silicon work per joule, published from that repo |
 | `/TeXCast/` | TeXCast examples (demo, sample talk, sample article), published from the TeXCast repo (GitHub Pages, Actions) |
+| `/ThoughtGauge/` | How much a language model must be told to rebuild a paper, published from that repo |
 
 ## Search engines and the overall index
 
