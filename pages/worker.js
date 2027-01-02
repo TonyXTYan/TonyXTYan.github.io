@@ -20,6 +20,7 @@ const FONTS = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 const LEFT_OUT = /^(embed|xr|claude-dev|demos)\//; // frames on other pages, scenes for a headset and previews
 
 const mark = (url) => MARK.exec(url)?.[1];
+const PLAIN = /\?v=(?![0-9a-f]{10}\b)/; // a place for a version with none in it
 const marked = (url) => MARK.test(url) || OWN.test(url);
 /** The address that something is kept under. A page has its settings in its address, and is the same page for all of them. */
 const plain = (url) => {
@@ -165,7 +166,7 @@ const fileOf = (url) => { const way = plain(url).slice(SCOPE.length).replace(/\?
 const textOf = (bytes) => new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes); // every byte of it counts, those that some editors put first too
 /** Whether these bytes are what the mark in the address stands for: `null` where the site has no list, and nothing where that can't be told just now or the list
  *  leaves it out. The sum of a script leaves out the versions in the addresses that it names, `inner`, of which there can be several, as where a library goes by one of its own:
- *  then each leaves its place in that row behind, and two that changed places are not right. */
+ *  then each leaves its place in that row behind, and two that changed places are not right. Nor is a file with such a place written in it, as lasting.mjs leaves no versions out of one. */
 async function right(url, bytes) {
   const own = OWN.exec(url)?.[1];
   if (own) return (await sumOf(bytes)).startsWith(own);
@@ -173,6 +174,7 @@ async function right(url, bytes) {
   if (!its) return its;
   const [sum, ...inner] = its[fileOf(url)]?.split(" ") ?? [];
   if (!sum) return;
+  if (inner.length && PLAIN.test(textOf(bytes))) return false;
   return sum === (await sumOf(inner.length ? new TextEncoder().encode(inner.reduce((text, it, i) => text.replaceAll(`?v=${it}`, `?v=${i || ""}`), textOf(bytes))) : bytes));
 }
 /** A script, style or module of this version, made from one that is here from an earlier version and is the same but for the marks in it. */

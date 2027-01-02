@@ -465,6 +465,25 @@ test("a script in which two versions have changed places is not the right one, k
   assert.equal(b[name], now["js/b.js"], "made from the one that is there");
 });
 
+test("a script with a bare ?v= or a short one in it goes by all that it holds, and one that has them where the versions were is not the right one", async () => {
+  const WASM = "abcdef0123", code = `import "./kit.js"; fetch("engine.wasm?v=${WASM}"); // b`, its = { ...LAB, "js/b.js": code, "js/engine.wasm": "an engine" };
+  const keeps = async (files) => (await browser(files).send({ keep: [`${AT}lab/a/`] }))[0].kept;
+  const inner = (files) => JSON.parse(files["files.json"]).files["js/b.js"].split(" ").length - 1;
+  const old = built(its).files, bare = (files) => ({ ...files, "js/b.js": files["js/b.js"].replace(/\?v=[0-9a-f]{10}/, "?v=") });
+  assert.deepEqual([inner(old), await keeps(old), await keeps(bare(old))], [2, 1, 0]);
+  assert.equal(await keeps({ ...old, "js/b.js": old["js/b.js"].replace(/(wasm\?v=)[0-9a-f]{10}/, "$11") }), 0, "the place that the sum leaves for the second one");
+  for (const literal of ["old.wasm?v=1", "old.wasm?v="]) {
+    const odd = built({ ...its, "js/b.js": `${code} fetch("${literal}")` }).files;
+    assert.deepEqual([inner(odd), await keeps(odd), await keeps(bare(odd))], [0, 1, 0], literal);
+    const next = browser(odd), now = built({ ...its, "js/b.js": `${code} fetch("${literal}")`, "js/kit.js": "// kit 2" }).files;
+    await next.send({ keep: [`${AT}lab/a/`] });
+    next.net.files = now;
+    next.net.asked = [];
+    await visit(next, "lab/a/");
+    assert.deepEqual(next.net.asked.filter((url) => url.includes("b.js")), [], "still made from the one that is there");
+  }
+});
+
 test("a table that a page says it needs, by its version, is in the list and kept with the page", async () => {
   const page = '<meta name="offline" content="../../data.json?v=1111111111 ../../sky.dat?v=1111111111"><script src="../../js/kit.js"></script>';
   const { files } = built({ "lab/a/index.html": page, "js/kit.js": "// kit", "data.json": "[1]", "sky.dat": "stars" });
