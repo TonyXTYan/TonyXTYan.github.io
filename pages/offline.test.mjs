@@ -452,6 +452,19 @@ test("a script that names something with a version of its own is the right one t
   assert.deepEqual((await wrong.send({ keep: [`${AT}lab/a/`] })).slice(0, 1), [{ kept: 0, of: 1, failed: 1 }]);
 });
 
+test("a script in which two versions have changed places is not the right one, kept or made from an earlier one", async () => {
+  const WASM = "abcdef0123", code = `import "./kit.js"; fetch("engine.wasm?v=${WASM}"); // b`, its = { ...LAB, "js/b.js": code, "js/engine.wasm": "an engine" };
+  const old = built(its).files, now = built({ ...its, "js/kit.js": "// kit 2" }).files;
+  const swapped = (files) => { const [a, b] = files["js/b.js"].match(/\?v=[0-9a-f]{10}/g); assert.notEqual(a, b); return { ...files, "js/b.js": files["js/b.js"].replace(a, "#").replace(b, a).replace("#", b) }; };
+  const it = browser(swapped(old));
+  assert.deepEqual((await it.send({ keep: [`${AT}lab/a/`] })).slice(0, 1), [{ kept: 0, of: 1, failed: 1 }]);
+  it.net.files = old;
+  assert.deepEqual((await it.send({ keep: [`${AT}lab/a/`] })).slice(0, 1), [{ kept: 1, of: 1, failed: 0 }]);
+  it.net.files = swapped(now); // the sum of this one goes by what was built, not by what came
+  const b = (await visit(it, "lab/a/")), name = Object.keys(b).find((url) => url.includes("js/b.js"));
+  assert.equal(b[name], now["js/b.js"], "made from the one that is there");
+});
+
 test("a table that a page says it needs, by its version, is in the list and kept with the page", async () => {
   const page = '<meta name="offline" content="../../data.json?v=1111111111 ../../sky.dat?v=1111111111"><script src="../../js/kit.js"></script>';
   const { files } = built({ "lab/a/index.html": page, "js/kit.js": "// kit", "data.json": "[1]", "sky.dat": "stars" });
