@@ -463,6 +463,13 @@ test("a table that a page says it needs, by its version, is in the list and kept
   assert.deepEqual((await wrong.send({ keep: [`${AT}lab/a/`] })).slice(0, 1), [{ kept: 0, of: 1, failed: 1 }]);
 });
 
+test("a file whose name is written with % in an address is found in the list", async () => {
+  const { files } = built({ "lab/a/index.html": '<script src="../../js/my%20script.js"></script><meta name="offline" content="../../the%20sky.dat?v=1111111111">', "js/my script.js": "// mine", "the sky.dat": "stars" });
+  const it = browser(Object.fromEntries(Object.entries(files).map(([name, text]) => [name === "files.json" ? name : encodeURI(name), text])));
+  assert.deepEqual((await it.send({ keep: [`${AT}lab/a/`] })).slice(0, 1), [{ kept: 1, of: 1, failed: 0 }]);
+  assert.equal(it.has().filter((name) => name.includes("%20")).length, 2);
+});
+
 test("a kit's own test hears of a mark that is wrong, a file that is gone and a page without the worker", async () => {
   const out = mkdtempSync(join(tmpdir(), "held-"));
   try {
