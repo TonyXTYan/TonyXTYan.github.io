@@ -80,7 +80,8 @@ export function lasting(out, { alone = false } = {}) {
 
   // What each of them holds, without the versions in it, and then those. right() in worker.js works out the same.
   // A file of data is one of them too, as fresh.mjs has it, and so is whatever else an address with a version names.
-  const files = {}, named = new Set(texts.flatMap((it) => [...read(it).matchAll(/([^/"'`\s(=]+)\?v=[0-9a-f]{10}\b/g)].map(([, name]) => name)));
+  // A name is looked for backwards from its version: forwards it would take minutes in a script that holds a program as one long word.
+  const files = {}, named = new Set(texts.flatMap((it) => [...read(it).matchAll(VERSION)].map(({ index }) => /[^/"'`\s(=]*$/.exec(read(it).slice(Math.max(0, index - 200), index))[0])));
   for (const it of own) {
     if (!/\.(?:css|m?js|wasm|json|bin)$/.test(it) && !named.has(it.split("/").at(-1))) continue;
     if (!/\.(?:css|m?js)$/.test(it)) { files[it] = sum(readFileSync(join(out, it))).slice(0, 16); continue; }
