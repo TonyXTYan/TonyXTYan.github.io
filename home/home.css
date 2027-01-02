@@ -1,0 +1,124 @@
+/* The front page's own layout, on top of base.css, pages.css and academic.css of the kits. A project is a row, as a kit is on the page of all kits: what it is at the left, its pictures at the right. */
+.top { max-width: 1500px; margin-inline: auto; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; }
+.top p { font-size: 18px; }
+main > section[id] { padding: 44px 0 20px; scroll-margin-top: 49px; }
+main > section[id] > h2 { padding-bottom: 18px; }
+.kit { display: grid; grid-template-columns: minmax(230px, 300px) minmax(0, 1fr); gap: 16px 40px; align-items: start; max-width: 1500px; margin: 0 auto; padding: 26px var(--gutter); border-top: 1px solid var(--line); scroll-margin-top: 49px; }
+.kit h3 { margin: 0; font-size: 1.5rem; }
+.kit h3 a { color: var(--accent, var(--ink)); text-decoration: none; }
+.kit h3 a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
+.kit .dates { margin-top: 4px; font-size: 14px; }
+.kit .about p { max-width: 62ch; font-size: 15px; }
+.kit .about .dates { font-size: 14px; }
+.kit.plain { grid-template-columns: minmax(0, 1fr); }
+/* A project with no picture has its words where the others have theirs. One with a single picture has the caption beside it. */
+@media (min-width: 1000.02px) {
+  .kit.plain .about { display: grid; grid-template-columns: minmax(230px, 300px) minmax(0, 1fr); gap: 0 40px; }
+  .kit.plain .say > :first-child { margin-top: 3px; }
+}
+.links { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.links a { display: inline-block; }
+.links a::first-letter { text-transform: uppercase; }
+/* The pictures of a row are as high as one another, whatever their shapes: each is as wide as its shape, --r, asks. Nothing is cut off. */
+.pics { --high: 250px; --frame: 0px; --gap: 16px; display: flex; gap: var(--gap); margin: 0; padding: 0; list-style: none; }
+.pics li { flex: none; width: calc(var(--r) * (100% - var(--n) * var(--frame) - (var(--n) - 1) * var(--gap)) / var(--sum) + var(--frame)); max-width: calc(var(--r) * var(--high) + var(--frame)); }
+.pics.grid6 { display: grid; grid-template-columns: repeat(3, minmax(0, calc(1.6 * var(--high) + var(--frame)))); }
+.pics.grid6 li { width: auto; max-width: none; }
+.pics a { display: block; }
+.shot { display: block; position: relative; border-radius: var(--corner); overflow: hidden; }
+.shot > * { display: block; width: 100%; height: auto; aspect-ratio: var(--r); object-fit: cover; }
+.shot::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--line); border-radius: inherit; pointer-events: none; }
+.pics a:hover .shot::after { border-color: var(--soft); }
+[data-theme="dark"] .shot.ink > img { filter: invert(1) hue-rotate(180deg); } /* a drawing in black on white */
+[data-motion="less"] .moving, :not([data-motion="less"]) > body .still { display: none; }
+:root:not([data-theme="light"]) .when-light, [data-theme="light"] .when-dark { display: none; } /* without JavaScript the page is dark */
+:root:not([data-theme]) .look { display: none; } /* and its menu could not open */
+.kit .caption { max-width: 90ch; margin-top: 10px; font-size: 14px; line-height: 1.45; }
+@media (min-width: 1300px) {
+  .one .shown { display: grid; grid-template-columns: calc(var(--r) * var(--high) + var(--frame)) minmax(0, 1fr); align-items: end; gap: 0 24px; }
+  .one .shown, .one .pics { --high: 250px; --frame: 0px; }
+  .one .pics li { width: 100%; max-width: none; }
+  .kit.one .caption { max-width: 44ch; margin: 0; }
+}
+/* Physics Kits: what it is, and a cell for each of the seven kits with one of its labs. Eight cells, so four, two or one in a line, and no gap at the end. */
+main > section[id] > h2 a { text-decoration: none; }
+main > section[id] > h2 a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
+.features { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 28px; max-width: 1500px; margin: 0 auto; padding: 26px var(--gutter); border-top: 1px solid var(--line); list-style: none; }
+.features h3 { margin: 0; font-size: 1.5rem; }
+.features h3 a { color: var(--accent); text-decoration: none; }
+.features h3 a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
+.features p { margin-top: 8px; font-size: 15px; }
+.features .dates { margin-top: 2px; font-size: 14px; }
+.features .hub > :nth-child(2) { margin-top: 10px; color: var(--ink); font-size: 18px; line-height: 1.5; }
+.lab { display: block; margin-top: 12px; font: 500 1.05rem/1.3 var(--serif); text-decoration: none; }
+.lab:hover { text-decoration: underline; text-decoration-thickness: 1px; }
+.lab .shot { --r: 1.6; margin-bottom: 8px; }
+.lab:hover .shot::after { border-color: var(--soft); }
+.end { margin-top: 24px; padding: 20px var(--gutter) 32px; border-top: 1px solid var(--line); }
+.end p { display: flex; flex-wrap: wrap; gap: 6px 24px; max-width: calc(1500px - 2 * var(--gutter)); margin: 0 auto; font-size: 15px; }
+@media (max-width: 900px) { .kinds { gap: 4px 18px; } }
+@media (max-width: 740px) { /* the links take two lines, so that all of them are in sight */
+  .head { position: static; }
+  .kinds { flex-wrap: wrap; gap: 0 16px; padding-block: 4px; }
+  .kinds a { padding-block: 8px; font-size: 15px; }
+  .kinds a:not(.link) + .link { margin-left: 0; }
+}
+@media (max-width: 1000px) { .features { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kit { grid-template-columns: minmax(0, 1fr); } .pics { --high: 220px; } }
+@media (max-width: 640px) {
+  main > section[id], .kit { scroll-margin-top: 8px; }
+  main > section[id] { padding: 32px 0 12px; }
+  .features { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-block: 20px; }
+  main > section[id] > h2 { padding-bottom: 14px; font-size: 1.6rem; }
+  .kit { gap: 14px; padding-block: 20px; }
+  .pics { --high: 230px; --gap: 10px; flex-wrap: wrap; } /* as many in a line as can be 92 high, or --low, and no smaller */
+  .pics li { flex: var(--r) 1 calc(var(--r) * var(--low, 92px) + var(--frame)); width: auto; }
+  .pics.grid6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Academic: the same table as the page of all kits. A part of the page is a table with its name over it, a project is a row, and a picture is a cell. The lines of neighbours lie on one another. */
+[data-look="academic"][data-look] .top:not(.labbar) { padding-bottom: 4px !important; }
+[data-look="academic"][data-look] .top p { margin-top: 8px !important; }
+[data-look="academic"][data-look] .head:not(.labbar) .kinds { gap: 4px 20px; }
+@media (max-width: 740px) { [data-look="academic"][data-look] .head:not(.labbar) .kinds { gap: 0 16px; } [data-look="academic"][data-look] .head:not(.labbar) .kinds a { font-size: 15px; } }
+[data-look="academic"][data-look] main > section[id] { padding: 0; scroll-margin-top: 0; }
+[data-look="academic"][data-look] main > section[id] > h2 { max-width: none; margin: 0; padding: 20px var(--gutter) 6px; font-size: 18px; line-height: 24px; color: var(--ink); }
+[data-look="academic"][data-look] main > section[id]:first-of-type > h2 { padding-top: 8px; }
+[data-look="academic"][data-look] .kit { scroll-margin-top: 8px; }
+[data-look="academic"][data-look] .kit h3 { margin: 0; font-size: 16px; line-height: 20px; }
+[data-look="academic"][data-look] .kit .dates { margin-top: 1px; }
+[data-look="academic"][data-look] .kit .links a { min-height: 0; }
+[data-look="academic"][data-look] .kit .shown { border-top: 1px solid var(--rule); }
+[data-look="academic"][data-look] .kit ul.pics { --high: 160px; --frame: 18px; --gap: 0px; display: flex; grid-template-columns: none; border: 0; }
+[data-look="academic"][data-look] .kit ul.pics.grid6 { display: grid; grid-template-columns: repeat(3, minmax(0, calc(1.6 * 120px + var(--frame)))); }
+[data-look="academic"][data-look] .kit ul.pics li { max-width: calc(var(--r) * var(--high) + var(--frame)); padding: 8px; }
+[data-look="academic"][data-look] .kit ul.pics.grid6 li { max-width: none; }
+[data-look="academic"][data-look] .shot::after { display: none; }
+[data-look="academic"][data-look] .kit .caption { max-width: 72em; margin: 0; padding: 8px 12px 10px; }
+[data-look="academic"][data-look] .features { gap: 0; max-width: none; margin: 0 var(--gutter); padding: 1px 0 0 1px; border: 0; }
+[data-look="academic"][data-look] .features li { margin: -1px 0 0 -1px; padding: 10px 12px; border: 1px solid var(--rule); }
+[data-look="academic"][data-look] .features h3 { font-size: 16px; line-height: 20px; }
+[data-look="academic"][data-look] .features p { margin-top: 6px; font-size: 14px; line-height: 19px; color: var(--ink); }
+[data-look="academic"][data-look] .features .dates { margin-top: 1px; }
+[data-look="academic"][data-look] .features .hub > :nth-child(2) { margin-top: 6px; font-size: 16px; line-height: 1.4; }
+[data-look="academic"][data-look] .lab { margin-top: 8px; font: 14px/18px var(--prose); text-align: center; }
+[data-look="academic"][data-look] .lab .shot { margin-bottom: 6px; }
+[data-look="academic"][data-look] .end { margin: 24px 0 0; padding: 12px var(--gutter) 24px; border: 0; }
+[data-look="academic"][data-look] .end p { max-width: none; font-size: 14px; color: var(--ink); }
+@media (min-width: 860px) {
+  [data-look="academic"][data-look] .kit.plain { grid-template-columns: minmax(0, 1fr); }
+  [data-look="academic"][data-look] .kit.plain .about { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0; }
+  [data-look="academic"][data-look] .kit.plain .say { margin-left: 10px; }
+  [data-look="academic"][data-look] .kit.plain .say > :first-child { margin-top: 0; }
+  [data-look="academic"][data-look] .kit .shown { border-top: 0; border-left: 1px solid var(--rule); }
+}
+@media (min-width: 1300px) {
+  [data-look="academic"][data-look] .kit.one .shown { --high: 160px; --frame: 18px; gap: 0; align-items: start; }
+  [data-look="academic"][data-look] .kit.one ul.pics { align-self: stretch; }
+  [data-look="academic"][data-look] .kit.one ul.pics li { max-width: none; }
+  [data-look="academic"][data-look] .kit.one .caption { max-width: 46em; }
+}
+@media (max-width: 859.98px) { [data-look="academic"][data-look] .kit .about { padding-bottom: 12px; } }
+@media (max-width: 640px) {
+  [data-look="academic"][data-look] .kit ul.pics { --high: 215px; }
+  [data-look="academic"][data-look] .kit ul.pics.grid6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

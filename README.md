@@ -19,7 +19,7 @@ GitHub Pages user site, served at https://tonyxtyan.github.io/.
 | `/demo_GRKit_first_person/` | GRKit first-person demo with single and binary black holes, built from `claude/dev` |
 | `/AIP26_DIST/` | Copied here by `pages.yml` from that repo's default branch as it is (below) |
 | `/QMKit/`, `/QMKit/lab/<name>/` | QMKit's labs, a grid and a page for each; the old addresses under `/QMKit/demo/` and `/QMKit/demos/` forward to them; published from the QMKit repo (GitHub Pages, Actions) |
-| `/physlib_Extensions/` | Six Lean physics libraries, published by [physlib_Extensions](https://github.com/TonyXTYan/physlib_Extensions) |
+| `/physlib_Extensions/` | Eight Lean physics libraries, published by [physlib_Extensions](https://github.com/TonyXTYan/physlib_Extensions) |
 | `/lean/`, `/lean/map/` | Compatibility links to the project overview and theorem map |
 | `/PhysicsKits/` | Every lab of the kits on one page, published from the [PhysicsKits](https://github.com/TonyXTYan/PhysicsKits) repo (GitHub Pages, Actions); `404.html` forwards `/PhysicKit/`, `/PhysicsKit/` and `/PhysicKits/` to it |
 | `/previews/` | Index of preview builds, written at each deploy (below) |
@@ -80,11 +80,24 @@ Repository secrets, by role:
 paths work case-insensitively. Add a project to its `sites` list when it gets a site, but only paths that are
 already public: the list is in a public file, so sites kept unlisted stay out of it.
 
-The home page is deliberately old-school: hand-written HTML with no CSS or fonts, and one short script at the
-end that plays the clips while they are on screen. To add a project, copy one `<dt>`/`<dd>` pair in `index.html`,
-and update the "Last modified" line.
+The home page is hand-written HTML in `index.html`. It has the two styles of the kits' pages, Modern and Academic, with
+the same menu behind the circle, and a visitor's choice there holds on the kits' and the Lean sites too.
 
-Plain static HTML; `.nojekyll` turns off Jekyll so a future `/.well-known/` folder (universal links) is served as-is.
+| File | What it is |
+| --- | --- |
+| `home/kits.css`, `home/look.js` | The kits' own style sheet and menu, from the branch `labs-shared`. Each says which commit it is from. Never edited here: `git fetch origin labs-shared`, then `node tools/home_look.mjs` |
+| `home/home.css` | What this page adds: a row for each project, a cell for each kit, and both of them in Academic |
+| `home/clips.js` | Plays the clips while they are on screen, unless the reader asks for less motion or to save data |
+
+To add a project, copy one `<article>` and update the "Last modified" line. On a row's pictures, `--r` is each one's width
+over its height, `--n` how many there are and `--sum` the sum of their `--r`, which is how they come out equally high. To
+change the lab that a kit features, change the address, the picture and the title in the kit's `<li>`. A picture that has a
+dark and a light version is there twice, with `when-dark` and `when-light`.
+
+The theorem map and the falling tower under Physics in Lean were drawn by the theorem explorer's own code. The pictures of
+the labs are the kits' own, from the `assets-only` branch of each.
+
+Plain static files with no build step; `.nojekyll` turns off Jekyll so a future `/.well-known/` folder (universal links) is served as-is.
 
 ## Pictures and clips
 
@@ -115,7 +128,7 @@ reachable. To preview the page locally with its pictures, put a copy in place (i
     git archive "$(cat assets-only.lock)" assets/figures | tar -x
 
 `python3 -m pytest tests` checks that the pinned commit has every file the pages name (it skips that check when
-the commit isn't fetched).
+the commit isn't fetched), and `node --test tests/*.test.*` that `home/` still has what `labs-shared` had at the commit it names.
 
 ## Theorem map
 
