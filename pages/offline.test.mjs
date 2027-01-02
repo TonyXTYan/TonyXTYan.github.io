@@ -56,7 +56,7 @@ function browser(files, { navigator = {}, room } = {}) {
     if (net.ranged && file.includes(".mp4")) return net.ranged(text);
     return new Response(text, { headers: { "content-type": TYPES[/\.(\w+)(\?|$)/.exec(file)?.[1] ?? "html"] ?? "", "content-length": String(Buffer.byteLength(text)) } });
   };
-  const self = { navigator, registration: { scope: AT }, clients: { claim: async () => {}, matchAll: async () => tabs }, skipWaiting: async () => {}, addEventListener: (type, f) => (heard[type] = f) };
+  const self = { navigator, registration: { scope: AT }, clients: { claim: async () => void (net.claimed = true), matchAll: async () => tabs }, skipWaiting: async () => void (net.pushed = true), addEventListener: (type, f) => (heard[type] = f) };
   const rest = []; // what the worker goes on with once the page has its answer
   vm.runInNewContext(worker().replace("PATIENCE = 4000", "PATIENCE = 30").replace("ROOM = 64e6", `ROOM = ${room ?? 64e6}`), { self, caches: { open: (name) => (net.refuses ? Promise.reject(new DOMException("no storage", "SecurityError")) : open(name)) }, fetch, crypto, URL, Response, TextEncoder, TextDecoder, Promise, Set, Map, setTimeout, clearTimeout });
   const send = async (data, source) => {
@@ -75,7 +75,9 @@ function browser(files, { navigator = {}, room } = {}) {
   const settled = async () => { while (rest.length) await rest.shift(); };
   const holds = () => [...(stores.get("physics-kits-files /QMKit/")?.keys() ?? [])].map((it) => it.replace(AT, ""));
   const has = () => [...(stores.get("physics-kits-offline /QMKit/")?.keys() ?? [])].map((it) => it.replace(AT, "")).sort();
-  return { net, stores, tabs, send, ask, get, has, holds, settled };
+  /** What a browser tells a worker that it has just fetched, `install` and then `activate`, until the worker is done with it. */
+  const tell = async (type) => { const waits = []; heard[type]?.({ waitUntil: (it) => waits.push(it) }); await Promise.all(waits); };
+  return { net, stores, tabs, send, ask, get, has, holds, settled, tell };
 }
 
 test("a lab that was opened works without a network, with all that its scripts ask for later", async () => {
@@ -171,6 +173,16 @@ test("a page asks for the worker at the top of its site, and only a front page h
   assert.match(readFileSync(new URL("worker.js", import.meta.url), "utf8"), /addEventListener\("fetch"/);
 });
 
+test("a new worker leaves the pages that are open to the one from before, as a page that loads while they change places can stay blank", async () => {
+  const it = browser(site(ONE));
+  await it.tell("install");
+  assert.equal(it.net.pushed, undefined, "it does not ask for its turn: no skipWaiting()");
+  await it.send({ take: 1 }); // nor when a page of a trial version says so
+  assert.equal(it.net.pushed, undefined);
+  await it.tell("activate");
+  assert.equal(it.net.claimed, true, "the first worker of a site takes the pages that are open");
+});
+
 /** What a browser tells a page of the files it asked for: `first` at once, and each later one by `come`. One that came through the worker has the time at which that began. */
 function observed(first, heard = {}) {
   const list = (names, workerStart) => ({ getEntries: () => names.map((name) => ({ name, workerStart })) });
@@ -189,15 +201,19 @@ async function open({ cards = [], pages = [], online = true, saveData = false, p
   const sent = [], seen = [], heard = {}, told = { textContent: "" }, button = { hidden: true, disabled: false, addEventListener: (_, f) => (button.press = f) };
   const list = cards.map((name) => ({ away: false, querySelector: (it) => (it === "a" ? { href: `${AT}lab/${name}/?speed=1` } : name === "far" ? {} : null), classList: { toggle: (_, on) => void (list.find((it) => it.name === name).away = on) }, name }));
   let kept = pages.map((name) => `${AT}${name}`);
-  const active = { postMessage: (message, [port] = []) => {
+  const its = { active: null }, at = { by: "the first" }; // the registration, and which worker it has at work
+  const worker = (name) => ({ postMessage: (message, [port] = []) => {
+    if (name !== at.by) return; // one that has gone hears nothing and says nothing
     if (message.seen) return void seen.push(...message.seen);
     sent.push(message);
     if (message.keep) { kept = [...new Set([...kept, ...message.keep])]; message.keep.forEach((_, i) => port.hear({ kept: i + 1, of: message.keep.length, failed: 0 })); }
     port.hear({ pages: kept });
-  } };
+  } });
+  const change = (name) => { at.by = name; its.active = worker(name); };
+  change("the first");
   class MessageChannel { constructor() { this.port1 = {}; this.port2 = { hear: (data) => this.port1.onmessage({ data }) }; } }
   const asked = [];
-  const navigator = { onLine: online, connection: { saveData }, serviceWorker: { register: async (url) => void asked.push(String(url)), ready: Promise.resolve({ active }) } };
+  const navigator = { onLine: online, connection: { saveData }, serviceWorker: { register: async (url) => void asked.push(String(url)), ready: Promise.resolve(its) } };
   const document = {
     currentScript: { dataset: { up: cards.length ? "" : "../../" } }, readyState: "complete",
     documentElement: { innerHTML: `<script src="a.js?v=${ONE}">` },
@@ -210,7 +226,7 @@ async function open({ cards = [], pages = [], online = true, saveData = false, p
     setTimeout: (f) => f(), addEventListener: (type, f) => (heard[type] = f),
   });
   await new Promise((go) => setTimeout(go, 5));
-  return { get sent() { return JSON.parse(JSON.stringify(sent)); }, come: (...what) => files.come(...what), asked, seen, told, button, list, heard, navigator };
+  return { get sent() { return JSON.parse(JSON.stringify(sent)); }, come: (...what) => files.come(...what), asked, seen, told, button, list, heard, navigator, change };
 }
 
 test("a lab's page keeps itself, and the list of labs only once a lab is kept", async () => {
@@ -230,6 +246,16 @@ test("the button keeps all labs, and says how far it is", async () => {
   it.button.press();
   assert.equal(it.told.textContent, "All labs are kept on this device and work without a network.");
   assert.deepEqual([it.button.hidden, it.button.disabled], [true, false]);
+});
+
+test("a page that is open while the worker changes goes on with the new one, and its button still works", async () => {
+  const it = await open({ cards: ["a", "b"] });
+  it.change("the second");
+  it.button.press();
+  assert.equal(it.told.textContent, "All labs are kept on this device and work without a network.");
+  assert.equal(it.button.disabled, false);
+  it.come(`${AT}late.webp?c=0123456789`);
+  assert.equal(it.seen.at(-1), `${AT}late.webp?c=0123456789`);
 });
 
 test("without a network the list says which labs work", async () => {
@@ -699,13 +725,15 @@ test("a page without offline() gets holds.js where the site has the worker, but 
   assert.equal(built({ "index.html": words }).files[""], words, "no worker, no script that asks for it");
 
   const files = observed([`${AT}a.webp?c=0123456789`, `${AT}a.png`]);
-  const asked = [], sent = [], run = (more = {}) => vm.runInNewContext(readFileSync(new URL("holds.js", import.meta.url), "utf8"), {
+  const asked = [], sent = [], another = () => { const it = { postMessage: (data) => it === its.active && sent.push(JSON.parse(JSON.stringify(data))) }; return it; }, its = { active: null }, run = (more = {}) => vm.runInNewContext(readFileSync(new URL("holds.js", import.meta.url), "utf8"), {
     URL, isSecureContext: true, location: { protocol: "https:", href: `${AT}lab/a/?speed=2` }, setTimeout: (f) => f(), addEventListener() {},
     document: { currentScript: { dataset: { up: "../../" } }, readyState: "complete" }, PerformanceObserver: files.PerformanceObserver,
-    navigator: { serviceWorker: { register: async (url) => void asked.push(String(url)), ready: Promise.resolve({ active: { postMessage: (it) => sent.push(JSON.parse(JSON.stringify(it))) } }) } }, ...more,
+    navigator: { serviceWorker: { register: async (url) => void asked.push(String(url)), ready: Promise.resolve(its) } }, ...more,
   });
+  its.active = another();
   run();
   await new Promise((go) => setTimeout(go, 5));
+  its.active = another(); // a new one, while the page is open, and the first hears nothing any more
   files.come(`${AT}run.bin.gz?c=0123456789`);
   files.come(`${AT}other.bin.gz?c=0123456789`, 12);
   assert.deepEqual([asked, sent], [[`${AT}sw.js`], [{ seen: [`${AT}a.webp?c=0123456789`] }, { seen: [`${AT}run.bin.gz?c=0123456789`] }]]);

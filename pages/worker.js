@@ -279,7 +279,9 @@ async function settle(urls) {
 let line = Promise.resolve();
 const inLine = (work) => (line = line.then(work, work));
 
-self.addEventListener("install", () => self.skipWaiting());
+// A new worker waits, as a browser has it do of itself, until no page of this site is open any more. It must not ask for its turn sooner, by skipWaiting(): a page that was just loading
+// when the workers changed places could wait half a minute for its styles and scripts, and was blank until then. The one from before does well meanwhile, as pages come from the network.
+// The first worker of a site has nobody to wait for, and takes the pages that are open at once.
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
 // A page sends { seen: [addresses] } for the files that it came with. It sends { keep: [addresses], marks: [its own] } for itself, or for all labs, and hears { kept, of, failed } as they come, and at the end the names of all pages that are kept.
